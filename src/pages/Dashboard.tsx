@@ -1,16 +1,28 @@
 
-import React from "react";
+import React, { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
+import PaymentForm from "@/components/payment/PaymentForm";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 
 export default function Dashboard() {
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
+  const [showPayment, setShowPayment] = useState(false);
 
   const handleSignOut = async () => {
     await signOut();
     navigate("/");
+  };
+
+  const handlePaymentSuccess = () => {
+    setShowPayment(false);
+    // You could perform additional actions here
+  };
+
+  const handlePaymentCancel = () => {
+    setShowPayment(false);
   };
 
   return (
@@ -35,7 +47,22 @@ export default function Dashboard() {
                 <li>Manage booking requests</li>
                 <li>Communicate with hairdressers</li>
               </ul>
-              <Button className="mt-4">Create a Listing</Button>
+              <div className="flex gap-4 mt-4">
+                <Button>Create a Listing</Button>
+                <Dialog open={showPayment} onOpenChange={setShowPayment}>
+                  <DialogTrigger asChild>
+                    <Button variant="outline">Receive Payments</Button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-md">
+                    <PaymentForm 
+                      amount={9900} 
+                      description="Premium listing fee"
+                      onSuccess={handlePaymentSuccess}
+                      onCancel={handlePaymentCancel}
+                    />
+                  </DialogContent>
+                </Dialog>
+              </div>
             </div>
           ) : (
             <div className="space-y-4">
@@ -45,7 +72,22 @@ export default function Dashboard() {
                 <li>Book appointments or long-term rentals</li>
                 <li>Communicate with salon owners</li>
               </ul>
-              <Button className="mt-4">Find a Space</Button>
+              <div className="flex gap-4 mt-4">
+                <Button>Find a Space</Button>
+                <Dialog open={showPayment} onOpenChange={setShowPayment}>
+                  <DialogTrigger asChild>
+                    <Button variant="outline">Make a Payment</Button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-md">
+                    <PaymentForm 
+                      amount={5000} 
+                      description="Salon space booking fee"
+                      onSuccess={handlePaymentSuccess}
+                      onCancel={handlePaymentCancel}
+                    />
+                  </DialogContent>
+                </Dialog>
+              </div>
             </div>
           )}
         </div>
