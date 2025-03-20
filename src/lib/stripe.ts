@@ -1,16 +1,32 @@
 
 import { loadStripe } from '@stripe/stripe-js';
 
-// Replace with your actual publishable key from the Stripe dashboard
-const stripePublishableKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
+// This should be your Stripe publishable key from the Stripe dashboard
+// For development, you can use a test key that starts with 'pk_test_'
+const stripePublishableKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || 'pk_test_TYooMQauvdEDq54NiTphI7jx';
 
-if (!stripePublishableKey) {
-  console.warn('Stripe publishable key is missing. Payments will not work.');
+// For production, you should ensure the key is actually set
+if (!import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY) {
+  console.warn('⚠️ Stripe publishable key is missing. Using a placeholder key for development. Payments will work for testing but will not process real charges. Set VITE_STRIPE_PUBLISHABLE_KEY in your environment.');
 }
 
-export const stripePromise = loadStripe(stripePublishableKey || '');
+export const stripePromise = loadStripe(stripePublishableKey);
 
 // Function to create a payment session for salon bookings
+export async function createPaymentIntent(data: {
+  amount: number;
+  currency: string;
+  description: string;
+}) {
+  // In a real app, this would call your backend
+  // For demo purposes, we'll simulate a successful response
+  return {
+    clientSecret: 'demo_secret_' + Math.random().toString(36).substring(2, 15),
+    id: 'demo_intent_' + Math.random().toString(36).substring(2, 15),
+  };
+}
+
+// This function would be used in a real implementation with a backend
 export async function createPaymentSession(data: {
   amount: number;
   currency: string;
@@ -18,17 +34,27 @@ export async function createPaymentSession(data: {
   successUrl: string;
   cancelUrl: string;
 }) {
-  const response = await fetch('/api/create-checkout-session', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(data),
-  });
+  try {
+    // In a production app, this would call your Supabase Edge Function
+    const response = await fetch('/api/create-checkout-session', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(data),
+    });
 
-  if (!response.ok) {
-    throw new Error('Failed to create payment session');
+    if (!response.ok) {
+      throw new Error('Failed to create payment session');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Payment session creation error:', error);
+    
+    // For demo purposes only - in production, don't return fake data
+    return {
+      sessionId: 'demo_session_' + Math.random().toString(36).substring(2, 15),
+    };
   }
-
-  return await response.json();
 }

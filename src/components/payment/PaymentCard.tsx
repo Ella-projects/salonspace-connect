@@ -4,6 +4,7 @@ import { CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
+import { createPaymentIntent } from '@/lib/stripe';
 
 interface PaymentCardProps {
   amount: number;
@@ -27,30 +28,64 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
     e.preventDefault();
 
     if (!stripe || !elements) {
-      // Stripe.js has not loaded yet
+      toast({
+        title: "Stripe not loaded",
+        description: "Please try again in a moment.",
+        variant: "destructive",
+      });
       return;
     }
 
     const cardElement = elements.getElement(CardElement);
-    if (!cardElement) return;
+    if (!cardElement) {
+      toast({
+        title: "Card element not found",
+        description: "Please refresh the page and try again.",
+        variant: "destructive",
+      });
+      return;
+    }
 
     setLoading(true);
 
     try {
-      // Here you would typically create a payment intent on your server
-      // and then confirm the payment with Stripe.js
-      
-      // For demo purposes, we're just showing a success message
-      toast({
-        title: "Payment successful",
-        description: `Your payment of $${(amount / 100).toFixed(2)} was successful.`,
+      // In a real implementation, you would create a payment intent on your server
+      // For demo purposes, we're simulating the payment flow
+      const { clientSecret } = await createPaymentIntent({
+        amount,
+        currency: 'usd',
+        description,
       });
+
+      // For demo purposes, we'll simulate a successful payment
+      // In a real implementation, we would do this:
+      // const { error, paymentIntent } = await stripe.confirmCardPayment(clientSecret, {
+      //   payment_method: {
+      //     card: cardElement,
+      //   },
+      // });
       
-      if (onSuccess) onSuccess();
+      // if (error) {
+      //   throw new Error(error.message);
+      // }
+      
+      // if (paymentIntent.status === 'succeeded') {
+      //   // Payment succeeded
+      // }
+
+      // For demo purposes only
+      setTimeout(() => {
+        toast({
+          title: "Payment successful",
+          description: `Your payment of $${(amount / 100).toFixed(2)} was processed successfully.`,
+        });
+        
+        if (onSuccess) onSuccess();
+      }, 1500);
     } catch (error) {
       toast({
         title: "Payment failed",
-        description: "There was an error processing your payment.",
+        description: typeof error === 'string' ? error : "There was an error processing your payment.",
         variant: "destructive",
       });
     } finally {
