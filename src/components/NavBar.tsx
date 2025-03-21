@@ -56,7 +56,7 @@ const NavBar = () => {
               </Button>
             </Link>
             <Link to="/auth/signup">
-              <Button size="sm">
+              <Button size="sm" className="bg-accent text-white hover:bg-accent/90">
                 Sign Up
               </Button>
             </Link>
@@ -82,21 +82,21 @@ const NavBar = () => {
             <nav className="flex flex-col space-y-4">
               <a
                 href="#how-it-works"
-                className="text-base font-medium hover:text-accent transition-colors"
+                className="text-base font-medium hover:text-accent transition-colors py-2 px-3 rounded-md hover:bg-accent/5"
                 onClick={() => setIsMobileMenuOpen(false)}
               >
                 How It Works
               </a>
               <a
                 href="#features"
-                className="text-base font-medium hover:text-accent transition-colors"
+                className="text-base font-medium hover:text-accent transition-colors py-2 px-3 rounded-md hover:bg-accent/5"
                 onClick={() => setIsMobileMenuOpen(false)}
               >
                 Features
               </a>
               <a
                 href="#testimonials"
-                className="text-base font-medium hover:text-accent transition-colors"
+                className="text-base font-medium hover:text-accent transition-colors py-2 px-3 rounded-md hover:bg-accent/5"
                 onClick={() => setIsMobileMenuOpen(false)}
               >
                 Testimonials
@@ -108,7 +108,7 @@ const NavBar = () => {
                   </Button>
                 </Link>
                 <Link to="/auth/signup" onClick={() => setIsMobileMenuOpen(false)}>
-                  <Button className="w-full justify-center">
+                  <Button className="w-full justify-center bg-accent text-white hover:bg-accent/90">
                     Sign Up
                   </Button>
                 </Link>

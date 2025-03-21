@@ -14,7 +14,8 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
+import { Mail, Lock } from "lucide-react";
 
 const formSchema = z.object({
   email: z.string().email({
@@ -47,24 +48,26 @@ export default function LoginForm() {
   };
 
   return (
-    <div className="w-full max-w-md mx-auto space-y-6">
-      <div className="text-center">
-        <h1 className="text-3xl font-bold">Welcome Back</h1>
+    <div className="w-full p-6 sm:p-8">
+      <div className="text-center mb-8">
+        <h1 className="text-2xl sm:text-3xl font-bold">Welcome Back</h1>
         <p className="text-muted-foreground mt-2">
           Log in to your SalonSpace account
         </p>
       </div>
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
           <FormField
             control={form.control}
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Email</FormLabel>
+                <FormLabel className="flex items-center gap-2">
+                  <Mail className="h-4 w-4" /> Email
+                </FormLabel>
                 <FormControl>
-                  <Input type="email" placeholder="Enter your email" {...field} />
+                  <Input type="email" placeholder="Enter your email" {...field} className="h-11" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -76,27 +79,29 @@ export default function LoginForm() {
             name="password"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Password</FormLabel>
+                <FormLabel className="flex items-center gap-2">
+                  <Lock className="h-4 w-4" /> Password
+                </FormLabel>
                 <FormControl>
-                  <Input type="password" placeholder="Enter your password" {...field} />
+                  <Input type="password" placeholder="Enter your password" {...field} className="h-11" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
 
-          <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+          <Button type="submit" className="w-full h-11" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? "Logging in..." : "Log In"}
           </Button>
         </form>
       </Form>
 
-      <div className="text-center">
+      <div className="text-center mt-8">
         <p className="text-sm text-muted-foreground">
           Don't have an account?{" "}
-          <a href="/auth/signup" className="text-accent font-medium hover:underline">
+          <Link to="/auth/signup" className="text-accent font-medium hover:underline">
             Sign up
-          </a>
+          </Link>
         </p>
       </div>
     </div>
