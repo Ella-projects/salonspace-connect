@@ -1,6 +1,7 @@
 
 import Button from './Button';
 import { ArrowRight, Instagram, Twitter, Facebook, Linkedin, Mail } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 const Footer = () => {
   return (
@@ -19,12 +20,16 @@ const Footer = () => {
               Join thousands of salon professionals already using SalonSpace to connect, collaborate, and grow their businesses
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4 relative z-10">
-              <Button size="lg" className="bg-white text-primary hover:bg-white/90">
-                Get Started
-              </Button>
-              <Button size="lg" variant="ghost" className="text-white border border-white/20 hover:bg-white/10">
-                Contact Sales <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
+              <Link to="/auth/signup">
+                <Button size="lg" className="bg-white text-primary hover:bg-white/90 w-full sm:w-auto">
+                  Get Started
+                </Button>
+              </Link>
+              <Link to="/auth/login">
+                <Button size="lg" variant="ghost" className="text-white border border-white/20 hover:bg-white/10 w-full sm:w-auto">
+                  Contact Sales <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+              </Link>
             </div>
           </div>
         </div>
@@ -35,11 +40,11 @@ const Footer = () => {
         <div className="container mx-auto px-6 py-16">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
             <div>
-              <a href="/" className="inline-block mb-6">
+              <Link to="/" className="inline-block mb-6">
                 <span className="text-xl font-display font-semibold tracking-tighter">
                   SalonSpace
                 </span>
-              </a>
+              </Link>
               <p className="text-primary-foreground/70 mb-6">
                 Connecting salon owners with hairdressers for the perfect workspace solution.
               </p>

@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { Menu, X } from 'lucide-react';
 import Button from './Button';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { Link } from 'react-router-dom';
 
 const NavBar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -31,11 +32,11 @@ const NavBar = () => {
     >
       <div className="container mx-auto px-4 sm:px-6 md:px-8 flex items-center justify-between">
         {/* Logo */}
-        <a href="/" className="flex items-center space-x-2">
+        <Link to="/" className="flex items-center space-x-2">
           <span className="text-xl font-display font-semibold tracking-tighter">
             SalonSpace
           </span>
-        </a>
+        </Link>
 
         {/* Desktop Navigation */}
         <nav className="hidden md:flex items-center space-x-6 lg:space-x-8">
@@ -49,12 +50,16 @@ const NavBar = () => {
             Testimonials
           </a>
           <div className="flex items-center space-x-4">
-            <Button variant="ghost" size="sm">
-              Log In
-            </Button>
-            <Button size="sm">
-              Sign Up
-            </Button>
+            <Link to="/auth/login">
+              <Button variant="ghost" size="sm">
+                Log In
+              </Button>
+            </Link>
+            <Link to="/auth/signup">
+              <Button size="sm">
+                Sign Up
+              </Button>
+            </Link>
           </div>
         </nav>
 
@@ -97,12 +102,16 @@ const NavBar = () => {
                 Testimonials
               </a>
               <div className="pt-4 flex flex-col space-y-3">
-                <Button variant="ghost" className="w-full justify-center">
-                  Log In
-                </Button>
-                <Button className="w-full justify-center">
-                  Sign Up
-                </Button>
+                <Link to="/auth/login" onClick={() => setIsMobileMenuOpen(false)}>
+                  <Button variant="ghost" className="w-full justify-center">
+                    Log In
+                  </Button>
+                </Link>
+                <Link to="/auth/signup" onClick={() => setIsMobileMenuOpen(false)}>
+                  <Button className="w-full justify-center">
+                    Sign Up
+                  </Button>
+                </Link>
               </div>
             </nav>
           </div>
