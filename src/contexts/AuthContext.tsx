@@ -1,7 +1,6 @@
-
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, Session } from '@supabase/supabase-js';
-import { supabase, UserProfile, getUserProfile } from '@/lib/supabase';
+import { supabase, UserProfile, getUserProfile, isSupabaseConfigured } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 
 interface AuthContextProps {
@@ -24,6 +23,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const { toast } = useToast();
 
   useEffect(() => {
+    if (!isSupabaseConfigured) {
+      console.warn('Supabase is not properly configured. Auth features will be limited.');
+      setLoading(false);
+      return;
+    }
+
     // Fetch the current session
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
@@ -61,6 +66,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const signUp = async (email: string, password: string, userData: Partial<UserProfile>) => {
+    if (!isSupabaseConfigured) {
+      toast({
+        title: "Configuration Error",
+        description: "Authentication is not available: Supabase not configured",
+        variant: "destructive",
+      });
+      return { error: new Error("Supabase not configured") };
+    }
+
     try {
       const { data, error } = await supabase.auth.signUp({
         email,
@@ -77,7 +91,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       if (data?.user) {
-        // Create profile in the profiles table
         const { error: profileError } = await supabase
           .from('profiles')
           .insert({
@@ -115,6 +128,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signIn = async (email: string, password: string) => {
+    if (!isSupabaseConfigured) {
+      toast({
+        title: "Configuration Error",
+        description: "Authentication is not available: Supabase not configured",
+        variant: "destructive",
+      });
+      return { error: new Error("Supabase not configured") };
+    }
+
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
@@ -147,7 +169,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    if (isSupabaseConfigured) {
+      await supabase.auth.signOut();
+    }
+    
     toast({
       title: "Signed out",
       description: "You have been signed out successfully.",

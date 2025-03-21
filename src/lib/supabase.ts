@@ -1,14 +1,17 @@
 
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+// Try to get environment variables with fallbacks for development
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error('Supabase URL and Anon Key must be provided!');
-}
+// Create a dummy client or a real one based on available credentials
+export const supabase = supabaseUrl && supabaseAnonKey 
+  ? createClient(supabaseUrl, supabaseAnonKey)
+  : createClient('https://placeholder-url.supabase.co', 'placeholder-key');
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+// Create a flag to check if we're using real credentials
+export const isSupabaseConfigured = !!(supabaseUrl && supabaseAnonKey);
 
 // Types for users
 export type UserRole = 'salon_owner' | 'hairdresser';
@@ -25,6 +28,11 @@ export interface UserProfile {
 
 // Database helper functions
 export async function getUserProfile(userId: string): Promise<UserProfile | null> {
+  if (!isSupabaseConfigured) {
+    console.warn('Supabase is not configured properly. getUserProfile will return mock data.');
+    return null;
+  }
+  
   const { data, error } = await supabase
     .from('profiles')
     .select('*')
