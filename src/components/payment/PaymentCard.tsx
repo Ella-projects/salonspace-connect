@@ -1,10 +1,11 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { createPaymentIntent } from '@/lib/stripe';
+import { AlertCircle } from 'lucide-react';
 
 interface PaymentCardProps {
   amount: number;
@@ -22,7 +23,15 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
   const stripe = useStripe();
   const elements = useElements();
   const [loading, setLoading] = useState(false);
+  const [stripeReady, setStripeReady] = useState(false);
   const { toast } = useToast();
+
+  useEffect(() => {
+    // Check if Stripe is properly initialized
+    if (stripe && elements) {
+      setStripeReady(true);
+    }
+  }, [stripe, elements]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,22 +67,6 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
       });
 
       // For demo purposes, we'll simulate a successful payment
-      // In a real implementation, we would do this:
-      // const { error, paymentIntent } = await stripe.confirmCardPayment(clientSecret, {
-      //   payment_method: {
-      //     card: cardElement,
-      //   },
-      // });
-      
-      // if (error) {
-      //   throw new Error(error.message);
-      // }
-      
-      // if (paymentIntent.status === 'succeeded') {
-      //   // Payment succeeded
-      // }
-
-      // For demo purposes only
       setTimeout(() => {
         toast({
           title: "Payment successful",
@@ -92,6 +85,25 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
       setLoading(false);
     }
   };
+
+  if (!stripeReady) {
+    return (
+      <Card className="w-full">
+        <CardHeader>
+          <CardTitle>Loading Payment System</CardTitle>
+          <CardDescription>
+            Please wait while we initialize the payment system...
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex justify-center py-6">
+          <div className="animate-pulse flex flex-col items-center">
+            <AlertCircle className="h-10 w-10 text-muted-foreground mb-2" />
+            <p className="text-sm text-muted-foreground">If this takes too long, please refresh the page.</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className="w-full">
