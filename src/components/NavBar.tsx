@@ -2,10 +2,12 @@
 import { useState, useEffect } from 'react';
 import { Menu, X } from 'lucide-react';
 import Button from './Button';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 const NavBar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const isMobile = useIsMobile();
 
   // Handle scroll for navbar transparency effect
   useEffect(() => {
@@ -24,10 +26,10 @@ const NavBar = () => {
   return (
     <header
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ease-in-out ${
-        isScrolled ? 'glass shadow-soft py-3' : 'bg-transparent py-5'
+        isScrolled ? 'glass shadow-soft py-3' : 'bg-transparent py-4'
       }`}
     >
-      <div className="container mx-auto px-6 md:px-12 flex items-center justify-between">
+      <div className="container mx-auto px-4 sm:px-6 md:px-8 flex items-center justify-between">
         {/* Logo */}
         <a href="/" className="flex items-center space-x-2">
           <span className="text-xl font-display font-semibold tracking-tighter">
@@ -36,7 +38,7 @@ const NavBar = () => {
         </a>
 
         {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center space-x-8">
+        <nav className="hidden md:flex items-center space-x-6 lg:space-x-8">
           <a href="#how-it-works" className="text-sm font-medium hover:text-accent transition-colors">
             How It Works
           </a>
@@ -71,7 +73,7 @@ const NavBar = () => {
 
         {/* Mobile Menu */}
         {isMobileMenuOpen && (
-          <div className="absolute top-full left-0 right-0 glass shadow-soft p-6 md:hidden animate-fade-in">
+          <div className="absolute top-full left-0 right-0 glass shadow-soft p-4 sm:p-6 md:hidden animate-fade-in">
             <nav className="flex flex-col space-y-4">
               <a
                 href="#how-it-works"

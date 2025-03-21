@@ -16,12 +16,14 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
   onCancel 
 }) => {
   return (
-    <PaymentCard 
-      amount={amount} 
-      description={description} 
-      onSuccess={onSuccess} 
-      onCancel={onCancel} 
-    />
+    <div className="w-full max-w-md mx-auto">
+      <PaymentCard 
+        amount={amount} 
+        description={description} 
+        onSuccess={onSuccess} 
+        onCancel={onCancel} 
+      />
+    </div>
   );
 };
 

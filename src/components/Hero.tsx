@@ -3,11 +3,13 @@ import { useEffect, useState } from 'react';
 import Button from './Button';
 import { ArrowRight } from 'lucide-react';
 import { useFadeIn } from '@/lib/animations';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 const Hero = () => {
   const fadeIn = useFadeIn();
   const [loopIndex, setLoopIndex] = useState(0);
   const words = ['Chair', 'Room', 'Station', 'Space'];
+  const isMobile = useIsMobile();
 
   // Word animation loop effect
   useEffect(() => {
@@ -18,7 +20,7 @@ const Hero = () => {
   }, []);
 
   return (
-    <section className="relative h-screen flex items-center justify-center overflow-hidden px-6">
+    <section className="relative min-h-screen flex items-center justify-center overflow-hidden px-4 sm:px-6">
       {/* Background gradient */}
       <div className="absolute inset-0 bg-gradient-radial from-transparent via-background to-background opacity-80"></div>
       
@@ -26,13 +28,13 @@ const Hero = () => {
       <div className="absolute inset-0 bg-grain opacity-40"></div>
       
       {/* Content */}
-      <div className="container max-w-6xl relative z-10 pt-20" {...fadeIn}>
+      <div className="container max-w-6xl relative z-10 pt-20 py-12 sm:py-16" {...fadeIn}>
         <div className="flex flex-col items-center text-center">
           <div className="inline-block px-3 py-1 bg-accent/10 text-accent rounded-full text-xs font-semibold mb-6 animate-fade-in">
             Connecting Salon Professionals
           </div>
 
-          <h1 className="text-4xl md:text-5xl lg:text-7xl font-display font-bold leading-tight tracking-tight mb-6 max-w-4xl text-balance">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-display font-bold leading-tight tracking-tight mb-6 max-w-4xl text-balance">
             Find Your Perfect Salon {' '}
             <span className="relative">
               <span className="absolute inset-0 flex">
@@ -54,20 +56,20 @@ const Hero = () => {
             {' '} in Minutes
           </h1>
 
-          <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mb-10 animate-fade-in animate-delay-200">
+          <p className="text-base sm:text-lg md:text-xl text-muted-foreground max-w-2xl mb-8 sm:mb-10 animate-fade-in animate-delay-200">
             The premier platform connecting salon owners with available spaces to independent hairdressers looking for their next workspace
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-4 animate-fade-in animate-delay-300">
-            <Button size="lg" className="min-w-[180px]">
+          <div className="flex flex-col sm:flex-row gap-4 animate-fade-in animate-delay-300 w-full sm:w-auto">
+            <Button size="lg" className="w-full sm:min-w-[180px]">
               Find Space
             </Button>
-            <Button size="lg" variant="secondary" className="min-w-[180px]">
+            <Button size="lg" variant="secondary" className="w-full sm:min-w-[180px]">
               List Your Salon <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </div>
 
-          <div className="mt-16 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+          <div className="mt-12 sm:mt-16 grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-8 text-center w-full">
             {[
               { number: '400+', label: 'Salons' },
               { number: '2,000+', label: 'Stylists' },
@@ -75,8 +77,8 @@ const Hero = () => {
               { number: '98%', label: 'Satisfaction' },
             ].map((stat, index) => (
               <div key={index} className={`animate-fade-up`} style={{animationDelay: `${500 + index * 100}ms`}}>
-                <p className="text-3xl md:text-4xl font-display font-bold">{stat.number}</p>
-                <p className="text-sm text-muted-foreground">{stat.label}</p>
+                <p className="text-2xl sm:text-3xl md:text-4xl font-display font-bold">{stat.number}</p>
+                <p className="text-xs sm:text-sm text-muted-foreground">{stat.label}</p>
               </div>
             ))}
           </div>
