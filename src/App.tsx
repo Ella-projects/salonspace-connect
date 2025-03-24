@@ -14,6 +14,8 @@ import ConfirmSignupPage from "./pages/auth/ConfirmSignup";
 import Dashboard from "./pages/Dashboard";
 import PaymentSuccessPage from "./pages/payment/Success";
 import PaymentCancelPage from "./pages/payment/Cancel";
+import SearchPage from "./pages/SearchPage";
+import ListSalonPage from "./pages/ListSalonPage";
 
 const queryClient = new QueryClient();
 
@@ -52,6 +54,8 @@ const App = () => (
               } />
               <Route path="/payment/success" element={<PaymentSuccessPage />} />
               <Route path="/payment/cancel" element={<PaymentCancelPage />} />
+              <Route path="/search" element={<SearchPage />} />
+              <Route path="/list-salon" element={<ListSalonPage />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>

@@ -1,9 +1,10 @@
 
 import { useEffect, useState } from 'react';
-import Button from './Button';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Search, Building } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useFadeIn } from '@/lib/animations';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { Button } from '@/components/ui/button';
 
 const Hero = () => {
   const fadeIn = useFadeIn();
@@ -61,11 +62,17 @@ const Hero = () => {
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 animate-fade-in animate-delay-300 w-full sm:w-auto">
-            <Button size="lg" className="w-full sm:min-w-[180px]">
-              Find Space
+            <Button size="lg" className="w-full sm:min-w-[180px]" asChild>
+              <Link to="/search">
+                <Search className="mr-2 h-4 w-4" />
+                Find Space
+              </Link>
             </Button>
-            <Button size="lg" variant="secondary" className="w-full sm:min-w-[180px]">
-              List Your Salon <ArrowRight className="ml-2 h-4 w-4" />
+            <Button size="lg" variant="secondary" className="w-full sm:min-w-[180px]" asChild>
+              <Link to="/list-salon">
+                <Building className="mr-2 h-4 w-4" />
+                List Your Salon
+              </Link>
             </Button>
           </div>
 
