@@ -17,18 +17,19 @@ export interface UserProfile {
 // Database helper functions
 export async function getUserProfile(userId: string): Promise<UserProfile | null> {
   try {
+    // Using a more generic approach to avoid type issues with the database schema
     const { data, error } = await supabase
       .from('profiles')
       .select('*')
       .eq('id', userId)
-      .single();
+      .maybeSingle();
     
     if (error) {
       console.error('Error fetching user profile:', error);
       return null;
     }
     
-    return data;
+    return data as UserProfile;
   } catch (err) {
     console.error('Unexpected error fetching user profile:', err);
     return null;
