@@ -8,10 +8,15 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import BookingModal from "@/components/BookingModal";
+import { useToast } from "@/hooks/use-toast";
 
 export default function SearchPage() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedSalon, setSelectedSalon] = useState<{id: number, name: string} | null>(null);
+  const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
   const navigate = useNavigate();
+  const { toast } = useToast();
 
   // Placeholder salon data for demo
   const salonSpaces = [
@@ -48,6 +53,16 @@ export default function SearchPage() {
       image: "https://placehold.co/600x400/e9ecef/495057?text=Salon+Space",
     },
   ];
+
+  const handleBookClick = (salon: {id: number, name: string}) => {
+    setSelectedSalon(salon);
+    setIsBookingModalOpen(true);
+  };
+
+  const closeBookingModal = () => {
+    setIsBookingModalOpen(false);
+    setSelectedSalon(null);
+  };
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -118,7 +133,11 @@ export default function SearchPage() {
                       </div>
                       <span className="ml-1 text-sm font-medium">{salon.rating}</span>
                     </div>
-                    <Button variant="outline" size="sm">
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => handleBookClick({id: salon.id, name: salon.name})}
+                    >
                       <Calendar className="mr-2 h-3.5 w-3.5" />
                       Book
                     </Button>
@@ -130,6 +149,16 @@ export default function SearchPage() {
         </div>
       </main>
       <Footer />
+      
+      {/* Booking Modal */}
+      {selectedSalon && (
+        <BookingModal
+          isOpen={isBookingModalOpen}
+          onClose={closeBookingModal}
+          salonName={selectedSalon.name}
+          salonId={selectedSalon.id}
+        />
+      )}
     </div>
   );
 }

@@ -1,0 +1,108 @@
+
+import { useState } from "react";
+import { X, Calendar } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
+import { useToast } from "@/hooks/use-toast";
+import { format } from "date-fns";
+
+interface BookingModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  salonName: string;
+  salonId: number;
+}
+
+export default function BookingModal({ isOpen, onClose, salonName, salonId }: BookingModalProps) {
+  const [date, setDate] = useState<Date | undefined>(undefined);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { toast } = useToast();
+
+  const handleBooking = async () => {
+    if (!date) {
+      toast({
+        title: "Please select a date",
+        description: "You need to select a date for your booking",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+    
+    // Simulate API call
+    setTimeout(() => {
+      setIsSubmitting(false);
+      onClose();
+      
+      toast({
+        title: "Booking successful!",
+        description: `You've booked ${salonName} for ${format(date, "EEEE, MMMM do")}`,
+      });
+    }, 1500);
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle className="text-xl">Book Appointment</DialogTitle>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="absolute right-4 top-4" 
+            onClick={onClose}
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        </DialogHeader>
+        
+        <div className="py-4">
+          <h3 className="font-medium mb-3">{salonName}</h3>
+          
+          <div className="mb-4 flex flex-col gap-1.5">
+            <p className="text-sm text-muted-foreground">Select a date for your appointment:</p>
+            <div className="border rounded-md p-3 flex justify-center">
+              <CalendarComponent
+                mode="single"
+                selected={date}
+                onSelect={setDate}
+                className="rounded-md"
+                disabled={(date) => {
+                  // Disable dates in the past
+                  return date < new Date(new Date().setHours(0, 0, 0, 0));
+                }}
+                initialFocus
+              />
+            </div>
+          </div>
+          
+          {date && (
+            <div className="bg-accent/10 p-3 rounded-md flex items-center gap-2 text-sm">
+              <Calendar className="h-4 w-4 text-accent" />
+              <span>Your appointment: <strong>{format(date, "EEEE, MMMM do, yyyy")}</strong></span>
+            </div>
+          )}
+        </div>
+
+        <DialogFooter>
+          <Button
+            variant="secondary"
+            onClick={onClose}
+            disabled={isSubmitting}
+          >
+            Cancel
+          </Button>
+          <Button 
+            onClick={handleBooking}
+            disabled={!date || isSubmitting}
+            className="min-w-[120px]"
+          >
+            {isSubmitting ? "Booking..." : "Confirm Booking"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
