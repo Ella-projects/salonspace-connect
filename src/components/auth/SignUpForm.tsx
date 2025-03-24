@@ -47,10 +47,10 @@ export default function SignUpForm() {
   useEffect(() => {
     // Check Supabase authentication configuration
     console.log("Supabase auth integration check:", {
-      supabaseUrl: supabase.supabaseUrl,
-      authUrl: supabase.auth.url,
-      hasApiKey: !!supabase.supabaseKey,
-      authConfigDetails: supabase.auth.getAutoRefreshToken()
+      supabaseUrl: supabase.getUrl(),
+      authUrl: supabase.getAuthUrl(),
+      hasApiKey: !!supabase.getUrl(),
+      sessionData: supabase.auth.getSession()
     });
   }, []);
   
