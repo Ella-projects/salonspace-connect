@@ -1,5 +1,5 @@
 
-import React from "react";
+import React, { useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
@@ -7,13 +7,35 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Search, CreditCard, Calendar, Users } from "lucide-react";
 
 export default function HairdresserDashboard() {
-  const { profile, signOut } = useAuth();
+  const { profile, signOut, loading } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    // Add some debug logs to help diagnose issues
+    console.log("HairdresserDashboard loaded with profile:", profile);
+  }, [profile]);
 
   const handleSignOut = async () => {
     await signOut();
     navigate("/");
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <p className="text-lg">Loading dashboard...</p>
+      </div>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center">
+        <p className="text-lg mb-4">Unable to load your profile. Please try again.</p>
+        <Button onClick={() => navigate("/auth/login")}>Go to Login</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20">
