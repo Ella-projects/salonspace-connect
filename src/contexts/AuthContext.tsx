@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
@@ -26,8 +25,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     console.log("AuthProvider initialized with supabase client:", {
-      url: supabase.url,
-      hasKey: !!supabase.restUrl
+      isSupabaseInitialized: !!supabase
     });
 
     // Fetch the current session

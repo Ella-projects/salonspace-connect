@@ -16,24 +16,41 @@ export interface UserProfile {
 
 // Database helper functions
 export async function getUserProfile(userId: string): Promise<UserProfile | null> {
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('id', userId)
-    .single();
-  
-  if (error) {
-    console.error('Error fetching user profile:', error);
+  try {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .single();
+    
+    if (error) {
+      console.error('Error fetching user profile:', error);
+      return null;
+    }
+    
+    return data;
+  } catch (err) {
+    console.error('Unexpected error fetching user profile:', err);
     return null;
   }
-  
-  return data;
 }
 
 // Configuration helper
 export function getSupabaseConfig() {
-  return {
-    url: supabase.url,
-    isConfigured: !!supabase.url && !!supabase.restUrl,
+  const config = {
+    isConfigured: false
   };
+  
+  try {
+    // Check if we can safely access these properties
+    if (supabase && typeof supabase.getUrl === 'function') {
+      const url = supabase.getUrl();
+      config.isConfigured = !!url;
+    }
+    
+    return config;
+  } catch (err) {
+    console.error('Error checking Supabase configuration:', err);
+    return config;
+  }
 }

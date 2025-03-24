@@ -46,12 +46,15 @@ export default function SignUpForm() {
   
   useEffect(() => {
     // Check Supabase authentication configuration
-    const session = supabase.auth.getSession();
-    console.log("Supabase auth integration check:", {
-      supabaseUrl: supabase.url,
-      hasApiKey: !!supabase.restUrl,
-      sessionData: session
-    });
+    const checkSession = async () => {
+      const { data } = await supabase.auth.getSession();
+      console.log("Supabase auth integration check:", {
+        isSupabaseInitialized: !!supabase,
+        sessionData: data.session
+      });
+    };
+    
+    checkSession();
   }, []);
   
   const form = useForm<z.infer<typeof formSchema>>({
