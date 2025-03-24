@@ -43,9 +43,8 @@ export function getSupabaseConfig() {
   
   try {
     // Check if we can safely access these properties
-    if (supabase && typeof supabase.getUrl === 'function') {
-      const url = supabase.getUrl();
-      config.isConfigured = !!url;
+    if (supabase) {
+      config.isConfigured = true;
     }
     
     return config;
