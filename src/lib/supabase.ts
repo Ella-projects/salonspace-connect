@@ -1,5 +1,4 @@
 
-import { createClient } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 
 // Types for users
@@ -34,7 +33,7 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
 // Configuration helper
 export function getSupabaseConfig() {
   return {
-    url: supabase.supabaseUrl,
-    isConfigured: !!supabase.supabaseUrl && !!supabase.supabaseKey,
+    url: supabase.url,
+    isConfigured: !!supabase.url && !!supabase.restUrl,
   };
 }

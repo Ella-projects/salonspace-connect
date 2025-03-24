@@ -53,8 +53,9 @@ export default function LoginForm() {
         return;
       }
 
-      // Auth was successful, but we need to wait for the profile to be set
-      // This will be handled by App.tsx using ProtectedRoute
+      // Auth was successful
+      // The App.tsx ProtectedRoute will handle redirection based on user role
+      console.log("Login successful, waiting for profile to be set");
     } catch (err: any) {
       setError(err.message || "An unexpected error occurred");
     } finally {
