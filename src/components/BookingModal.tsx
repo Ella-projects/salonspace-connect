@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { X, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
+import { isSupabaseConfigured } from "@/lib/supabase";
 
 interface BookingModalProps {
   isOpen: boolean;
@@ -22,6 +23,11 @@ export default function BookingModal({ isOpen, onClose, salonName, salonId }: Bo
   const { toast } = useToast();
   const { session } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    // Log whether Supabase is configured
+    console.log("Supabase configuration status:", isSupabaseConfigured);
+  }, []);
 
   const handleBooking = async () => {
     if (!date) {
