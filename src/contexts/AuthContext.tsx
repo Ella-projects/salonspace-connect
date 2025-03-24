@@ -1,6 +1,8 @@
+
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, Session } from '@supabase/supabase-js';
-import { supabase, UserProfile, getUserProfile, isSupabaseConfigured } from '@/lib/supabase';
+import { supabase } from '@/integrations/supabase/client';
+import { UserProfile, getUserProfile } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 
 interface AuthContextProps {
@@ -23,14 +25,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const { toast } = useToast();
 
   useEffect(() => {
-    if (!isSupabaseConfigured) {
-      console.warn('Supabase is not properly configured. Auth features will be limited.');
-      setLoading(false);
-      return;
-    }
+    console.log("AuthProvider initialized with supabase client:", {
+      url: supabase.supabaseUrl,
+      hasKey: !!supabase.supabaseKey
+    });
 
     // Fetch the current session
     supabase.auth.getSession().then(({ data: { session } }) => {
+      console.log("Initial session check:", session ? "Session found" : "No session");
       setSession(session);
       setUser(session?.user || null);
       
@@ -46,6 +48,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
+        console.log("Auth state changed:", event, session ? "Session present" : "No session");
         setSession(session);
         setUser(session?.user || null);
         
@@ -66,22 +69,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const signUp = async (email: string, password: string, userData: Partial<UserProfile>) => {
-    if (!isSupabaseConfigured) {
-      toast({
-        title: "Configuration Error",
-        description: "Authentication is not available: Supabase not configured",
-        variant: "destructive",
-      });
-      return { error: new Error("Supabase not configured") };
-    }
-
     try {
+      console.log("Starting sign up process for:", email);
+      
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
+        options: {
+          data: {
+            full_name: userData.full_name,
+            role: userData.role
+          }
+        }
       });
 
       if (error) {
+        console.error("Sign up error:", error.message);
         toast({
           title: "Sign up failed",
           description: error.message,
@@ -90,34 +93,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return { error };
       }
 
-      if (data?.user) {
-        const { error: profileError } = await supabase
-          .from('profiles')
-          .insert({
-            id: data.user.id,
-            email: email,
-            full_name: userData.full_name,
-            role: userData.role,
-            created_at: new Date().toISOString(),
-          });
-
-        if (profileError) {
-          toast({
-            title: "Profile creation failed",
-            description: profileError.message,
-            variant: "destructive",
-          });
-          return { error: profileError };
-        }
-
-        toast({
-          title: "Sign up successful!",
-          description: "Please check your email to confirm your account.",
-        });
-      }
+      console.log("Sign up successful, data:", data);
+      
+      toast({
+        title: "Sign up successful!",
+        description: "Please check your email to confirm your account.",
+      });
 
       return { error: null };
-    } catch (error) {
+    } catch (error: any) {
+      console.error("Unexpected sign up error:", error);
       toast({
         title: "Sign up failed",
         description: "An unexpected error occurred",
@@ -128,22 +113,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signIn = async (email: string, password: string) => {
-    if (!isSupabaseConfigured) {
-      toast({
-        title: "Configuration Error",
-        description: "Authentication is not available: Supabase not configured",
-        variant: "destructive",
-      });
-      return { error: new Error("Supabase not configured") };
-    }
-
     try {
+      console.log("Starting sign in process for:", email);
+      
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
 
       if (error) {
+        console.error("Sign in error:", error.message);
         toast({
           title: "Sign in failed",
           description: error.message,
@@ -152,13 +131,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return { error };
       }
 
+      console.log("Sign in successful, session established:", !!data.session);
+      
       toast({
         title: "Welcome back!",
         description: "You have successfully signed in.",
       });
 
       return { error: null };
-    } catch (error) {
+    } catch (error: any) {
+      console.error("Unexpected sign in error:", error);
       toast({
         title: "Sign in failed",
         description: "An unexpected error occurred",
@@ -169,9 +151,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signOut = async () => {
-    if (isSupabaseConfigured) {
-      await supabase.auth.signOut();
-    }
+    await supabase.auth.signOut();
     
     toast({
       title: "Signed out",

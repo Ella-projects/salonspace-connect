@@ -1,3 +1,4 @@
+
 import React, { useEffect } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -46,9 +47,10 @@ export default function SignUpForm() {
   useEffect(() => {
     // Check Supabase authentication configuration
     console.log("Supabase auth integration check:", {
-      isConfigured: !!supabase,
-      authEndpoint: `${supabase.auth.url}/signup`,
-      apiKey: supabase.supabaseKey ? "Present (hidden)" : "Missing"
+      supabaseUrl: supabase.supabaseUrl,
+      authUrl: supabase.auth.url,
+      hasApiKey: !!supabase.supabaseKey,
+      authConfigDetails: supabase.auth.getAutoRefreshToken()
     });
   }, []);
   
