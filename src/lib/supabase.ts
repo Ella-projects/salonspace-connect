@@ -18,8 +18,9 @@ export interface UserProfile {
 // Database helper functions
 export async function getUserProfile(userId: string): Promise<UserProfile | null> {
   try {
-    // Using maybeSingle instead of single to handle cases where the profile might not exist
-    const { data, error } = await supabase
+    // Using a type assertion to tell TypeScript that we know what we're doing
+    // This is a workaround for the TypeScript error while we get the database types properly set up
+    const { data, error } = await (supabase as any)
       .from('profiles')
       .select('*')
       .eq('id', userId)
