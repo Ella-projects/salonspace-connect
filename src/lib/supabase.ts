@@ -1,5 +1,6 @@
 
 import { supabase } from '@/integrations/supabase/client';
+import { Database } from '@/integrations/supabase/types';
 
 // Types for users
 export type UserRole = 'salon_owner' | 'hairdresser';
@@ -17,7 +18,7 @@ export interface UserProfile {
 // Database helper functions
 export async function getUserProfile(userId: string): Promise<UserProfile | null> {
   try {
-    // Using a more generic approach to avoid type issues with the database schema
+    // Using maybeSingle instead of single to handle cases where the profile might not exist
     const { data, error } = await supabase
       .from('profiles')
       .select('*')
