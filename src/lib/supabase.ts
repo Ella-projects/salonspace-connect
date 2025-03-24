@@ -34,7 +34,7 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
 // Configuration helper
 export function getSupabaseConfig() {
   return {
-    url: supabase.getUrl(),
-    isConfigured: !!supabase.getUrl() && !!supabase.getAuthUrl(),
+    url: supabase.supabaseUrl,
+    isConfigured: !!supabase.supabaseUrl && !!supabase.supabaseKey,
   };
 }

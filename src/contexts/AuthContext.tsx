@@ -25,9 +25,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     console.log("AuthProvider initialized with supabase client:", {
-      url: supabase.getUrl(),
-      authUrl: supabase.getAuthUrl(),
-      hasKey: !!supabase.getUrl()
+      url: supabase.supabaseUrl,
+      hasKey: !!supabase.supabaseKey
     });
 
     // Fetch the current session
