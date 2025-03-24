@@ -1,5 +1,5 @@
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -28,7 +28,7 @@ const formSchema = z.object({
 });
 
 export default function LoginForm() {
-  const { signIn } = useAuth();
+  const { signIn, profile } = useAuth();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,6 +40,18 @@ export default function LoginForm() {
       password: "",
     },
   });
+
+  // Effect to redirect based on profile role once profile is loaded
+  useEffect(() => {
+    if (profile) {
+      console.log("Profile detected after login:", profile);
+      if (profile.role === "salon_owner") {
+        navigate("/salon-owner");
+      } else if (profile.role === "hairdresser") {
+        navigate("/hairdresser");
+      }
+    }
+  }, [profile, navigate]);
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     setIsLoading(true);
@@ -54,7 +66,7 @@ export default function LoginForm() {
       }
 
       // Auth was successful
-      // The App.tsx ProtectedRoute will handle redirection based on user role
+      // The profile-based redirect will happen in the useEffect above
       console.log("Login successful, waiting for profile to be set");
     } catch (err: any) {
       setError(err.message || "An unexpected error occurred");

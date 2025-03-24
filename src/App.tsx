@@ -43,7 +43,7 @@ const ProtectedRoute = ({
   // If we have a profile with a role, redirect to the appropriate dashboard
   if (profile?.role) {
     // This handles automatic redirection to role-specific dashboards
-    if (window.location.pathname === "/dashboard") {
+    if (window.location.pathname === "/dashboard" || window.location.pathname === "/") {
       if (profile.role === "salon_owner") {
         return <Navigate to="/salon-owner" replace />;
       }
@@ -67,6 +67,26 @@ const ProtectedRoute = ({
   return <>{children}</>;
 };
 
+// Wrapper for home page to redirect logged-in users to their appropriate dashboard
+const HomeRoute = ({ children }: { children: React.ReactNode }) => {
+  const { session, profile, loading } = useAuth();
+  
+  if (loading) {
+    return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
+  }
+  
+  if (session && profile?.role) {
+    if (profile.role === "salon_owner") {
+      return <Navigate to="/salon-owner" replace />;
+    }
+    if (profile.role === "hairdresser") {
+      return <Navigate to="/hairdresser" replace />;
+    }
+  }
+  
+  return <>{children}</>;
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
@@ -76,7 +96,11 @@ const App = () => (
           <Sonner />
           <BrowserRouter>
             <Routes>
-              <Route path="/" element={<Index />} />
+              <Route path="/" element={
+                <HomeRoute>
+                  <Index />
+                </HomeRoute>
+              } />
               <Route path="/auth/login" element={<LoginPage />} />
               <Route path="/auth/signup" element={<SignupPage />} />
               <Route path="/auth/confirm-signup" element={<ConfirmSignupPage />} />
