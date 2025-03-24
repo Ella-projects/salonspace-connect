@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
@@ -37,6 +38,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
       if (session?.user) {
         getUserProfile(session.user.id).then(profile => {
+          console.log("Retrieved user profile:", profile);
           setProfile(profile);
         });
       }
@@ -53,6 +55,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         
         if (session?.user) {
           const profile = await getUserProfile(session.user.id);
+          console.log("Profile retrieved on auth change:", profile);
           setProfile(profile);
         } else {
           setProfile(null);

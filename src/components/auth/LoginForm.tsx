@@ -1,5 +1,5 @@
 
-import React from "react";
+import React, { useState } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate, Link } from "react-router-dom";
 import { Mail, Lock } from "lucide-react";
+import { UserRole } from "@/lib/supabase";
 
 const formSchema = z.object({
   email: z.string().email({
@@ -29,6 +30,8 @@ const formSchema = z.object({
 export default function LoginForm() {
   const { signIn } = useAuth();
   const navigate = useNavigate();
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -39,11 +42,23 @@ export default function LoginForm() {
   });
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    const { error } = await signIn(values.email, values.password);
+    setIsLoading(true);
+    setError(null);
+    
+    try {
+      const { error } = await signIn(values.email, values.password);
 
-    if (!error) {
-      // Redirect to dashboard
-      navigate("/dashboard");
+      if (error) {
+        setError(error.message);
+        return;
+      }
+
+      // Auth was successful, but we need to wait for the profile to be set
+      // This will be handled by App.tsx using ProtectedRoute
+    } catch (err: any) {
+      setError(err.message || "An unexpected error occurred");
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -55,6 +70,12 @@ export default function LoginForm() {
           Log in to your SalonSpace account
         </p>
       </div>
+
+      {error && (
+        <div className="bg-destructive/10 border border-destructive/20 text-destructive rounded-md p-3 mb-5">
+          {error}
+        </div>
+      )}
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
@@ -90,8 +111,8 @@ export default function LoginForm() {
             )}
           />
 
-          <Button type="submit" className="w-full h-11" disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting ? "Logging in..." : "Log In"}
+          <Button type="submit" className="w-full h-11" disabled={isLoading}>
+            {isLoading ? "Logging in..." : "Log In"}
           </Button>
         </form>
       </Form>
