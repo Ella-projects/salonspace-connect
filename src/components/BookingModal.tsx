@@ -6,6 +6,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import { useAuth } from "@/contexts/AuthContext";
+import { useNavigate } from "react-router-dom";
 
 interface BookingModalProps {
   isOpen: boolean;
@@ -18,6 +20,8 @@ export default function BookingModal({ isOpen, onClose, salonName, salonId }: Bo
   const [date, setDate] = useState<Date | undefined>(undefined);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
+  const { session } = useAuth();
+  const navigate = useNavigate();
 
   const handleBooking = async () => {
     if (!date) {
@@ -26,6 +30,20 @@ export default function BookingModal({ isOpen, onClose, salonName, salonId }: Bo
         description: "You need to select a date for your booking",
         variant: "destructive",
       });
+      return;
+    }
+
+    // Check if user is logged in
+    if (!session) {
+      toast({
+        title: "Authentication required",
+        description: "Please log in or sign up to confirm your booking",
+        variant: "destructive",
+      });
+      
+      // Close the modal and redirect to login
+      onClose();
+      navigate("/auth/login");
       return;
     }
 
@@ -82,6 +100,13 @@ export default function BookingModal({ isOpen, onClose, salonName, salonId }: Bo
             <div className="bg-accent/10 p-3 rounded-md flex items-center gap-2 text-sm">
               <Calendar className="h-4 w-4 text-accent" />
               <span>Your appointment: <strong>{format(date, "EEEE, MMMM do, yyyy")}</strong></span>
+            </div>
+          )}
+
+          {!session && (
+            <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-md text-amber-800 text-sm">
+              <p className="font-medium">You'll need to sign in</p>
+              <p className="mt-1">Please log in or sign up to confirm your booking.</p>
             </div>
           )}
         </div>
