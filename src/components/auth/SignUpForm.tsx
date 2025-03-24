@@ -1,5 +1,4 @@
-
-import React from "react";
+import React, { useEffect } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -23,6 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
 
 const formSchema = z.object({
   fullName: z.string().min(2, {
@@ -43,6 +43,15 @@ export default function SignUpForm() {
   const { signUp } = useAuth();
   const navigate = useNavigate();
   
+  useEffect(() => {
+    // Check Supabase authentication configuration
+    console.log("Supabase auth integration check:", {
+      isConfigured: !!supabase,
+      authEndpoint: `${supabase.auth.url}/signup`,
+      apiKey: supabase.supabaseKey ? "Present (hidden)" : "Missing"
+    });
+  }, []);
+  
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -54,12 +63,17 @@ export default function SignUpForm() {
   });
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
+    console.log("Submitting sign-up form with values:", { ...values, password: "***" });
+    
     const { error } = await signUp(values.email, values.password, {
       full_name: values.fullName,
       role: values.role as UserRole,
     });
 
-    if (!error) {
+    if (error) {
+      console.error("Sign-up error:", error);
+    } else {
+      console.log("Sign-up successful, redirecting to confirmation page");
       // Redirect to confirmation page
       navigate("/auth/confirm-signup");
     }
