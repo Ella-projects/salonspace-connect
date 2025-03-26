@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
@@ -28,7 +29,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       isSupabaseInitialized: !!supabase
     });
 
-    // Fetch the current session
+    // Listen for auth changes first
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        console.log("Auth state changed:", event, session ? "Session present" : "No session");
+        setSession(session);
+        setUser(session?.user || null);
+        
+        if (session?.user) {
+          try {
+            const profile = await getUserProfile(session.user.id);
+            console.log("Profile retrieved on auth change:", profile);
+            setProfile(profile);
+          } catch (err) {
+            console.error("Error fetching profile on auth change:", err);
+          }
+        } else {
+          setProfile(null);
+        }
+        
+        setLoading(false);
+      }
+    );
+
+    // Then check current session
     supabase.auth.getSession().then(({ data: { session } }) => {
       console.log("Initial session check:", session ? "Session found" : "No session");
       setSession(session);
@@ -38,30 +62,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         getUserProfile(session.user.id).then(profile => {
           console.log("Retrieved user profile:", profile);
           setProfile(profile);
+        }).catch(err => {
+          console.error("Error fetching initial profile:", err);
         });
       }
       
       setLoading(false);
     });
-
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        console.log("Auth state changed:", event, session ? "Session present" : "No session");
-        setSession(session);
-        setUser(session?.user || null);
-        
-        if (session?.user) {
-          const profile = await getUserProfile(session.user.id);
-          console.log("Profile retrieved on auth change:", profile);
-          setProfile(profile);
-        } else {
-          setProfile(null);
-        }
-        
-        setLoading(false);
-      }
-    );
 
     return () => {
       subscription.unsubscribe();
@@ -132,6 +139,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       console.log("Sign in successful, session established:", !!data.session);
+      
+      // Get the user profile immediately after successful sign in
+      if (data.session?.user) {
+        try {
+          const profile = await getUserProfile(data.session.user.id);
+          console.log("Profile retrieved after sign in:", profile);
+          setProfile(profile);
+        } catch (err) {
+          console.error("Error fetching profile after sign in:", err);
+        }
+      }
       
       toast({
         title: "Welcome back!",

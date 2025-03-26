@@ -16,7 +16,6 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate, Link } from "react-router-dom";
 import { Mail, Lock } from "lucide-react";
-import { UserRole } from "@/lib/supabase";
 
 const formSchema = z.object({
   email: z.string().email({
@@ -28,7 +27,7 @@ const formSchema = z.object({
 });
 
 export default function LoginForm() {
-  const { signIn, profile } = useAuth();
+  const { signIn, profile, session } = useAuth();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,34 +42,41 @@ export default function LoginForm() {
 
   // Effect to redirect based on profile role once profile is loaded
   useEffect(() => {
-    if (profile) {
-      console.log("Profile detected after login:", profile);
+    if (session && profile) {
+      console.log("Profile detected, redirecting based on role:", profile.role);
+      
       if (profile.role === "salon_owner") {
         navigate("/salon-owner");
       } else if (profile.role === "hairdresser") {
         navigate("/hairdresser");
+      } else {
+        // If role is not recognized, redirect to generic dashboard
+        navigate("/dashboard");
       }
     }
-  }, [profile, navigate]);
+  }, [profile, session, navigate]);
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     setIsLoading(true);
     setError(null);
     
     try {
+      console.log("Attempting to sign in with:", values.email);
       const { error } = await signIn(values.email, values.password);
 
       if (error) {
+        console.error("Sign in error:", error.message);
         setError(error.message);
+        setIsLoading(false);
         return;
       }
 
-      // Auth was successful
-      // The profile-based redirect will happen in the useEffect above
       console.log("Login successful, waiting for profile to be set");
+      // Don't set isLoading to false here to prevent multiple form submissions
+      // The redirect will happen in the useEffect above once the profile is loaded
     } catch (err: any) {
+      console.error("Unexpected sign in error:", err);
       setError(err.message || "An unexpected error occurred");
-    } finally {
       setIsLoading(false);
     }
   };

@@ -31,16 +31,21 @@ const ProtectedRoute = ({
   children: React.ReactNode;
   allowedRoles?: UserRole[];
 }) => {
-  const { session, profile, loading } = useAuth();
+  const { session, profile } = useAuth();
   
+  // If no session, redirect to login
   if (!session) {
+    console.log("No session found, redirecting to login");
     return <Navigate to="/auth/login" replace />;
   }
 
-  // If we have a profile with a role, redirect to the appropriate dashboard
+  // If we have a profile with a role, handle automatic redirection
   if (profile?.role) {
+    console.log("User role detected:", profile.role);
+    
     // This handles automatic redirection to role-specific dashboards
     if (window.location.pathname === "/dashboard") {
+      console.log("On dashboard route, redirecting to role-specific dashboard");
       if (profile.role === "salon_owner") {
         return <Navigate to="/salon-owner" replace />;
       }
@@ -51,6 +56,7 @@ const ProtectedRoute = ({
     
     // If the current route requires specific roles, check if the user has one of them
     if (allowedRoles.length > 0 && !allowedRoles.includes(profile.role)) {
+      console.log("User doesn't have required role, redirecting");
       // Redirect to the appropriate dashboard if they don't have access
       if (profile.role === "salon_owner") {
         return <Navigate to="/salon-owner" replace />;
@@ -69,6 +75,7 @@ const HomeRoute = ({ children }: { children: React.ReactNode }) => {
   const { session, profile } = useAuth();
   
   if (session && profile?.role) {
+    console.log("Home route: User is logged in, redirecting to dashboard");
     if (profile.role === "salon_owner") {
       return <Navigate to="/salon-owner" replace />;
     }
