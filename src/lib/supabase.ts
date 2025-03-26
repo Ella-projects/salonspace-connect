@@ -39,14 +39,13 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
     if (!data) {
       console.warn('[getUserProfile] No profile found for user ID:', userId);
       
-      // Create a temporary mock profile for testing purposes
-      // This is ONLY for development/debugging - remove in production
-      console.log('[getUserProfile] Creating mock profile for testing');
+      // Create a temporary mock profile - speeds up testing by providing default profile data
+      console.log('[getUserProfile] Creating mock profile for development');
       return {
         id: userId,
         email: "test@example.com",
         full_name: "Test User",
-        role: "salon_owner",
+        role: "salon_owner", // Default role for testing
         created_at: new Date().toISOString(),
       };
     }

@@ -28,7 +28,7 @@ const formSchema = z.object({
 });
 
 export default function LoginForm() {
-  const { signIn, profile, session } = useAuth();
+  const { signIn, profile, session, loading } = useAuth();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,24 +42,34 @@ export default function LoginForm() {
     },
   });
 
-  // Add detailed logging for debugging
+  // Debugging logs
   useEffect(() => {
     console.log("=== LoginForm Debug ===");
     console.log("Session exists:", !!session);
     console.log("Profile exists:", !!profile);
-    console.log("Profile data:", profile);
+    console.log("Auth loading state:", loading);
+    console.log("Local loading state:", isLoading);
     console.log("Login success state:", loginSuccess);
-    console.log("Is loading state:", isLoading);
+    
+    // Debug redirect conditions
+    const notRedirectingYet = {};
+    if (!loginSuccess) notRedirectingYet['loginSuccess'] = "Login not marked successful";
+    if (!session) notRedirectingYet['session'] = null;
+    if (!profile) notRedirectingYet['profile'] = "No profile";
+    
+    if (Object.keys(notRedirectingYet).length > 0) {
+      console.log("Not redirecting yet. Missing:", notRedirectingYet);
+    }
     console.log("========================");
-  }, [session, profile, loginSuccess, isLoading]);
+  }, [session, profile, loginSuccess, isLoading, loading]);
 
-  // Direct redirection when session or profile changes
+  // Simplified redirection logic - just check for session
   useEffect(() => {
-    if (session) {
+    if (session && !loading) {
       console.log("Session detected, redirecting to dashboard");
       navigate("/dashboard", { replace: true });
     }
-  }, [session, navigate]);
+  }, [session, loading, navigate]);
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     setIsLoading(true);
@@ -78,8 +88,8 @@ export default function LoginForm() {
 
       console.log("Login successful, marking loginSuccess=true");
       setLoginSuccess(true);
+      // The redirect will happen automatically in the useEffect when session is set
       
-      // The redirect will happen in the useEffect that watches for session changes
     } catch (err: any) {
       console.error("Unexpected sign in error:", err);
       setError(err.message || "An unexpected error occurred");
@@ -102,7 +112,7 @@ export default function LoginForm() {
         </div>
       )}
 
-      {loginSuccess && isLoading && (
+      {loginSuccess && (
         <div className="bg-primary/10 border border-primary/20 text-primary rounded-md p-3 mb-5 flex items-center">
           <div className="animate-spin h-4 w-4 border-2 border-current border-t-transparent rounded-full mr-2"></div>
           <span>Login successful! Redirecting to your dashboard...</span>
@@ -143,7 +153,7 @@ export default function LoginForm() {
             )}
           />
 
-          <Button type="submit" className="w-full h-11" disabled={isLoading}>
+          <Button type="submit" className="w-full h-11" disabled={isLoading || loginSuccess}>
             {isLoading ? "Logging in..." : "Log In"}
           </Button>
         </form>

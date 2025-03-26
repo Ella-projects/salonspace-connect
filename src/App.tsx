@@ -1,4 +1,3 @@
-
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -91,17 +90,21 @@ const DashboardRedirect = () => {
   console.log("[DashboardRedirect] Called with profile:", profile, "and session:", !!session);
   console.log("[DashboardRedirect] Loading state:", loading);
   
-  // Show loading state while auth is being determined
+  // Simplified redirection logic - no more nested conditions
+  
+  // If still loading, show loading state
   if (loading) {
     console.log("[DashboardRedirect] Auth is still loading, showing loading state");
     return <LoadingState message="Loading your dashboard..." />;
   }
   
+  // If no session, redirect to login
   if (!session) {
     console.log("[DashboardRedirect] No session, redirecting to login");
     return <Navigate to="/auth/login" replace />;
   }
   
+  // If we have session and profile, redirect based on role
   if (profile?.role === "salon_owner") {
     console.log("[DashboardRedirect] Redirecting to salon owner dashboard");
     return <Navigate to="/salon-owner" replace />;
@@ -112,14 +115,9 @@ const DashboardRedirect = () => {
     return <Navigate to="/hairdresser" replace />;
   }
   
-  // If we have a session but no profile or role yet, show loading state
-  if (session) {
-    console.log("[DashboardRedirect] Session exists but no profile/role yet, showing loading state");
-    return <LoadingState message="Loading your profile data..." />;
-  }
-  
-  console.log("[DashboardRedirect] Couldn't determine user role, showing error state");
-  return <ErrorState message="Unable to determine your user role. Please contact support." />;
+  // If we have a session but no profile yet, assume we're still loading the profile
+  console.log("[DashboardRedirect] Session exists but no profile/role yet, showing loading state");
+  return <LoadingState message="Loading your profile data..." />;
 };
 
 const App = () => (

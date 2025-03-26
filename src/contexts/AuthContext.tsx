@@ -23,91 +23,74 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  
+  console.log("AuthProvider render state:", { hasSession: !!session, hasProfile: !!profile, loading });
 
+  // Simplified profile fetching - no more retries or complex logic
   const fetchProfile = async (userId: string) => {
-    if (!userId) {
-      console.error("Attempted to fetch profile with no user ID");
-      return null;
-    }
-
+    console.log("Fetching profile for user:", userId);
     try {
-      console.log("Explicitly fetching profile for user:", userId);
       const profileData = await getUserProfile(userId);
       console.log("Profile fetch result:", profileData);
       
       if (profileData) {
         setProfile(profileData);
         return profileData;
-      } else {
-        console.warn("Failed to fetch profile data for user:", userId);
-        return null;
       }
     } catch (err) {
       console.error("Error in fetchProfile function:", err);
-      return null;
     }
+    return null;
   };
 
   useEffect(() => {
-    console.log("AuthProvider initialized with supabase client:", {
-      isSupabaseInitialized: !!supabase
-    });
-
-    // Listen for auth changes first
+    console.log("AuthProvider initialization started");
+    let mounted = true;
+    
+    // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        console.log("Auth state changed:", event, session ? "Session present" : "No session");
-        setSession(session);
-        setUser(session?.user || null);
+      async (event, newSession) => {
+        console.log(`Auth state changed: ${event}`, newSession ? "Session present" : "No session");
         
-        if (session?.user) {
-          try {
-            console.log("Fetching profile for user:", session.user.id);
-            const profile = await getUserProfile(session.user.id);
-            console.log("Profile retrieved on auth change:", profile);
-            if (profile) {
-              setProfile(profile);
-            } else {
-              console.error("Failed to get profile: Profile is null");
-              // Try again after a short delay
-              setTimeout(async () => {
-                console.log("Retrying profile fetch after delay");
-                const retryProfile = await getUserProfile(session.user.id);
-                if (retryProfile) {
-                  console.log("Retry successful, setting profile:", retryProfile);
-                  setProfile(retryProfile);
-                } else {
-                  console.error("Retry failed, still no profile");
-                }
-              }, 1000);
+        if (!mounted) return;
+        
+        setSession(newSession);
+        setUser(newSession?.user || null);
+        
+        if (newSession?.user) {
+          // Use setTimeout to prevent potential Supabase callback deadlocks
+          setTimeout(async () => {
+            if (mounted) {
+              await fetchProfile(newSession.user.id);
+              setLoading(false);
             }
-          } catch (err) {
-            console.error("Error fetching profile on auth change:", err);
-          }
+          }, 0);
         } else {
-          console.log("No user in session, setting profile to null");
           setProfile(null);
+          setLoading(false);
         }
-        
-        setLoading(false);
       }
     );
 
-    // Then check current session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      console.log("Initial session check:", session ? "Session found" : "No session");
-      setSession(session);
-      setUser(session?.user || null);
+    // THEN check for existing session
+    supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
+      if (!mounted) return;
       
-      if (session?.user) {
-        console.log("Initial profile fetch for user:", session.user.id);
-        fetchProfile(session.user.id);
+      console.log("Initial session check:", initialSession ? "Session found" : "No session");
+      setSession(initialSession);
+      setUser(initialSession?.user || null);
+      
+      if (initialSession?.user) {
+        fetchProfile(initialSession.user.id).finally(() => {
+          if (mounted) setLoading(false);
+        });
+      } else {
+        setLoading(false);
       }
-      
-      setLoading(false);
     });
 
     return () => {
+      mounted = false;
       subscription.unsubscribe();
     };
   }, []);
@@ -177,17 +160,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       console.log("Sign in successful, session established:", !!data.session);
       
-      // Get the user profile immediately after successful sign in
-      if (data.session?.user) {
-        try {
-          console.log("Fetching profile after sign in for user:", data.session.user.id);
-          const profile = await fetchProfile(data.session.user.id);
-          console.log("Profile retrieved after sign in:", profile);
-        } catch (err) {
-          console.error("Error fetching profile after sign in:", err);
-        }
-      }
-      
+      // The profile will be fetched by the auth state change handler
       toast({
         title: "Welcome back!",
         description: "You have successfully signed in.",
