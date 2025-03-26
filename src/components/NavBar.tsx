@@ -31,6 +31,11 @@ const NavBar = () => {
     }
   }, [isMobile, isMobileMenuOpen]);
 
+  // Close mobile menu when clicking a link
+  const closeMenu = () => {
+    setIsMobileMenuOpen(false);
+  };
+
   return (
     <header
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ease-in-out ${
@@ -46,7 +51,7 @@ const NavBar = () => {
         </Link>
 
         {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center space-x-4 lg:space-x-8">
+        <nav className="hidden md:flex items-center space-x-6 lg:space-x-8">
           <a href="#how-it-works" className="text-sm font-medium hover:text-accent transition-colors">
             How It Works
           </a>
@@ -56,14 +61,14 @@ const NavBar = () => {
           <a href="#testimonials" className="text-sm font-medium hover:text-accent transition-colors">
             Testimonials
           </a>
-          <div className="flex items-center space-x-2 sm:space-x-4">
+          <div className="flex items-center space-x-3 sm:space-x-4">
             <Link to="/auth/login">
-              <Button variant="ghost" size="sm">
+              <Button variant="ghost" size="sm" className="font-medium">
                 Log In
               </Button>
             </Link>
             <Link to="/auth/signup">
-              <Button size="sm" className="bg-accent text-white hover:bg-accent/90">
+              <Button size="sm" className="bg-accent text-white hover:bg-accent/90 font-medium">
                 Sign Up
               </Button>
             </Link>
@@ -87,36 +92,36 @@ const NavBar = () => {
         {isMobileMenuOpen && (
           <div className="fixed inset-0 md:hidden bg-background/90 backdrop-blur-sm z-10 animate-fade-in">
             <div className="absolute top-[4rem] left-0 right-0 p-4 animate-fade-up">
-              <nav className="flex flex-col space-y-4 bg-white/90 dark:bg-gray-900/90 shadow-soft p-6 rounded-xl">
+              <nav className="flex flex-col space-y-1 bg-white/90 dark:bg-gray-900/90 shadow-soft p-5 rounded-xl">
                 <a
                   href="#how-it-works"
                   className="text-base font-medium hover:text-accent transition-colors py-3 px-4 rounded-md hover:bg-accent/5"
-                  onClick={() => setIsMobileMenuOpen(false)}
+                  onClick={closeMenu}
                 >
                   How It Works
                 </a>
                 <a
                   href="#features"
                   className="text-base font-medium hover:text-accent transition-colors py-3 px-4 rounded-md hover:bg-accent/5"
-                  onClick={() => setIsMobileMenuOpen(false)}
+                  onClick={closeMenu}
                 >
                   Features
                 </a>
                 <a
                   href="#testimonials"
                   className="text-base font-medium hover:text-accent transition-colors py-3 px-4 rounded-md hover:bg-accent/5"
-                  onClick={() => setIsMobileMenuOpen(false)}
+                  onClick={closeMenu}
                 >
                   Testimonials
                 </a>
                 <div className="pt-4 flex flex-col space-y-3">
-                  <Link to="/auth/login" onClick={() => setIsMobileMenuOpen(false)}>
-                    <Button variant="ghost" className="w-full justify-center py-3">
+                  <Link to="/auth/login" onClick={closeMenu}>
+                    <Button variant="ghost" className="w-full justify-center py-3 font-medium">
                       Log In
                     </Button>
                   </Link>
-                  <Link to="/auth/signup" onClick={() => setIsMobileMenuOpen(false)}>
-                    <Button className="w-full justify-center py-3 bg-accent text-white hover:bg-accent/90">
+                  <Link to="/auth/signup" onClick={closeMenu}>
+                    <Button className="w-full justify-center py-3 bg-accent text-white hover:bg-accent/90 font-medium">
                       Sign Up
                     </Button>
                   </Link>

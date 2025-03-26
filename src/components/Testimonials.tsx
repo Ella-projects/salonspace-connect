@@ -74,16 +74,18 @@ const Testimonials = () => {
 
     return () => {
       cancelAnimationFrame(animationId);
-      trackElement.removeEventListener('mouseenter', handleMouseEnter);
-      trackElement.removeEventListener('mouseleave', handleMouseLeave);
+      if (trackElement) {
+        trackElement.removeEventListener('mouseenter', handleMouseEnter);
+        trackElement.removeEventListener('mouseleave', handleMouseLeave);
+      }
     };
   }, [isMobile]);
 
   return (
-    <section id="testimonials" className="py-12 sm:py-16 md:py-20 px-4 sm:px-6 bg-secondary/50" ref={ref}>
+    <section id="testimonials" className="py-16 sm:py-20 md:py-24 px-4 sm:px-6 bg-secondary/50" ref={ref}>
       <div className="container mx-auto max-w-6xl">
-        <div className="text-center mb-10 md:mb-16">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold mb-3 md:mb-4">
+        <div className="text-center mb-12 md:mb-16">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold mb-4 md:mb-5">
             What Our Users Say
           </h2>
           <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto">
@@ -93,7 +95,7 @@ const Testimonials = () => {
 
         {isMobile ? (
           // Mobile layout: stacked cards
-          <div className="space-y-4">
+          <div className="space-y-5">
             {testimonials.slice(0, 3).map((testimonial, index) => (
               <div
                 key={index}
@@ -102,12 +104,12 @@ const Testimonials = () => {
                 }`}
                 style={{ transitionDelay: `${index * 100}ms` }}
               >
-                <p className="text-base mb-6">"{testimonial.quote}"</p>
+                <p className="text-base mb-6 italic">"{testimonial.quote}"</p>
                 <div className="flex items-center">
                   <img
                     src={testimonial.avatar}
                     alt={testimonial.author}
-                    className="w-10 h-10 rounded-full mr-4 object-cover"
+                    className="w-12 h-12 rounded-full mr-4 object-cover shadow-md border-2 border-white/20"
                     loading="lazy"
                   />
                   <div>
@@ -137,12 +139,12 @@ const Testimonials = () => {
                   }`}
                   style={{ transitionDelay: `${index * 100}ms` }}
                 >
-                  <p className="text-base sm:text-lg mb-6">"{testimonial.quote}"</p>
+                  <p className="text-base sm:text-lg mb-6 italic">"{testimonial.quote}"</p>
                   <div className="flex items-center">
                     <img
                       src={testimonial.avatar}
                       alt={testimonial.author}
-                      className="w-10 h-10 sm:w-12 sm:h-12 rounded-full mr-4 object-cover"
+                      className="w-12 h-12 rounded-full mr-4 object-cover shadow-md border-2 border-white/20"
                       loading="lazy"
                     />
                     <div>
@@ -161,12 +163,12 @@ const Testimonials = () => {
                   key={`second-${index}`}
                   className="glass-card rounded-xl p-8 flex-shrink-0 w-[280px] sm:w-[320px]"
                 >
-                  <p className="text-base sm:text-lg mb-6">"{testimonial.quote}"</p>
+                  <p className="text-base sm:text-lg mb-6 italic">"{testimonial.quote}"</p>
                   <div className="flex items-center">
                     <img
                       src={testimonial.avatar}
                       alt={testimonial.author}
-                      className="w-10 h-10 sm:w-12 sm:h-12 rounded-full mr-4 object-cover"
+                      className="w-12 h-12 rounded-full mr-4 object-cover shadow-md border-2 border-white/20"
                       loading="lazy"
                     />
                     <div>

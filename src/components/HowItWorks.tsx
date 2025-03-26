@@ -34,10 +34,10 @@ const HowItWorks = () => {
   const isMobile = useIsMobile();
 
   return (
-    <section id="how-it-works" className="py-12 sm:py-16 md:py-20 px-4 sm:px-6" ref={ref}>
+    <section id="how-it-works" className="py-16 sm:py-20 md:py-24 px-4 sm:px-6" ref={ref}>
       <div className="container mx-auto max-w-6xl">
-        <div className="text-center mb-10 md:mb-16">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold mb-3 md:mb-4">
+        <div className="text-center mb-12 md:mb-16">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold mb-4 md:mb-5">
             How SalonSpace Works
           </h2>
           <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto">
@@ -45,26 +45,26 @@ const HowItWorks = () => {
           </p>
         </div>
 
-        <div className="space-y-12 md:space-y-20">
+        <div className="space-y-16 md:space-y-24">
           {steps.map((step, index) => (
             <div 
               key={index}
               className={`flex flex-col ${
                 index % 2 === 0 ? 'lg:flex-row' : 'lg:flex-row-reverse'
-              } gap-6 md:gap-10 items-center transition-all duration-700 transform ${
+              } gap-8 md:gap-12 items-center transition-all duration-700 transform ${
                 isInView
                   ? 'opacity-100 translate-y-0'
                   : 'opacity-0 translate-y-20'
               }`}
               style={{ transitionDelay: `${index * 150}ms` }}
             >
-              <div className="lg:w-1/2">
-                <div className="mb-3 md:mb-4">
-                  <span className="inline-block text-sm font-semibold text-accent">
+              <div className="lg:w-1/2 max-w-xl">
+                <div className="mb-4 md:mb-5">
+                  <span className="inline-block text-sm font-semibold text-accent bg-accent/5 px-3 py-1 rounded-full">
                     {step.number}
                   </span>
                 </div>
-                <h3 className="text-xl sm:text-2xl md:text-3xl font-display font-bold mb-3 md:mb-4">
+                <h3 className="text-xl sm:text-2xl md:text-3xl font-display font-bold mb-4 md:mb-5">
                   {step.title}
                 </h3>
                 <p className="text-base sm:text-lg text-muted-foreground">
@@ -72,13 +72,14 @@ const HowItWorks = () => {
                 </p>
               </div>
               <div className="lg:w-1/2">
-                <div className="relative rounded-xl md:rounded-2xl overflow-hidden aspect-video shadow-softer">
+                <div className="relative rounded-xl md:rounded-2xl overflow-hidden aspect-[4/3] md:aspect-video shadow-softer">
                   <img
                     src={step.image}
                     alt={step.title}
                     className="object-cover w-full h-full transform transition-transform duration-700 hover:scale-105"
                     loading="lazy"
                   />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
                 </div>
               </div>
             </div>

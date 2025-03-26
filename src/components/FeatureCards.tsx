@@ -53,10 +53,10 @@ const FeatureCards = () => {
   const isMobile = useIsMobile();
 
   return (
-    <section id="features" className="py-12 sm:py-16 md:py-20 px-4 sm:px-6 bg-secondary/50" ref={ref}>
+    <section id="features" className="py-16 sm:py-20 md:py-24 px-4 sm:px-6 bg-secondary/50" ref={ref}>
       <div className="container mx-auto max-w-6xl">
-        <div className="text-center mb-10 md:mb-16">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold mb-3 md:mb-4">
+        <div className="text-center mb-12 md:mb-16">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold mb-4 md:mb-5">
             Everything You Need in One Platform
           </h2>
           <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto">
@@ -64,11 +64,11 @@ const FeatureCards = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
           {features.map((feature, index) => (
             <div
               key={index}
-              className={`glass-card rounded-xl p-5 md:p-6 transition-all duration-500 transform ${
+              className={`glass-card rounded-xl p-6 md:p-7 transition-all duration-500 transform h-full flex flex-col ${
                 isInView
                   ? 'opacity-100 translate-y-0'
                   : 'opacity-0 translate-y-10'
@@ -78,8 +78,8 @@ const FeatureCards = () => {
               <div className={`${feature.color} p-3 rounded-lg inline-block mb-4`}>
                 <feature.icon className={`h-5 w-5 ${feature.iconColor}`} />
               </div>
-              <h3 className="text-lg sm:text-xl font-semibold mb-2">{feature.title}</h3>
-              <p className="text-sm sm:text-base text-muted-foreground">{feature.description}</p>
+              <h3 className="text-lg sm:text-xl font-semibold mb-3">{feature.title}</h3>
+              <p className="text-sm sm:text-base text-muted-foreground flex-grow">{feature.description}</p>
             </div>
           ))}
         </div>
