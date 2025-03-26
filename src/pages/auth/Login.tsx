@@ -2,29 +2,27 @@ import React, { useEffect } from "react";
 import LoginForm from "@/components/auth/LoginForm";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import LoadingState from "@/components/shared/LoadingState";
 
 export default function LoginPage() {
-  const { session, profile, loading } = useAuth();
+  const { session, loading, signIn } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Only redirect if we have both session and profile, and loading is complete
-    if (session && profile && !loading) {
-      console.log("Redirecting with profile:", profile);
-      // First redirect to dashboard which will then handle role-specific routing
-      navigate("/dashboard", { replace: true });
+    if (session && !loading) {
+      navigate("/dashboard");
     }
-  }, [session, profile, loading, navigate]);
+  }, [session, loading, navigate]);
 
-  if (loading) {
-    return <LoadingState message="Checking authentication..." />;
-  }
-
-  // If already authenticated, show loading while redirect happens
-  if (session && profile) {
-    return <LoadingState message="Redirecting to dashboard..." />;
-  }
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await signIn("email@example.com", "password"); // Replace with actual email and password from form
+      // The useEffect above will handle the redirect once the session is updated
+    } catch (error) {
+      console.error('Login error:', error);
+      // Show error message to user
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 py-8 bg-gradient-to-b from-background to-secondary/20">
