@@ -1,70 +1,55 @@
 
-import React, { useEffect } from "react";
+import React from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import ErrorState from "@/components/shared/ErrorState";
-import { Building, LogOut } from "lucide-react";
+
+// Import salon owner components
+import Header from "@/components/salon-owner/Header";
+import WelcomeSection from "@/components/salon-owner/WelcomeSection";
+import StatisticsCards from "@/components/salon-owner/StatisticsCards";
+import ManageSalonCard from "@/components/salon-owner/ManageSalonCard";
+import RevenueCard from "@/components/salon-owner/RevenueCard";
+import TopHairdressersCard from "@/components/salon-owner/TopHairdressersCard";
 
 export default function SalonOwnerDashboard() {
-  const { profile, signOut, loading, session } = useAuth();
+  const { profile, signOut, session } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
-
-  useEffect(() => {
-    console.log("SalonOwnerDashboard - Auth state:", { 
-      loading, 
-      hasProfile: !!profile, 
-      profileRole: profile?.role,
-      hasSession: !!session
-    });
-    
-    // Only redirect if we're not loading and have determined the user shouldn't be here
-    if (!loading && profile && profile.role !== "salon_owner") {
-      console.log("Redirecting non-salon owner to dashboard");
-      navigate("/dashboard");
-    }
-  }, [profile, loading, navigate, session]);
 
   const handleSignOut = async () => {
     await signOut();
     navigate("/");
   };
 
-  // If we've finished loading but don't have a profile, show error
-  if (!loading && !profile) {
+  // If no profile, show error
+  if (!profile) {
     return <ErrorState message="Unable to load your profile. Please try logging in again." />;
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      {/* Header with sign out only */}
-      <div className="sticky top-0 z-30 w-full border-b backdrop-blur-sm bg-background/90">
-        <div className="container mx-auto px-4 py-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Building className="h-5 w-5 text-accent" />
-              <span className="font-semibold text-lg">HairSpace</span>
-            </div>
-            
-            <div className="flex items-center gap-3">
-              <button 
-                onClick={handleSignOut} 
-                className="px-4 py-2 rounded-md border border-input bg-background hover:bg-accent hover:text-accent-foreground text-sm flex items-center gap-2"
-              >
-                <LogOut className="h-4 w-4" />
-                Sign Out
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div className="min-h-screen bg-gradient-to-b from-background to-secondary/10">
+      {/* Header */}
+      <Header handleSignOut={handleSignOut} fullName={profile?.full_name} />
       
-      {/* Empty dashboard with development message */}
-      <div className="flex-1 flex items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-3xl font-bold text-muted-foreground">Dashboard in development</h1>
-          <p className="text-lg text-muted-foreground mt-2">Welcome, {profile?.full_name || "Salon Owner"}</p>
+      <div className="container mx-auto px-4 py-8">
+        <div className="max-w-7xl mx-auto">
+          {/* Welcome section */}
+          <WelcomeSection fullName={profile?.full_name} />
+
+          {/* Statistics */}
+          <StatisticsCards />
+
+          {/* Main content grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            {/* Main management card */}
+            <ManageSalonCard />
+            
+            {/* Sidebar cards */}
+            <RevenueCard />
+            <TopHairdressersCard />
+          </div>
         </div>
       </div>
     </div>
