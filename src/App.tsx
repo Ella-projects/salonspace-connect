@@ -32,14 +32,27 @@ const ProtectedRoute = ({
 }) => {
   const { session, profile, loading } = useAuth();
   
+  // Show loading state while fetching profile info
+  if (loading) {
+    return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
+  }
+  
   if (!session) {
+    console.log("ProtectedRoute: No session, redirecting to login");
     return <Navigate to="/auth/login" replace />;
   }
 
-  // If we have a profile with a role, redirect to the appropriate dashboard
+  // If we have a profile with a role, check role-based access
   if (profile?.role) {
+    console.log("ProtectedRoute: Checking role access", {
+      userRole: profile.role,
+      allowedRoles
+    });
+    
     // Handle role-specific redirection
     if (allowedRoles.length > 0 && !allowedRoles.includes(profile.role)) {
+      console.log("ProtectedRoute: Role not allowed, redirecting to appropriate dashboard");
+      
       // Redirect to the appropriate dashboard if they don't have access
       if (profile.role === "salon_owner") {
         return <Navigate to="/salon-owner" replace />;
@@ -55,9 +68,16 @@ const ProtectedRoute = ({
 
 // Wrapper for home page to redirect logged-in users to their appropriate dashboard
 const HomeRoute = ({ children }: { children: React.ReactNode }) => {
-  const { session, profile } = useAuth();
+  const { session, profile, loading } = useAuth();
+  
+  // Show loading state while fetching profile info
+  if (loading) {
+    return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
+  }
   
   if (session && profile?.role) {
+    console.log("HomeRoute: User logged in, redirecting to dashboard");
+    
     if (profile.role === "salon_owner") {
       return <Navigate to="/salon-owner" replace />;
     }

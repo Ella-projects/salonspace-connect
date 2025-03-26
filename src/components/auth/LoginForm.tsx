@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate, Link } from "react-router-dom";
 import { Mail, Lock } from "lucide-react";
-import { UserRole } from "@/lib/supabase";
+import { useToast } from "@/hooks/use-toast";
 
 const formSchema = z.object({
   email: z.string().email({
@@ -28,10 +28,11 @@ const formSchema = z.object({
 });
 
 export default function LoginForm() {
-  const { signIn, profile } = useAuth();
+  const { signIn, profile, session } = useAuth();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { toast } = useToast();
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -41,34 +42,53 @@ export default function LoginForm() {
     },
   });
 
-  // Redirect based on user role as soon as profile is loaded
+  // Enhanced redirect logic: checks both profile and session
   useEffect(() => {
-    if (profile) {
-      console.log("Profile detected after login:", profile);
+    // Debug output to help troubleshoot redirection
+    console.log("Auth state update - Session:", !!session, "Profile:", profile);
+    
+    if (session && profile) {
+      console.log("Redirecting based on role:", profile.role);
+      
       if (profile.role === "salon_owner") {
-        navigate("/salon-owner");
+        navigate("/salon-owner", { replace: true });
+        toast({
+          title: "Welcome back!",
+          description: "You've been logged in as a salon owner.",
+        });
       } else if (profile.role === "hairdresser") {
-        navigate("/hairdresser");
+        navigate("/hairdresser", { replace: true });
+        toast({
+          title: "Welcome back!",
+          description: "You've been logged in as a hairdresser.",
+        });
+      } else {
+        console.warn("Unknown user role:", profile.role);
       }
     }
-  }, [profile, navigate]);
+  }, [profile, session, navigate, toast]);
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     setIsLoading(true);
     setError(null);
     
     try {
+      console.log("Attempting login for:", values.email);
       const { error } = await signIn(values.email, values.password);
 
       if (error) {
+        console.error("Login error:", error.message);
         setError(error.message);
         return;
       }
 
-      // Auth was successful
-      // The profile-based redirect will happen in the useEffect above
+      // Auth was successful - now we wait for the profile to be loaded
+      // The redirection will happen in the useEffect above
       console.log("Login successful, waiting for profile to be set");
+      
+      // No need to manually navigate here as the useEffect will handle it
     } catch (err: any) {
+      console.error("Unexpected login error:", err);
       setError(err.message || "An unexpected error occurred");
     } finally {
       setIsLoading(false);
