@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
@@ -38,13 +37,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         
         if (session?.user) {
           try {
+            console.log("Fetching profile for user:", session.user.id);
             const profile = await getUserProfile(session.user.id);
             console.log("Profile retrieved on auth change:", profile);
-            setProfile(profile);
+            if (profile) {
+              setProfile(profile);
+            } else {
+              console.error("Failed to get profile: Profile is null");
+            }
           } catch (err) {
             console.error("Error fetching profile on auth change:", err);
           }
         } else {
+          console.log("No user in session, setting profile to null");
           setProfile(null);
         }
         
@@ -59,9 +64,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(session?.user || null);
       
       if (session?.user) {
+        console.log("Initial profile fetch for user:", session.user.id);
         getUserProfile(session.user.id).then(profile => {
-          console.log("Retrieved user profile:", profile);
-          setProfile(profile);
+          console.log("Retrieved initial user profile:", profile);
+          if (profile) {
+            setProfile(profile);
+          } else {
+            console.error("Initial profile fetch returned null");
+          }
         }).catch(err => {
           console.error("Error fetching initial profile:", err);
         });
@@ -143,9 +153,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Get the user profile immediately after successful sign in
       if (data.session?.user) {
         try {
+          console.log("Fetching profile after sign in for user:", data.session.user.id);
           const profile = await getUserProfile(data.session.user.id);
           console.log("Profile retrieved after sign in:", profile);
-          setProfile(profile);
+          if (profile) {
+            setProfile(profile);
+          } else {
+            console.error("Profile fetch after sign in returned null");
+          }
         } catch (err) {
           console.error("Error fetching profile after sign in:", err);
         }

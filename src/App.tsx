@@ -34,17 +34,17 @@ const ProtectedRoute = ({
   
   // If no session, redirect to login
   if (!session) {
-    console.log("No session found, redirecting to login");
+    console.log("[ProtectedRoute] No session found, redirecting to login");
     return <Navigate to="/auth/login" replace />;
   }
 
   // If we have a profile with a role, handle role-based access
   if (profile?.role) {
-    console.log("User role detected:", profile.role);
+    console.log("[ProtectedRoute] User role detected:", profile.role);
     
     // If the current route requires specific roles, check if the user has one of them
     if (allowedRoles.length > 0 && !allowedRoles.includes(profile.role)) {
-      console.log("User doesn't have required role, redirecting");
+      console.log("[ProtectedRoute] User doesn't have required role, redirecting");
       // Redirect to the appropriate dashboard based on role
       if (profile.role === "salon_owner") {
         return <Navigate to="/salon-owner" replace />;
@@ -53,6 +53,8 @@ const ProtectedRoute = ({
         return <Navigate to="/hairdresser" replace />;
       }
     }
+  } else {
+    console.log("[ProtectedRoute] User has session but no profile or role");
   }
   
   return <>{children}</>;
@@ -63,7 +65,7 @@ const HomeRoute = ({ children }: { children: React.ReactNode }) => {
   const { session, profile } = useAuth();
   
   if (session && profile?.role) {
-    console.log("Home route: User is logged in, redirecting to dashboard");
+    console.log("[HomeRoute] User is logged in, redirecting to dashboard");
     if (profile.role === "salon_owner") {
       return <Navigate to="/salon-owner" replace />;
     }
@@ -79,18 +81,24 @@ const HomeRoute = ({ children }: { children: React.ReactNode }) => {
 const DashboardRedirect = () => {
   const { profile, session } = useAuth();
   
+  console.log("[DashboardRedirect] Called with profile:", profile, "and session:", !!session);
+  
   if (!session) {
+    console.log("[DashboardRedirect] No session, redirecting to login");
     return <Navigate to="/auth/login" replace />;
   }
   
   if (profile?.role === "salon_owner") {
+    console.log("[DashboardRedirect] Redirecting to salon owner dashboard");
     return <Navigate to="/salon-owner" replace />;
   }
   
   if (profile?.role === "hairdresser") {
+    console.log("[DashboardRedirect] Redirecting to hairdresser dashboard");
     return <Navigate to="/hairdresser" replace />;
   }
   
+  console.log("[DashboardRedirect] Couldn't determine user role, showing error state");
   return <ErrorState message="Unable to determine your user role. Please contact support." />;
 };
 

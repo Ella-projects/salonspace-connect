@@ -18,6 +18,8 @@ export interface UserProfile {
 // Database helper functions
 export async function getUserProfile(userId: string): Promise<UserProfile | null> {
   try {
+    console.log(`[getUserProfile] Fetching profile for user ${userId}`);
+    
     // Using a type assertion to tell TypeScript that we know what we're doing
     // This is a workaround for the TypeScript error while we get the database types properly set up
     const { data, error } = await (supabase as any)
@@ -27,13 +29,14 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
       .maybeSingle();
     
     if (error) {
-      console.error('Error fetching user profile:', error);
+      console.error('[getUserProfile] Error fetching user profile:', error);
       return null;
     }
     
+    console.log('[getUserProfile] Profile data received:', data);
     return data as UserProfile;
   } catch (err) {
-    console.error('Unexpected error fetching user profile:', err);
+    console.error('[getUserProfile] Unexpected error fetching user profile:', err);
     return null;
   }
 }
