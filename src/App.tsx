@@ -11,7 +11,6 @@ import NotFound from "./pages/NotFound";
 import LoginPage from "./pages/auth/Login";
 import SignupPage from "./pages/auth/Signup";
 import ConfirmSignupPage from "./pages/auth/ConfirmSignup";
-import Dashboard from "./pages/Dashboard";
 import SalonOwnerDashboard from "./pages/SalonOwnerDashboard";
 import HairdresserDashboard from "./pages/HairdresserDashboard";
 import PaymentSuccessPage from "./pages/payment/Success";
@@ -39,17 +38,7 @@ const ProtectedRoute = ({
 
   // If we have a profile with a role, redirect to the appropriate dashboard
   if (profile?.role) {
-    // This handles automatic redirection to role-specific dashboards
-    if (window.location.pathname === "/dashboard") {
-      if (profile.role === "salon_owner") {
-        return <Navigate to="/salon-owner" replace />;
-      }
-      if (profile.role === "hairdresser") {
-        return <Navigate to="/hairdresser" replace />;
-      }
-    }
-    
-    // If the current route requires specific roles, check if the user has one of them
+    // Handle role-specific redirection
     if (allowedRoles.length > 0 && !allowedRoles.includes(profile.role)) {
       // Redirect to the appropriate dashboard if they don't have access
       if (profile.role === "salon_owner") {
@@ -80,6 +69,27 @@ const HomeRoute = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
+// Default dashboard redirect based on user role
+const DashboardRedirect = () => {
+  const { profile, loading } = useAuth();
+  
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center">
+      <p className="text-lg font-medium">Loading your dashboard...</p>
+    </div>;
+  }
+  
+  if (profile?.role === "salon_owner") {
+    return <Navigate to="/salon-owner" replace />;
+  }
+  
+  if (profile?.role === "hairdresser") {
+    return <Navigate to="/hairdresser" replace />;
+  }
+  
+  return <Navigate to="/auth/login" replace />;
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
@@ -98,11 +108,8 @@ const App = () => (
               <Route path="/auth/signup" element={<SignupPage />} />
               <Route path="/auth/confirm-signup" element={<ConfirmSignupPage />} />
               
-              <Route path="/dashboard" element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              } />
+              {/* Replace Dashboard with direct redirect */}
+              <Route path="/dashboard" element={<DashboardRedirect />} />
               
               <Route path="/salon-owner" element={
                 <ProtectedRoute allowedRoles={["salon_owner"]}>
