@@ -41,7 +41,7 @@ export default function LoginForm() {
     },
   });
 
-  // Effect to redirect based on profile role once profile is loaded
+  // Redirect based on user role as soon as profile is loaded
   useEffect(() => {
     if (profile) {
       console.log("Profile detected after login:", profile);
@@ -139,5 +139,4 @@ export default function LoginForm() {
         </p>
       </div>
     </div>
-  );
-}
+  </form>

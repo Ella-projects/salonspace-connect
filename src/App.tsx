@@ -69,27 +69,6 @@ const HomeRoute = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
-// Default dashboard redirect based on user role
-const DashboardRedirect = () => {
-  const { profile, loading } = useAuth();
-  
-  if (loading) {
-    return <div className="min-h-screen flex items-center justify-center">
-      <p className="text-lg font-medium">Loading your dashboard...</p>
-    </div>;
-  }
-  
-  if (profile?.role === "salon_owner") {
-    return <Navigate to="/salon-owner" replace />;
-  }
-  
-  if (profile?.role === "hairdresser") {
-    return <Navigate to="/hairdresser" replace />;
-  }
-  
-  return <Navigate to="/auth/login" replace />;
-};
-
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
@@ -107,9 +86,6 @@ const App = () => (
               <Route path="/auth/login" element={<LoginPage />} />
               <Route path="/auth/signup" element={<SignupPage />} />
               <Route path="/auth/confirm-signup" element={<ConfirmSignupPage />} />
-              
-              {/* Replace Dashboard with direct redirect */}
-              <Route path="/dashboard" element={<DashboardRedirect />} />
               
               <Route path="/salon-owner" element={
                 <ProtectedRoute allowedRoles={["salon_owner"]}>
