@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -16,7 +15,6 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate, Link } from "react-router-dom";
 import { Mail, Lock } from "lucide-react";
-import LoadingState from "@/components/shared/LoadingState";
 
 const formSchema = z.object({
   email: z.string().email({
@@ -52,18 +50,16 @@ export default function LoginForm() {
     console.log("Login success state:", loginSuccess);
     
     // Debug redirect conditions
-    const notRedirectingYet = {};
-    if (!loginSuccess) notRedirectingYet['loginSuccess'] = "Login not marked successful";
-    if (!session) notRedirectingYet['session'] = null;
-    if (!profile) notRedirectingYet['profile'] = "No profile";
-    
-    if (Object.keys(notRedirectingYet).length > 0) {
-      console.log("Not redirecting yet. Missing:", notRedirectingYet);
+    if (!session || !profile) {
+      console.log("Not redirecting yet. Missing:", {
+        session: !session ? null : "Has session",
+        profile: !profile ? "No profile" : "Has profile"
+      });
     }
     console.log("========================");
   }, [session, profile, loginSuccess, isLoading, loading]);
 
-  // Simplified redirection logic - just check for session
+  // Redirect when session is available
   useEffect(() => {
     if (session && !loading) {
       console.log("Session detected, redirecting to dashboard");

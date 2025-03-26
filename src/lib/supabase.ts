@@ -21,7 +21,6 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
     console.log(`[getUserProfile] Fetching profile for user ${userId}`);
     
     // Using a type assertion to tell TypeScript that we know what we're doing
-    // This is a workaround for the TypeScript error while we get the database types properly set up
     const { data, error } = await (supabase as any)
       .from('profiles')
       .select('*')
@@ -35,24 +34,88 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
     
     console.log('[getUserProfile] Profile data received:', data);
     
-    // Check if data is null/undefined and log that specifically
+    // Check if data is null/undefined
     if (!data) {
       console.warn('[getUserProfile] No profile found for user ID:', userId);
       
-      // Create a temporary mock profile - speeds up testing by providing default profile data
-      console.log('[getUserProfile] Creating mock profile for development');
-      return {
-        id: userId,
-        email: "test@example.com",
-        full_name: "Test User",
-        role: "salon_owner", // Default role for testing
-        created_at: new Date().toISOString(),
-      };
+      // Try to create a profile based on user metadata
+      return await createProfileFromUserMetadata(userId);
     }
     
     return data as UserProfile;
   } catch (err) {
     console.error('[getUserProfile] Unexpected error fetching user profile:', err);
+    return null;
+  }
+}
+
+// New function to create a profile if one doesn't exist
+async function createProfileFromUserMetadata(userId: string): Promise<UserProfile | null> {
+  try {
+    console.log('[createProfileFromUserMetadata] Attempting to create profile from user metadata');
+    
+    // First, get the user data from auth.users
+    const { data: userData, error: userError } = await supabase.auth.admin.getUserById(userId);
+    
+    if (userError || !userData.user) {
+      console.error('[createProfileFromUserMetadata] Error getting user data:', userError);
+      
+      // For development only - create a mock profile
+      if (process.env.NODE_ENV !== 'production') {
+        console.log('[createProfileFromUserMetadata] Creating mock profile for development');
+        const mockProfile: UserProfile = {
+          id: userId,
+          email: "test@example.com",
+          full_name: "Test User",
+          role: "salon_owner",
+          created_at: new Date().toISOString(),
+        };
+        
+        // Insert the mock profile into the database
+        const { error: insertError } = await (supabase as any)
+          .from('profiles')
+          .insert(mockProfile);
+          
+        if (insertError) {
+          console.error('[createProfileFromUserMetadata] Error inserting mock profile:', insertError);
+          return mockProfile; // Return mock even if insert fails
+        }
+        
+        return mockProfile;
+      }
+      
+      return null;
+    }
+    
+    // Extract metadata
+    const metadata = userData.user.user_metadata;
+    const email = userData.user.email || '';
+    const fullName = metadata?.full_name || '';
+    const role = metadata?.role || 'salon_owner';
+    
+    // Create a new profile
+    const newProfile: UserProfile = {
+      id: userId,
+      email: email,
+      full_name: fullName,
+      role: role as UserRole,
+      created_at: new Date().toISOString(),
+    };
+    
+    // Insert the new profile
+    const { error: insertError } = await (supabase as any)
+      .from('profiles')
+      .insert(newProfile);
+      
+    if (insertError) {
+      console.error('[createProfileFromUserMetadata] Error inserting new profile:', insertError);
+      return null;
+    }
+    
+    console.log('[createProfileFromUserMetadata] Successfully created new profile');
+    return newProfile;
+  } catch (err) {
+    console.error('[createProfileFromUserMetadata] Unexpected error creating profile:', err);
     return null;
   }
 }

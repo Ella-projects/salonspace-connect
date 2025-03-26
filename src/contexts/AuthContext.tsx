@@ -26,7 +26,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   
   console.log("AuthProvider render state:", { hasSession: !!session, hasProfile: !!profile, loading });
 
-  // Simplified profile fetching - no more retries or complex logic
+  // Simplified profile fetching
   const fetchProfile = async (userId: string) => {
     console.log("Fetching profile for user:", userId);
     try {
@@ -99,6 +99,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       console.log("Starting sign up process for:", email);
       
+      // First, sign up the user with Supabase Auth
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -121,6 +122,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       console.log("Sign up successful, data:", data);
+      
+      // Then manually create a profile record in the profiles table
+      if (data.user) {
+        const { error: profileError } = await supabase
+          .from('profiles')
+          .insert({
+            id: data.user.id,
+            email: email,
+            full_name: userData.full_name,
+            role: userData.role,
+            created_at: new Date().toISOString()
+          });
+          
+        if (profileError) {
+          console.error("Error creating profile:", profileError);
+          // We don't return this error since the auth signup was successful
+          // Just log it and show a toast
+          toast({
+            title: "Profile creation issue",
+            description: "Your account was created but we had an issue setting up your profile. Please contact support.",
+            variant: "destructive",
+          });
+        }
+      }
       
       toast({
         title: "Sign up successful!",
