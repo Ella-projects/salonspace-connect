@@ -29,15 +29,15 @@ const Hero = () => {
       <div className="absolute inset-0 bg-grain opacity-40"></div>
       
       {/* Content */}
-      <div className="container max-w-6xl relative z-10 pt-20 py-12 sm:py-16" {...fadeIn}>
+      <div className="container max-w-6xl relative z-10 pt-24 md:pt-20 py-12 sm:py-16" {...fadeIn}>
         <div className="flex flex-col items-center text-center">
           <div className="inline-block px-3 py-1 bg-accent/10 text-accent rounded-full text-xs font-semibold mb-6 animate-fade-in">
             Connecting Salon Professionals
           </div>
 
-          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-display font-bold leading-tight tracking-tight mb-6 max-w-4xl text-balance">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-display font-bold leading-tight tracking-tight mb-5 max-w-4xl text-balance px-1">
             Find Your Perfect Salon {' '}
-            <span className="relative">
+            <span className="relative inline-block">
               <span className="absolute inset-0 flex">
                 <span className="opacity-0 absolute animate-fade-in animate-duration-500" style={{animationFillMode: 'forwards', animationDelay: '0.2s'}}>
                   {words.map((word, index) => (
@@ -57,18 +57,18 @@ const Hero = () => {
             {' '} in Minutes
           </h1>
 
-          <p className="text-base sm:text-lg md:text-xl text-muted-foreground max-w-2xl mb-8 sm:mb-10 animate-fade-in animate-delay-200">
+          <p className="text-sm sm:text-base md:text-lg lg:text-xl text-muted-foreground max-w-2xl mb-6 sm:mb-8 animate-fade-in animate-delay-200">
             The premier platform connecting salon owners with available spaces to independent hairdressers looking for their next workspace
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-4 animate-fade-in animate-delay-300 w-full sm:w-auto">
-            <Button size="lg" className="w-full sm:min-w-[180px]" asChild>
+          <div className="flex flex-col sm:flex-row gap-3 animate-fade-in animate-delay-300 w-full sm:w-auto">
+            <Button size={isMobile ? "default" : "lg"} className="w-full sm:min-w-[160px]" asChild>
               <Link to="/search">
                 <Search className="mr-2 h-4 w-4" />
                 Find Space
               </Link>
             </Button>
-            <Button size="lg" variant="secondary" className="w-full sm:min-w-[180px]" asChild>
+            <Button size={isMobile ? "default" : "lg"} variant="secondary" className="w-full sm:min-w-[160px]" asChild>
               <Link to="/list-salon">
                 <Building className="mr-2 h-4 w-4" />
                 List Your Salon
@@ -76,7 +76,7 @@ const Hero = () => {
             </Button>
           </div>
 
-          <div className="mt-12 sm:mt-16 grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-8 text-center w-full">
+          <div className="mt-10 sm:mt-16 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-8 text-center w-full">
             {[
               { number: '400+', label: 'Salons' },
               { number: '2,000+', label: 'Stylists' },
@@ -84,7 +84,7 @@ const Hero = () => {
               { number: '98%', label: 'Satisfaction' },
             ].map((stat, index) => (
               <div key={index} className={`animate-fade-up`} style={{animationDelay: `${500 + index * 100}ms`}}>
-                <p className="text-2xl sm:text-3xl md:text-4xl font-display font-bold">{stat.number}</p>
+                <p className="text-xl sm:text-2xl md:text-3xl font-display font-bold">{stat.number}</p>
                 <p className="text-xs sm:text-sm text-muted-foreground">{stat.label}</p>
               </div>
             ))}

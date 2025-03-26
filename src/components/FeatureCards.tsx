@@ -1,6 +1,7 @@
 
 import { useInView } from '@/lib/animations';
 import { Search, MessageSquare, Calendar, Star, CreditCard, Bell } from 'lucide-react';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 const features = [
   {
@@ -49,24 +50,25 @@ const features = [
 
 const FeatureCards = () => {
   const [ref, isInView] = useInView({ threshold: 0.1 });
+  const isMobile = useIsMobile();
 
   return (
-    <section id="features" className="py-20 px-6 bg-secondary/50" ref={ref}>
+    <section id="features" className="py-12 sm:py-16 md:py-20 px-4 sm:px-6 bg-secondary/50" ref={ref}>
       <div className="container mx-auto max-w-6xl">
-        <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-display font-bold mb-4">
+        <div className="text-center mb-10 md:mb-16">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold mb-3 md:mb-4">
             Everything You Need in One Platform
           </h2>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+          <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto">
             Streamlined tools to connect, communicate, and close deals between salon owners and hairdressers
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
           {features.map((feature, index) => (
             <div
               key={index}
-              className={`glass-card rounded-xl p-6 transition-all duration-500 transform ${
+              className={`glass-card rounded-xl p-5 md:p-6 transition-all duration-500 transform ${
                 isInView
                   ? 'opacity-100 translate-y-0'
                   : 'opacity-0 translate-y-10'
@@ -74,10 +76,10 @@ const FeatureCards = () => {
               style={{ transitionDelay: `${index * 100}ms` }}
             >
               <div className={`${feature.color} p-3 rounded-lg inline-block mb-4`}>
-                <feature.icon className={`h-6 w-6 ${feature.iconColor}`} />
+                <feature.icon className={`h-5 w-5 ${feature.iconColor}`} />
               </div>
-              <h3 className="text-xl font-semibold mb-2">{feature.title}</h3>
-              <p className="text-muted-foreground">{feature.description}</p>
+              <h3 className="text-lg sm:text-xl font-semibold mb-2">{feature.title}</h3>
+              <p className="text-sm sm:text-base text-muted-foreground">{feature.description}</p>
             </div>
           ))}
         </div>

@@ -24,22 +24,29 @@ const NavBar = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  // Close mobile menu when resizing to desktop
+  useEffect(() => {
+    if (!isMobile && isMobileMenuOpen) {
+      setIsMobileMenuOpen(false);
+    }
+  }, [isMobile, isMobileMenuOpen]);
+
   return (
     <header
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ease-in-out ${
-        isScrolled ? 'glass shadow-soft py-3' : 'bg-transparent py-4'
+        isScrolled ? 'glass shadow-soft py-2' : 'bg-transparent py-3'
       }`}
     >
-      <div className="container mx-auto px-4 sm:px-6 md:px-8 flex items-center justify-between">
+      <div className="container mx-auto px-4 flex items-center justify-between">
         {/* Logo */}
-        <Link to="/" className="flex items-center space-x-2">
-          <span className="text-xl font-display font-semibold tracking-tighter">
+        <Link to="/" className="flex items-center space-x-2 relative z-20">
+          <span className="text-lg sm:text-xl font-display font-semibold tracking-tighter">
             SalonSpace
           </span>
         </Link>
 
         {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center space-x-6 lg:space-x-8">
+        <nav className="hidden md:flex items-center space-x-4 lg:space-x-8">
           <a href="#how-it-works" className="text-sm font-medium hover:text-accent transition-colors">
             How It Works
           </a>
@@ -49,7 +56,7 @@ const NavBar = () => {
           <a href="#testimonials" className="text-sm font-medium hover:text-accent transition-colors">
             Testimonials
           </a>
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-2 sm:space-x-4">
             <Link to="/auth/login">
               <Button variant="ghost" size="sm">
                 Log In
@@ -65,55 +72,57 @@ const NavBar = () => {
 
         {/* Mobile Menu Toggle */}
         <button
-          className="md:hidden focus:outline-none"
+          className="md:hidden focus:outline-none relative z-20"
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           aria-label="Toggle menu"
         >
           {isMobileMenuOpen ? (
-            <X className="h-6 w-6" />
+            <X className="h-5 w-5" />
           ) : (
-            <Menu className="h-6 w-6" />
+            <Menu className="h-5 w-5" />
           )}
         </button>
 
         {/* Mobile Menu */}
         {isMobileMenuOpen && (
-          <div className="absolute top-full left-0 right-0 glass shadow-soft p-4 sm:p-6 md:hidden animate-fade-in">
-            <nav className="flex flex-col space-y-4">
-              <a
-                href="#how-it-works"
-                className="text-base font-medium hover:text-accent transition-colors py-2 px-3 rounded-md hover:bg-accent/5"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                How It Works
-              </a>
-              <a
-                href="#features"
-                className="text-base font-medium hover:text-accent transition-colors py-2 px-3 rounded-md hover:bg-accent/5"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                Features
-              </a>
-              <a
-                href="#testimonials"
-                className="text-base font-medium hover:text-accent transition-colors py-2 px-3 rounded-md hover:bg-accent/5"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                Testimonials
-              </a>
-              <div className="pt-4 flex flex-col space-y-3">
-                <Link to="/auth/login" onClick={() => setIsMobileMenuOpen(false)}>
-                  <Button variant="ghost" className="w-full justify-center">
-                    Log In
-                  </Button>
-                </Link>
-                <Link to="/auth/signup" onClick={() => setIsMobileMenuOpen(false)}>
-                  <Button className="w-full justify-center bg-accent text-white hover:bg-accent/90">
-                    Sign Up
-                  </Button>
-                </Link>
-              </div>
-            </nav>
+          <div className="fixed inset-0 md:hidden bg-background/90 backdrop-blur-sm z-10 animate-fade-in">
+            <div className="absolute top-[4rem] left-0 right-0 p-4 animate-fade-up">
+              <nav className="flex flex-col space-y-4 bg-white/90 dark:bg-gray-900/90 shadow-soft p-6 rounded-xl">
+                <a
+                  href="#how-it-works"
+                  className="text-base font-medium hover:text-accent transition-colors py-3 px-4 rounded-md hover:bg-accent/5"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  How It Works
+                </a>
+                <a
+                  href="#features"
+                  className="text-base font-medium hover:text-accent transition-colors py-3 px-4 rounded-md hover:bg-accent/5"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  Features
+                </a>
+                <a
+                  href="#testimonials"
+                  className="text-base font-medium hover:text-accent transition-colors py-3 px-4 rounded-md hover:bg-accent/5"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  Testimonials
+                </a>
+                <div className="pt-4 flex flex-col space-y-3">
+                  <Link to="/auth/login" onClick={() => setIsMobileMenuOpen(false)}>
+                    <Button variant="ghost" className="w-full justify-center py-3">
+                      Log In
+                    </Button>
+                  </Link>
+                  <Link to="/auth/signup" onClick={() => setIsMobileMenuOpen(false)}>
+                    <Button className="w-full justify-center py-3 bg-accent text-white hover:bg-accent/90">
+                      Sign Up
+                    </Button>
+                  </Link>
+                </div>
+              </nav>
+            </div>
           </div>
         )}
       </div>
