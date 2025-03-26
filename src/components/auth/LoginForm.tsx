@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -46,12 +45,9 @@ export default function LoginForm() {
       console.log("Profile detected, redirecting based on role:", profile.role);
       
       if (profile.role === "salon_owner") {
-        navigate("/salon-owner");
+        navigate("/salon-owner", { replace: true });
       } else if (profile.role === "hairdresser") {
-        navigate("/hairdresser");
-      } else {
-        // If role is not recognized, redirect to generic dashboard
-        navigate("/dashboard");
+        navigate("/hairdresser", { replace: true });
       }
     }
   }, [profile, session, navigate]);

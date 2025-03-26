@@ -11,7 +11,6 @@ import NotFound from "./pages/NotFound";
 import LoginPage from "./pages/auth/Login";
 import SignupPage from "./pages/auth/Signup";
 import ConfirmSignupPage from "./pages/auth/ConfirmSignup";
-import Dashboard from "./pages/Dashboard";
 import SalonOwnerDashboard from "./pages/SalonOwnerDashboard";
 import HairdresserDashboard from "./pages/HairdresserDashboard";
 import PaymentSuccessPage from "./pages/payment/Success";
@@ -39,25 +38,14 @@ const ProtectedRoute = ({
     return <Navigate to="/auth/login" replace />;
   }
 
-  // If we have a profile with a role, handle automatic redirection
+  // If we have a profile with a role, handle role-based access
   if (profile?.role) {
     console.log("User role detected:", profile.role);
-    
-    // This handles automatic redirection to role-specific dashboards
-    if (window.location.pathname === "/dashboard") {
-      console.log("On dashboard route, redirecting to role-specific dashboard");
-      if (profile.role === "salon_owner") {
-        return <Navigate to="/salon-owner" replace />;
-      }
-      if (profile.role === "hairdresser") {
-        return <Navigate to="/hairdresser" replace />;
-      }
-    }
     
     // If the current route requires specific roles, check if the user has one of them
     if (allowedRoles.length > 0 && !allowedRoles.includes(profile.role)) {
       console.log("User doesn't have required role, redirecting");
-      // Redirect to the appropriate dashboard if they don't have access
+      // Redirect to the appropriate dashboard based on role
       if (profile.role === "salon_owner") {
         return <Navigate to="/salon-owner" replace />;
       }
@@ -87,6 +75,25 @@ const HomeRoute = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
+// Redirects to the appropriate dashboard based on user role
+const DashboardRedirect = () => {
+  const { profile, session } = useAuth();
+  
+  if (!session) {
+    return <Navigate to="/auth/login" replace />;
+  }
+  
+  if (profile?.role === "salon_owner") {
+    return <Navigate to="/salon-owner" replace />;
+  }
+  
+  if (profile?.role === "hairdresser") {
+    return <Navigate to="/hairdresser" replace />;
+  }
+  
+  return <ErrorState message="Unable to determine your user role. Please contact support." />;
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
@@ -105,11 +112,8 @@ const App = () => (
               <Route path="/auth/signup" element={<SignupPage />} />
               <Route path="/auth/confirm-signup" element={<ConfirmSignupPage />} />
               
-              <Route path="/dashboard" element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              } />
+              {/* Replace /dashboard with a redirect component */}
+              <Route path="/dashboard" element={<DashboardRedirect />} />
               
               <Route path="/salon-owner" element={
                 <ProtectedRoute allowedRoles={["salon_owner"]}>
