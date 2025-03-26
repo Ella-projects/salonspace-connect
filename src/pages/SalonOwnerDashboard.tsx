@@ -7,14 +7,10 @@ import ErrorState from "@/components/shared/ErrorState";
 
 // Import salon owner components
 import Header from "@/components/salon-owner/Header";
-import WelcomeSection from "@/components/salon-owner/WelcomeSection";
-import StatisticsCards from "@/components/salon-owner/StatisticsCards";
 import ManageSalonCard from "@/components/salon-owner/ManageSalonCard";
-import RevenueCard from "@/components/salon-owner/RevenueCard";
-import TopHairdressersCard from "@/components/salon-owner/TopHairdressersCard";
 
 export default function SalonOwnerDashboard() {
-  const { profile, signOut, session } = useAuth();
+  const { profile, signOut } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -35,20 +31,11 @@ export default function SalonOwnerDashboard() {
       
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-7xl mx-auto">
-          {/* Welcome section */}
-          <WelcomeSection fullName={profile?.full_name} />
-
-          {/* Statistics */}
-          <StatisticsCards />
-
-          {/* Main content grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-            {/* Main management card */}
+          {/* Main content - only the Manage Salon card */}
+          <div className="my-6">
+            <h1 className="text-2xl font-bold mb-2">Welcome, {profile?.full_name}</h1>
+            <p className="text-muted-foreground mb-8">Manage your salon listings and bookings</p>
             <ManageSalonCard />
-            
-            {/* Sidebar cards */}
-            <RevenueCard />
-            <TopHairdressersCard />
           </div>
         </div>
       </div>
