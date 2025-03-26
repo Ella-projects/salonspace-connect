@@ -1,48 +1,27 @@
 
-import React, { useEffect } from "react";
+import React from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
-
-// Import refactored components
-import Header from "@/components/hairdresser/Header";
-import WelcomeSection from "@/components/hairdresser/WelcomeSection";
-import StatisticsCards from "@/components/hairdresser/StatisticsCards";
-import SalonSpaces from "@/components/hairdresser/SalonSpaces";
-import UpcomingBookings from "@/components/hairdresser/UpcomingBookings";
-import RecentActivity from "@/components/hairdresser/RecentActivity";
 import ErrorState from "@/components/shared/ErrorState";
 
+// Import hairdresser components
+import Header from "@/components/hairdresser/Header";
+import SalonSpaces from "@/components/hairdresser/SalonSpaces";
+
 export default function HairdresserDashboard() {
-  const { profile, signOut, loading } = useAuth();
+  const { profile, signOut } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
-
-  useEffect(() => {
-    console.log("HairdresserDashboard loaded with profile:", profile);
-    // Verify user is a hairdresser
-    if (!loading && profile && profile.role !== "hairdresser") {
-      navigate("/dashboard");
-    }
-  }, [profile, loading, navigate]);
 
   const handleSignOut = async () => {
     await signOut();
     navigate("/");
   };
 
-  // Display a toast notification when dashboard loads
-  useEffect(() => {
-    if (profile && !loading) {
-      toast({
-        title: "Welcome to your dashboard",
-        description: `Hello, ${profile.full_name || "Hairdresser"}!`,
-      });
-    }
-  }, [profile, loading, toast]);
-
-  if (!loading && !profile) {
-    return <ErrorState />;
+  // If no profile, show error
+  if (!profile) {
+    return <ErrorState message="Unable to load your profile. Please try logging in again." />;
   }
 
   return (
@@ -52,20 +31,11 @@ export default function HairdresserDashboard() {
       
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-7xl mx-auto">
-          {/* Welcome section */}
-          <WelcomeSection fullName={profile?.full_name} />
-
-          {/* Statistics */}
-          <StatisticsCards />
-
-          {/* Main content grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-            {/* Salon Spaces Card */}
+          {/* Main content - only the Salon Spaces card */}
+          <div className="my-6">
+            <h1 className="text-2xl font-bold mb-2">Welcome, {profile?.full_name}</h1>
+            <p className="text-muted-foreground mb-8">Find and book your perfect salon space</p>
             <SalonSpaces />
-            
-            {/* Sidebar cards */}
-            <UpcomingBookings />
-            <RecentActivity />
           </div>
         </div>
       </div>
