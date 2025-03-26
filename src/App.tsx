@@ -19,6 +19,7 @@ import SearchPage from "./pages/SearchPage";
 import ListSalonPage from "./pages/ListSalonPage";
 import { UserRole } from "./lib/supabase";
 import ErrorState from "./components/shared/ErrorState";
+import LoadingState from "./components/shared/LoadingState";
 
 const queryClient = new QueryClient();
 
@@ -30,7 +31,13 @@ const ProtectedRoute = ({
   children: React.ReactNode;
   allowedRoles?: UserRole[];
 }) => {
-  const { session, profile } = useAuth();
+  const { session, profile, loading } = useAuth();
+  
+  // Show loading state while auth is being determined
+  if (loading) {
+    console.log("[ProtectedRoute] Auth is still loading, showing loading state");
+    return <LoadingState message="Loading your dashboard..." />;
+  }
   
   // If no session, redirect to login
   if (!session) {
@@ -87,14 +94,7 @@ const DashboardRedirect = () => {
   // Show loading state while auth is being determined
   if (loading) {
     console.log("[DashboardRedirect] Auth is still loading, showing loading state");
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="flex flex-col items-center gap-2">
-          <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full"></div>
-          <p>Loading your dashboard...</p>
-        </div>
-      </div>
-    );
+    return <LoadingState message="Loading your dashboard..." />;
   }
   
   if (!session) {
@@ -112,17 +112,10 @@ const DashboardRedirect = () => {
     return <Navigate to="/hairdresser" replace />;
   }
   
-  // If we have a session but no profile yet, show a loading state instead of error
-  if (session && !profile) {
-    console.log("[DashboardRedirect] Session exists but no profile yet, showing loading state");
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="flex flex-col items-center gap-2">
-          <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full"></div>
-          <p>Loading your profile data...</p>
-        </div>
-      </div>
-    );
+  // If we have a session but no profile or role yet, show loading state
+  if (session) {
+    console.log("[DashboardRedirect] Session exists but no profile/role yet, showing loading state");
+    return <LoadingState message="Loading your profile data..." />;
   }
   
   console.log("[DashboardRedirect] Couldn't determine user role, showing error state");

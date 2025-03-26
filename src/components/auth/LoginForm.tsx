@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate, Link } from "react-router-dom";
 import { Mail, Lock } from "lucide-react";
+import LoadingState from "@/components/shared/LoadingState";
 
 const formSchema = z.object({
   email: z.string().email({
@@ -52,42 +53,13 @@ export default function LoginForm() {
     console.log("========================");
   }, [session, profile, loginSuccess, isLoading]);
 
-  // Effect to redirect based on profile role once profile is loaded
+  // Direct redirection when session or profile changes
   useEffect(() => {
-    console.log("Redirect effect triggered with:");
-    console.log("- loginSuccess:", loginSuccess);
-    console.log("- session exists:", !!session);
-    console.log("- profile exists:", !!profile);
-    
-    if (loginSuccess && session && profile) {
-      console.log("Profile detected, redirecting based on role:", profile.role);
-      
-      if (profile.role === "salon_owner") {
-        console.log("Redirecting to salon owner dashboard");
-        navigate("/salon-owner", { replace: true });
-      } else if (profile.role === "hairdresser") {
-        console.log("Redirecting to hairdresser dashboard");
-        navigate("/hairdresser", { replace: true });
-      } else {
-        console.log("Unknown role:", profile.role);
-      }
-    } else if (loginSuccess && session) {
-      // If we have loginSuccess and session but no profile after a timeout, redirect to dashboard
-      console.log("We have login success and session but no profile yet, will redirect to dashboard");
-      setTimeout(() => {
-        if (!profile) {
-          console.log("Profile still not loaded, redirecting to fallback dashboard");
-          navigate("/dashboard", { replace: true });
-        }
-      }, 2000);
-    } else {
-      console.log("Not redirecting yet. Missing:", {
-        loginSuccess: !loginSuccess ? "Login not marked successful" : null,
-        session: !session ? "No session" : null,
-        profile: !profile ? "No profile" : null,
-      });
+    if (session) {
+      console.log("Session detected, redirecting to dashboard");
+      navigate("/dashboard", { replace: true });
     }
-  }, [profile, session, loginSuccess, navigate]);
+  }, [session, navigate]);
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     setIsLoading(true);
@@ -105,26 +77,9 @@ export default function LoginForm() {
       }
 
       console.log("Login successful, marking loginSuccess=true");
-      // Set login success immediately to trigger the redirect
       setLoginSuccess(true);
       
-      // Set a timeout to ensure we still redirect even if profile is delayed
-      setTimeout(() => {
-        // Add more detailed logging in the timeout
-        console.log("=== Timeout check after 3 seconds ===");
-        console.log("Profile exists:", !!profile);
-        console.log("Session exists:", !!session);
-        console.log("Login success state:", loginSuccess);
-        
-        if (session && !profile) {
-          console.log("Profile still not loaded after timeout, redirecting to default route");
-          setIsLoading(false);
-          navigate("/dashboard", { replace: true });
-        } else {
-          console.log("Profile is loaded or no session, no need for fallback redirection");
-        }
-      }, 3000); // 3 seconds timeout
-      
+      // The redirect will happen in the useEffect that watches for session changes
     } catch (err: any) {
       console.error("Unexpected sign in error:", err);
       setError(err.message || "An unexpected error occurred");
