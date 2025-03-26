@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -24,8 +24,6 @@ import {
 } from "@/components/ui/select";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import SignupSuccessDialog from "./SignupSuccessDialog";
-import { useToast } from "@/hooks/use-toast";
 
 const formSchema = z.object({
   fullName: z.string().min(2, {
@@ -45,8 +43,6 @@ const formSchema = z.object({
 export default function SignUpForm() {
   const { signUp } = useAuth();
   const navigate = useNavigate();
-  const { toast } = useToast();
-  const [isSuccessDialogOpen, setIsSuccessDialogOpen] = useState(false);
   
   useEffect(() => {
     // Check Supabase authentication configuration
@@ -81,20 +77,11 @@ export default function SignUpForm() {
 
     if (error) {
       console.error("Sign-up error:", error);
-      toast({
-        title: "Sign-up failed",
-        description: error.message || "There was an error creating your account.",
-        variant: "destructive",
-      });
     } else {
-      console.log("Sign-up successful, showing success dialog");
-      // Show success dialog instead of immediately redirecting
-      setIsSuccessDialogOpen(true);
+      console.log("Sign-up successful, redirecting to confirmation page");
+      // Redirect to confirmation page
+      navigate("/auth/confirm-signup");
     }
-  };
-
-  const handleCloseSuccessDialog = () => {
-    setIsSuccessDialogOpen(false);
   };
 
   return (
@@ -186,12 +173,6 @@ export default function SignUpForm() {
           </a>
         </p>
       </div>
-
-      {/* Success Dialog */}
-      <SignupSuccessDialog 
-        isOpen={isSuccessDialogOpen} 
-        onClose={handleCloseSuccessDialog} 
-      />
     </div>
   );
 }
