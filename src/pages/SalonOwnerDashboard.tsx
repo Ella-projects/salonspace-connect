@@ -1,5 +1,5 @@
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
@@ -11,6 +11,7 @@ export default function SalonOwnerDashboard() {
   const { profile, signOut, loading, session } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const [localLoading, setLocalLoading] = useState(true);
 
   useEffect(() => {
     console.log("SalonOwnerDashboard - Auth state:", { 
@@ -20,11 +21,18 @@ export default function SalonOwnerDashboard() {
       hasSession: !!session
     });
     
+    // Add a small delay to ensure we've checked everything
+    const timer = setTimeout(() => {
+      setLocalLoading(false);
+    }, 1500);
+    
     // Only redirect if we're not loading and have determined the user shouldn't be here
     if (!loading && profile && profile.role !== "salon_owner") {
       console.log("Redirecting non-salon owner to dashboard");
       navigate("/dashboard");
     }
+    
+    return () => clearTimeout(timer);
   }, [profile, loading, navigate, session]);
 
   const handleSignOut = async () => {
@@ -33,13 +41,14 @@ export default function SalonOwnerDashboard() {
   };
 
   // Show loading state while auth is being checked
-  if (loading) {
+  if (loading || localLoading) {
     return <LoadingState message="Loading your salon dashboard..." />;
   }
 
-  // If we've finished loading but don't have a user profile, show error
-  if (!profile || !session) {
-    return <ErrorState />;
+  // If we've finished loading but don't have a profile, show error
+  // We're being less strict here by only checking for profile
+  if (!profile) {
+    return <ErrorState message="Unable to load your profile. Please try logging in again." />;
   }
 
   return (
