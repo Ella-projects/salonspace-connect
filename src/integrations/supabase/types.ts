@@ -11,16 +11,31 @@ export type Database = {
     Tables: {
       Profiles: {
         Row: {
+          avatar_url: string | null
           created_at: string
+          email: string | null
+          full_name: string | null
           id: number
+          phone: number | null
+          role: string | null
         }
         Insert: {
+          avatar_url?: string | null
           created_at?: string
+          email?: string | null
+          full_name?: string | null
           id?: number
+          phone?: number | null
+          role?: string | null
         }
         Update: {
+          avatar_url?: string | null
           created_at?: string
+          email?: string | null
+          full_name?: string | null
           id?: number
+          phone?: number | null
+          role?: string | null
         }
         Relationships: []
       }

@@ -1,4 +1,3 @@
-
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -11,7 +10,6 @@ import NotFound from "./pages/NotFound";
 import LoginPage from "./pages/auth/Login";
 import SignupPage from "./pages/auth/Signup";
 import ConfirmSignupPage from "./pages/auth/ConfirmSignup";
-import Dashboard from "./pages/Dashboard";
 import SalonOwnerDashboard from "./pages/SalonOwnerDashboard";
 import HairdresserDashboard from "./pages/HairdresserDashboard";
 import PaymentSuccessPage from "./pages/payment/Success";
@@ -19,6 +17,8 @@ import PaymentCancelPage from "./pages/payment/Cancel";
 import SearchPage from "./pages/SearchPage";
 import ListSalonPage from "./pages/ListSalonPage";
 import { UserRole } from "./lib/supabase";
+import ErrorState from "./components/shared/ErrorState";
+import LoadingState from "./components/shared/LoadingState";
 
 const queryClient = new QueryClient();
 
@@ -32,29 +32,26 @@ const ProtectedRoute = ({
 }) => {
   const { session, profile, loading } = useAuth();
   
+  // Show loading state while auth is being determined
   if (loading) {
-    return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
+    console.log("[ProtectedRoute] Auth is still loading, showing loading state");
+    return <LoadingState message="Loading your dashboard..." />;
   }
   
+  // If no session, redirect to login
   if (!session) {
+    console.log("[ProtectedRoute] No session found, redirecting to login");
     return <Navigate to="/auth/login" replace />;
   }
 
-  // If we have a profile with a role, redirect to the appropriate dashboard
+  // If we have a profile with a role, handle role-based access
   if (profile?.role) {
-    // This handles automatic redirection to role-specific dashboards
-    if (window.location.pathname === "/dashboard" || window.location.pathname === "/") {
-      if (profile.role === "salon_owner") {
-        return <Navigate to="/salon-owner" replace />;
-      }
-      if (profile.role === "hairdresser") {
-        return <Navigate to="/hairdresser" replace />;
-      }
-    }
+    console.log("[ProtectedRoute] User role detected:", profile.role);
     
     // If the current route requires specific roles, check if the user has one of them
     if (allowedRoles.length > 0 && !allowedRoles.includes(profile.role)) {
-      // Redirect to the appropriate dashboard if they don't have access
+      console.log("[ProtectedRoute] User doesn't have required role, redirecting");
+      // Redirect to the appropriate dashboard based on role
       if (profile.role === "salon_owner") {
         return <Navigate to="/salon-owner" replace />;
       }
@@ -62,6 +59,8 @@ const ProtectedRoute = ({
         return <Navigate to="/hairdresser" replace />;
       }
     }
+  } else {
+    console.log("[ProtectedRoute] User has session but no profile or role");
   }
   
   return <>{children}</>;
@@ -69,13 +68,10 @@ const ProtectedRoute = ({
 
 // Wrapper for home page to redirect logged-in users to their appropriate dashboard
 const HomeRoute = ({ children }: { children: React.ReactNode }) => {
-  const { session, profile, loading } = useAuth();
-  
-  if (loading) {
-    return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
-  }
+  const { session, profile } = useAuth();
   
   if (session && profile?.role) {
+    console.log("[HomeRoute] User is logged in, redirecting to dashboard");
     if (profile.role === "salon_owner") {
       return <Navigate to="/salon-owner" replace />;
     }
@@ -85,6 +81,43 @@ const HomeRoute = ({ children }: { children: React.ReactNode }) => {
   }
   
   return <>{children}</>;
+};
+
+// Redirects to the appropriate dashboard based on user role
+const DashboardRedirect = () => {
+  const { profile, session, loading } = useAuth();
+  
+  console.log("[DashboardRedirect] Called with profile:", profile, "and session:", !!session);
+  console.log("[DashboardRedirect] Loading state:", loading);
+  
+  // Simplified redirection logic - no more nested conditions
+  
+  // If still loading, show loading state
+  if (loading) {
+    console.log("[DashboardRedirect] Auth is still loading, showing loading state");
+    return <LoadingState message="Loading your dashboard..." />;
+  }
+  
+  // If no session, redirect to login
+  if (!session) {
+    console.log("[DashboardRedirect] No session, redirecting to login");
+    return <Navigate to="/auth/login" replace />;
+  }
+  
+  // If we have session and profile, redirect based on role
+  if (profile?.role === "salon_owner") {
+    console.log("[DashboardRedirect] Redirecting to salon owner dashboard");
+    return <Navigate to="/salon-owner" replace />;
+  }
+  
+  if (profile?.role === "hairdresser") {
+    console.log("[DashboardRedirect] Redirecting to hairdresser dashboard");
+    return <Navigate to="/hairdresser" replace />;
+  }
+  
+  // If we have a session but no profile yet, assume we're still loading the profile
+  console.log("[DashboardRedirect] Session exists but no profile/role yet, showing loading state");
+  return <LoadingState message="Loading your profile data..." />;
 };
 
 const App = () => (
@@ -105,14 +138,9 @@ const App = () => (
               <Route path="/auth/signup" element={<SignupPage />} />
               <Route path="/auth/confirm-signup" element={<ConfirmSignupPage />} />
               
-              {/* General dashboard - will redirect based on role */}
-              <Route path="/dashboard" element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              } />
+              {/* Replace /dashboard with a redirect component */}
+              <Route path="/dashboard" element={<DashboardRedirect />} />
               
-              {/* Role-specific dashboards */}
               <Route path="/salon-owner" element={
                 <ProtectedRoute allowedRoles={["salon_owner"]}>
                   <SalonOwnerDashboard />
@@ -130,7 +158,6 @@ const App = () => (
               <Route path="/search" element={<SearchPage />} />
               <Route path="/list-salon" element={<ListSalonPage />} />
               
-              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>
