@@ -88,7 +88,7 @@ export default function SignUpForm() {
       });
     } else {
       console.log("Sign-up successful, showing success dialog");
-      // Show success dialog instead of immediately redirecting
+      // Show success dialog
       setIsSuccessDialogOpen(true);
     }
   };

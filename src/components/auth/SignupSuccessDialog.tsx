@@ -25,11 +25,6 @@ export default function SignupSuccessDialog({ isOpen, onClose }: SignupSuccessDi
     navigate("/auth/login");
   };
 
-  const handleCheckEmail = () => {
-    onClose();
-    navigate("/auth/confirm-signup");
-  };
-
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md">
@@ -37,16 +32,13 @@ export default function SignupSuccessDialog({ isOpen, onClose }: SignupSuccessDi
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-100 mb-4">
             <CheckCircle className="h-8 w-8 text-green-600" />
           </div>
-          <DialogTitle className="text-xl">Account Created Successfully!</DialogTitle>
+          <DialogTitle className="text-xl">Signup Successful!</DialogTitle>
           <DialogDescription>
-            Your account has been created. Please check your email to verify your account.
+            Your account has been created successfully.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-center sm:space-x-2">
-          <Button className="w-full sm:w-auto" onClick={handleCheckEmail}>
-            Check Email Instructions
-          </Button>
-          <Button variant="outline" className="w-full sm:w-auto" onClick={handleLogin}>
+          <Button className="w-full sm:w-auto" onClick={handleLogin}>
             Go to Login
           </Button>
         </DialogFooter>
