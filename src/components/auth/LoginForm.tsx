@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -30,6 +31,7 @@ export default function LoginForm() {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loginSuccess, setLoginSuccess] = useState(false);
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -41,7 +43,7 @@ export default function LoginForm() {
 
   // Effect to redirect based on profile role once profile is loaded
   useEffect(() => {
-    if (session && profile) {
+    if (loginSuccess && session && profile) {
       console.log("Profile detected, redirecting based on role:", profile.role);
       
       if (profile.role === "salon_owner") {
@@ -50,7 +52,7 @@ export default function LoginForm() {
         navigate("/hairdresser", { replace: true });
       }
     }
-  }, [profile, session, navigate]);
+  }, [profile, session, loginSuccess, navigate]);
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     setIsLoading(true);
@@ -68,8 +70,17 @@ export default function LoginForm() {
       }
 
       console.log("Login successful, waiting for profile to be set");
-      // Don't set isLoading to false here to prevent multiple form submissions
-      // The redirect will happen in the useEffect above once the profile is loaded
+      setLoginSuccess(true);
+      
+      // Set a timeout to ensure we still redirect even if profile is delayed
+      setTimeout(() => {
+        if (!profile) {
+          console.log("Profile still not loaded, redirecting to default route");
+          setIsLoading(false);
+          navigate("/dashboard", { replace: true });
+        }
+      }, 3000); // 3 seconds timeout
+      
     } catch (err: any) {
       console.error("Unexpected sign in error:", err);
       setError(err.message || "An unexpected error occurred");
@@ -89,6 +100,13 @@ export default function LoginForm() {
       {error && (
         <div className="bg-destructive/10 border border-destructive/20 text-destructive rounded-md p-3 mb-5">
           {error}
+        </div>
+      )}
+
+      {loginSuccess && isLoading && (
+        <div className="bg-primary/10 border border-primary/20 text-primary rounded-md p-3 mb-5 flex items-center">
+          <div className="animate-spin h-4 w-4 border-2 border-current border-t-transparent rounded-full mr-2"></div>
+          <span>Login successful! Redirecting to your dashboard...</span>
         </div>
       )}
 
