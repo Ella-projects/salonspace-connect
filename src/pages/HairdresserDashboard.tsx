@@ -26,10 +26,12 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { useToast } from "@/hooks/use-toast";
 
 export default function HairdresserDashboard() {
   const { profile, signOut, loading } = useAuth();
   const navigate = useNavigate();
+  const { toast } = useToast();
 
   useEffect(() => {
     console.log("HairdresserDashboard loaded with profile:", profile);
@@ -39,6 +41,16 @@ export default function HairdresserDashboard() {
     await signOut();
     navigate("/");
   };
+
+  // Display a toast notification when dashboard loads
+  useEffect(() => {
+    if (profile && !loading) {
+      toast({
+        title: "Welcome to your dashboard",
+        description: `Hello, ${profile.full_name || "Hairdresser"}!`,
+      });
+    }
+  }, [profile, loading, toast]);
 
   if (loading) {
     return (
