@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
@@ -23,74 +22,48 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
-  
-  console.log("AuthProvider render state:", { hasSession: !!session, hasProfile: !!profile, loading });
-
-  // Simplified profile fetching
-  const fetchProfile = async (userId: string) => {
-    console.log("Fetching profile for user:", userId);
-    try {
-      const profileData = await getUserProfile(userId);
-      console.log("Profile fetch result:", profileData);
-      
-      if (profileData) {
-        setProfile(profileData);
-        return profileData;
-      }
-    } catch (err) {
-      console.error("Error in fetchProfile function:", err);
-    }
-    return null;
-  };
 
   useEffect(() => {
-    console.log("AuthProvider initialization started");
-    let mounted = true;
-    
-    // Set up auth state listener FIRST
+    console.log("AuthProvider initialized with supabase client:", {
+      isSupabaseInitialized: !!supabase
+    });
+
+    // Fetch the current session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      console.log("Initial session check:", session ? "Session found" : "No session");
+      setSession(session);
+      setUser(session?.user || null);
+      
+      if (session?.user) {
+        getUserProfile(session.user.id).then(profile => {
+          console.log("Retrieved user profile:", profile);
+          setProfile(profile);
+        });
+      }
+      
+      setLoading(false);
+    });
+
+    // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, newSession) => {
-        console.log(`Auth state changed: ${event}`, newSession ? "Session present" : "No session");
+      async (event, session) => {
+        console.log("Auth state changed:", event, session ? "Session present" : "No session");
+        setSession(session);
+        setUser(session?.user || null);
         
-        if (!mounted) return;
-        
-        setSession(newSession);
-        setUser(newSession?.user || null);
-        
-        if (newSession?.user) {
-          // Use setTimeout to prevent potential Supabase callback deadlocks
-          setTimeout(async () => {
-            if (mounted) {
-              await fetchProfile(newSession.user.id);
-              setLoading(false);
-            }
-          }, 0);
+        if (session?.user) {
+          const profile = await getUserProfile(session.user.id);
+          console.log("Profile retrieved on auth change:", profile);
+          setProfile(profile);
         } else {
           setProfile(null);
-          setLoading(false);
         }
+        
+        setLoading(false);
       }
     );
 
-    // THEN check for existing session
-    supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
-      if (!mounted) return;
-      
-      console.log("Initial session check:", initialSession ? "Session found" : "No session");
-      setSession(initialSession);
-      setUser(initialSession?.user || null);
-      
-      if (initialSession?.user) {
-        fetchProfile(initialSession.user.id).finally(() => {
-          if (mounted) setLoading(false);
-        });
-      } else {
-        setLoading(false);
-      }
-    });
-
     return () => {
-      mounted = false;
       subscription.unsubscribe();
     };
   }, []);
@@ -99,7 +72,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       console.log("Starting sign up process for:", email);
       
-      // First, sign up the user with Supabase Auth
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -122,30 +94,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       console.log("Sign up successful, data:", data);
-      
-      // Then manually create a profile record in the profiles table
-      if (data.user) {
-        const { error: profileError } = await supabase
-          .from('profiles')
-          .insert({
-            id: data.user.id,
-            email: email,
-            full_name: userData.full_name,
-            role: userData.role,
-            created_at: new Date().toISOString()
-          });
-          
-        if (profileError) {
-          console.error("Error creating profile:", profileError);
-          // We don't return this error since the auth signup was successful
-          // Just log it and show a toast
-          toast({
-            title: "Profile creation issue",
-            description: "Your account was created but we had an issue setting up your profile. Please contact support.",
-            variant: "destructive",
-          });
-        }
-      }
       
       toast({
         title: "Sign up successful!",
@@ -185,7 +133,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       console.log("Sign in successful, session established:", !!data.session);
       
-      // The profile will be fetched by the auth state change handler
       toast({
         title: "Welcome back!",
         description: "You have successfully signed in.",
