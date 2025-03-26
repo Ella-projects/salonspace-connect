@@ -1,9 +1,8 @@
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
-import LoadingState from "@/components/shared/LoadingState";
 import ErrorState from "@/components/shared/ErrorState";
 import { Building, LogOut } from "lucide-react";
 
@@ -11,7 +10,6 @@ export default function SalonOwnerDashboard() {
   const { profile, signOut, loading, session } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const [localLoading, setLocalLoading] = useState(true);
 
   useEffect(() => {
     console.log("SalonOwnerDashboard - Auth state:", { 
@@ -21,18 +19,11 @@ export default function SalonOwnerDashboard() {
       hasSession: !!session
     });
     
-    // Use a shorter delay for loading
-    const timer = setTimeout(() => {
-      setLocalLoading(false);
-    }, 500); // Changed to 500ms (0.5 seconds)
-    
     // Only redirect if we're not loading and have determined the user shouldn't be here
     if (!loading && profile && profile.role !== "salon_owner") {
       console.log("Redirecting non-salon owner to dashboard");
       navigate("/dashboard");
     }
-    
-    return () => clearTimeout(timer);
   }, [profile, loading, navigate, session]);
 
   const handleSignOut = async () => {
@@ -40,14 +31,8 @@ export default function SalonOwnerDashboard() {
     navigate("/");
   };
 
-  // Show loading state while auth is being checked
-  if (loading || localLoading) {
-    return <LoadingState message="Loading your salon dashboard..." />;
-  }
-
   // If we've finished loading but don't have a profile, show error
-  // We're being less strict here by only checking for profile
-  if (!profile) {
+  if (!loading && !profile) {
     return <ErrorState message="Unable to load your profile. Please try logging in again." />;
   }
 
@@ -79,7 +64,7 @@ export default function SalonOwnerDashboard() {
       <div className="flex-1 flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-3xl font-bold text-muted-foreground">Dashboard in development</h1>
-          <p className="text-lg text-muted-foreground mt-2">Welcome, {profile.full_name || "Salon Owner"}</p>
+          <p className="text-lg text-muted-foreground mt-2">Welcome, {profile?.full_name || "Salon Owner"}</p>
         </div>
       </div>
     </div>

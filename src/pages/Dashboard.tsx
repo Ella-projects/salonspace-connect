@@ -2,7 +2,7 @@
 import React, { useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
-import LoadingState from "@/components/shared/LoadingState";
+import ErrorState from "@/components/shared/ErrorState";
 
 export default function Dashboard() {
   const { profile, loading } = useAuth();
@@ -19,5 +19,15 @@ export default function Dashboard() {
     }
   }, [profile, loading, navigate]);
 
-  return <LoadingState message="Redirecting to your dashboard..." />;
+  // If no profile after loading is done, show error
+  if (!loading && !profile) {
+    return <ErrorState message="Please log in to access your dashboard" />;
+  }
+
+  // Simple message while redirecting
+  return (
+    <div className="min-h-screen flex items-center justify-center">
+      <p className="text-lg font-medium">Redirecting to your dashboard...</p>
+    </div>
+  );
 }

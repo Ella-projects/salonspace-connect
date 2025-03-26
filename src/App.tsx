@@ -1,4 +1,3 @@
-
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -19,7 +18,7 @@ import PaymentCancelPage from "./pages/payment/Cancel";
 import SearchPage from "./pages/SearchPage";
 import ListSalonPage from "./pages/ListSalonPage";
 import { UserRole } from "./lib/supabase";
-import LoadingState from "./components/shared/LoadingState";
+import ErrorState from "./components/shared/ErrorState";
 
 const queryClient = new QueryClient();
 
@@ -32,10 +31,6 @@ const ProtectedRoute = ({
   allowedRoles?: UserRole[];
 }) => {
   const { session, profile, loading } = useAuth();
-  
-  if (loading) {
-    return <LoadingState />;
-  }
   
   if (!session) {
     return <Navigate to="/auth/login" replace />;
@@ -70,11 +65,7 @@ const ProtectedRoute = ({
 
 // Wrapper for home page to redirect logged-in users to their appropriate dashboard
 const HomeRoute = ({ children }: { children: React.ReactNode }) => {
-  const { session, profile, loading } = useAuth();
-  
-  if (loading) {
-    return <LoadingState />;
-  }
+  const { session, profile } = useAuth();
   
   if (session && profile?.role) {
     if (profile.role === "salon_owner") {
@@ -106,14 +97,12 @@ const App = () => (
               <Route path="/auth/signup" element={<SignupPage />} />
               <Route path="/auth/confirm-signup" element={<ConfirmSignupPage />} />
               
-              {/* General dashboard - will redirect based on role */}
               <Route path="/dashboard" element={
                 <ProtectedRoute>
                   <Dashboard />
                 </ProtectedRoute>
               } />
               
-              {/* Role-specific dashboards */}
               <Route path="/salon-owner" element={
                 <ProtectedRoute allowedRoles={["salon_owner"]}>
                   <SalonOwnerDashboard />
@@ -131,7 +120,6 @@ const App = () => (
               <Route path="/search" element={<SearchPage />} />
               <Route path="/list-salon" element={<ListSalonPage />} />
               
-              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>

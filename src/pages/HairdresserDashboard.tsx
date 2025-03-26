@@ -11,7 +11,6 @@ import StatisticsCards from "@/components/hairdresser/StatisticsCards";
 import SalonSpaces from "@/components/hairdresser/SalonSpaces";
 import UpcomingBookings from "@/components/hairdresser/UpcomingBookings";
 import RecentActivity from "@/components/hairdresser/RecentActivity";
-import LoadingState from "@/components/shared/LoadingState";
 import ErrorState from "@/components/shared/ErrorState";
 
 export default function HairdresserDashboard() {
@@ -42,23 +41,19 @@ export default function HairdresserDashboard() {
     }
   }, [profile, loading, toast]);
 
-  if (loading) {
-    return <LoadingState />;
-  }
-
-  if (!profile) {
+  if (!loading && !profile) {
     return <ErrorState />;
   }
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-secondary/10">
       {/* Header */}
-      <Header handleSignOut={handleSignOut} fullName={profile.full_name} />
+      <Header handleSignOut={handleSignOut} fullName={profile?.full_name} />
       
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-7xl mx-auto">
           {/* Welcome section */}
-          <WelcomeSection fullName={profile.full_name} />
+          <WelcomeSection fullName={profile?.full_name} />
 
           {/* Statistics */}
           <StatisticsCards />
