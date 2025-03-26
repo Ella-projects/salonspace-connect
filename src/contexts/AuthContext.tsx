@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
@@ -68,6 +69,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
+  // Helper function to create a profile after signup
+  const createUserProfile = async (userId: string, userData: Partial<UserProfile>) => {
+    console.log("Creating user profile for:", userId, userData);
+    
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .insert({
+          id: userId,
+          full_name: userData.full_name,
+          role: userData.role,
+          email: userData.email
+        });
+      
+      if (error) {
+        console.error("Error creating profile:", error.message);
+        return { error };
+      }
+      
+      console.log("Profile created successfully");
+      return { error: null };
+    } catch (error: any) {
+      console.error("Unexpected error creating profile:", error);
+      return { error };
+    }
+  };
+
   const signUp = async (email: string, password: string, userData: Partial<UserProfile>) => {
     try {
       console.log("Starting sign up process for:", email);
@@ -94,6 +122,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       console.log("Sign up successful, data:", data);
+      
+      if (data.user) {
+        // Create a profile record in the profiles table
+        const profileResult = await createUserProfile(data.user.id, {
+          ...userData,
+          email: email
+        });
+        
+        if (profileResult.error) {
+          console.error("Failed to create profile:", profileResult.error);
+          toast({
+            title: "Profile creation failed",
+            description: "Your account was created but we couldn't set up your profile. Please contact support.",
+            variant: "destructive",
+          });
+          // Continue with success message since the user was created
+        }
+      }
       
       toast({
         title: "Sign up successful!",
