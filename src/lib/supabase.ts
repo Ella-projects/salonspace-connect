@@ -34,6 +34,13 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
     }
     
     console.log('[getUserProfile] Profile data received:', data);
+    
+    // Check if data is null/undefined and log that specifically
+    if (!data) {
+      console.warn('[getUserProfile] No profile found for user ID:', userId);
+      return null;
+    }
+    
     return data as UserProfile;
   } catch (err) {
     console.error('[getUserProfile] Unexpected error fetching user profile:', err);

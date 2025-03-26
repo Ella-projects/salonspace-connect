@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
@@ -23,6 +24,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
+  const fetchProfile = async (userId: string) => {
+    if (!userId) {
+      console.error("Attempted to fetch profile with no user ID");
+      return null;
+    }
+
+    try {
+      console.log("Explicitly fetching profile for user:", userId);
+      const profileData = await getUserProfile(userId);
+      console.log("Profile fetch result:", profileData);
+      
+      if (profileData) {
+        setProfile(profileData);
+        return profileData;
+      } else {
+        console.warn("Failed to fetch profile data for user:", userId);
+        return null;
+      }
+    } catch (err) {
+      console.error("Error in fetchProfile function:", err);
+      return null;
+    }
+  };
+
   useEffect(() => {
     console.log("AuthProvider initialized with supabase client:", {
       isSupabaseInitialized: !!supabase
@@ -44,6 +69,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               setProfile(profile);
             } else {
               console.error("Failed to get profile: Profile is null");
+              // Try again after a short delay
+              setTimeout(async () => {
+                console.log("Retrying profile fetch after delay");
+                const retryProfile = await getUserProfile(session.user.id);
+                if (retryProfile) {
+                  console.log("Retry successful, setting profile:", retryProfile);
+                  setProfile(retryProfile);
+                } else {
+                  console.error("Retry failed, still no profile");
+                }
+              }, 1000);
             }
           } catch (err) {
             console.error("Error fetching profile on auth change:", err);
@@ -65,16 +101,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
       if (session?.user) {
         console.log("Initial profile fetch for user:", session.user.id);
-        getUserProfile(session.user.id).then(profile => {
-          console.log("Retrieved initial user profile:", profile);
-          if (profile) {
-            setProfile(profile);
-          } else {
-            console.error("Initial profile fetch returned null");
-          }
-        }).catch(err => {
-          console.error("Error fetching initial profile:", err);
-        });
+        fetchProfile(session.user.id);
       }
       
       setLoading(false);
@@ -154,13 +181,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (data.session?.user) {
         try {
           console.log("Fetching profile after sign in for user:", data.session.user.id);
-          const profile = await getUserProfile(data.session.user.id);
+          const profile = await fetchProfile(data.session.user.id);
           console.log("Profile retrieved after sign in:", profile);
-          if (profile) {
-            setProfile(profile);
-          } else {
-            console.error("Profile fetch after sign in returned null");
-          }
         } catch (err) {
           console.error("Error fetching profile after sign in:", err);
         }

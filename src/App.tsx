@@ -79,9 +79,23 @@ const HomeRoute = ({ children }: { children: React.ReactNode }) => {
 
 // Redirects to the appropriate dashboard based on user role
 const DashboardRedirect = () => {
-  const { profile, session } = useAuth();
+  const { profile, session, loading } = useAuth();
   
   console.log("[DashboardRedirect] Called with profile:", profile, "and session:", !!session);
+  console.log("[DashboardRedirect] Loading state:", loading);
+  
+  // Show loading state while auth is being determined
+  if (loading) {
+    console.log("[DashboardRedirect] Auth is still loading, showing loading state");
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="flex flex-col items-center gap-2">
+          <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full"></div>
+          <p>Loading your dashboard...</p>
+        </div>
+      </div>
+    );
+  }
   
   if (!session) {
     console.log("[DashboardRedirect] No session, redirecting to login");
@@ -96,6 +110,19 @@ const DashboardRedirect = () => {
   if (profile?.role === "hairdresser") {
     console.log("[DashboardRedirect] Redirecting to hairdresser dashboard");
     return <Navigate to="/hairdresser" replace />;
+  }
+  
+  // If we have a session but no profile yet, show a loading state instead of error
+  if (session && !profile) {
+    console.log("[DashboardRedirect] Session exists but no profile yet, showing loading state");
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="flex flex-col items-center gap-2">
+          <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full"></div>
+          <p>Loading your profile data...</p>
+        </div>
+      </div>
+    );
   }
   
   console.log("[DashboardRedirect] Couldn't determine user role, showing error state");

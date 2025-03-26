@@ -71,6 +71,15 @@ export default function LoginForm() {
       } else {
         console.log("Unknown role:", profile.role);
       }
+    } else if (loginSuccess && session) {
+      // If we have loginSuccess and session but no profile after a timeout, redirect to dashboard
+      console.log("We have login success and session but no profile yet, will redirect to dashboard");
+      setTimeout(() => {
+        if (!profile) {
+          console.log("Profile still not loaded, redirecting to fallback dashboard");
+          navigate("/dashboard", { replace: true });
+        }
+      }, 2000);
     } else {
       console.log("Not redirecting yet. Missing:", {
         loginSuccess: !loginSuccess ? "Login not marked successful" : null,
@@ -95,7 +104,8 @@ export default function LoginForm() {
         return;
       }
 
-      console.log("Login successful, waiting for profile to be set");
+      console.log("Login successful, marking loginSuccess=true");
+      // Set login success immediately to trigger the redirect
       setLoginSuccess(true);
       
       // Set a timeout to ensure we still redirect even if profile is delayed
@@ -104,13 +114,14 @@ export default function LoginForm() {
         console.log("=== Timeout check after 3 seconds ===");
         console.log("Profile exists:", !!profile);
         console.log("Session exists:", !!session);
+        console.log("Login success state:", loginSuccess);
         
-        if (!profile) {
+        if (session && !profile) {
           console.log("Profile still not loaded after timeout, redirecting to default route");
           setIsLoading(false);
           navigate("/dashboard", { replace: true });
         } else {
-          console.log("Profile is loaded, no need for fallback redirection");
+          console.log("Profile is loaded or no session, no need for fallback redirection");
         }
       }, 3000); // 3 seconds timeout
       
