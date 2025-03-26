@@ -133,6 +133,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       console.log("Sign in successful, session established:", !!data.session);
       
+      // Immediately fetch and set the profile after successful sign in
+      if (data.session?.user) {
+        const profile = await getUserProfile(data.session.user.id);
+        setProfile(profile);
+        console.log("Profile set after sign in:", profile);
+      }
+
       toast({
         title: "Welcome back!",
         description: "You have successfully signed in.",
