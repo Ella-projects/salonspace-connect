@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -15,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate, Link } from "react-router-dom";
 import { Mail, Lock } from "lucide-react";
+import { UserRole } from "@/lib/supabase";
 
 const formSchema = z.object({
   email: z.string().email({
@@ -26,11 +28,10 @@ const formSchema = z.object({
 });
 
 export default function LoginForm() {
-  const { signIn, profile, session, loading } = useAuth();
+  const { signIn, profile } = useAuth();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [loginSuccess, setLoginSuccess] = useState(false);
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -40,55 +41,36 @@ export default function LoginForm() {
     },
   });
 
-  // Debugging logs
+  // Effect to redirect based on profile role once profile is loaded
   useEffect(() => {
-    console.log("=== LoginForm Debug ===");
-    console.log("Session exists:", !!session);
-    console.log("Profile exists:", !!profile);
-    console.log("Auth loading state:", loading);
-    console.log("Local loading state:", isLoading);
-    console.log("Login success state:", loginSuccess);
-    
-    // Debug redirect conditions
-    if (!session || !profile) {
-      console.log("Not redirecting yet. Missing:", {
-        session: !session ? null : "Has session",
-        profile: !profile ? "No profile" : "Has profile"
-      });
+    if (profile) {
+      console.log("Profile detected after login:", profile);
+      if (profile.role === "salon_owner") {
+        navigate("/salon-owner");
+      } else if (profile.role === "hairdresser") {
+        navigate("/hairdresser");
+      }
     }
-    console.log("========================");
-  }, [session, profile, loginSuccess, isLoading, loading]);
-
-  // Redirect when session is available
-  useEffect(() => {
-    if (session && !loading) {
-      console.log("Session detected, redirecting to dashboard");
-      navigate("/dashboard", { replace: true });
-    }
-  }, [session, loading, navigate]);
+  }, [profile, navigate]);
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     setIsLoading(true);
     setError(null);
     
     try {
-      console.log("Attempting to sign in with:", values.email);
       const { error } = await signIn(values.email, values.password);
 
       if (error) {
-        console.error("Sign in error:", error.message);
         setError(error.message);
-        setIsLoading(false);
         return;
       }
 
-      console.log("Login successful, marking loginSuccess=true");
-      setLoginSuccess(true);
-      // The redirect will happen automatically in the useEffect when session is set
-      
+      // Auth was successful
+      // The profile-based redirect will happen in the useEffect above
+      console.log("Login successful, waiting for profile to be set");
     } catch (err: any) {
-      console.error("Unexpected sign in error:", err);
       setError(err.message || "An unexpected error occurred");
+    } finally {
       setIsLoading(false);
     }
   };
@@ -105,13 +87,6 @@ export default function LoginForm() {
       {error && (
         <div className="bg-destructive/10 border border-destructive/20 text-destructive rounded-md p-3 mb-5">
           {error}
-        </div>
-      )}
-
-      {loginSuccess && (
-        <div className="bg-primary/10 border border-primary/20 text-primary rounded-md p-3 mb-5 flex items-center">
-          <div className="animate-spin h-4 w-4 border-2 border-current border-t-transparent rounded-full mr-2"></div>
-          <span>Login successful! Redirecting to your dashboard...</span>
         </div>
       )}
 
@@ -149,7 +124,7 @@ export default function LoginForm() {
             )}
           />
 
-          <Button type="submit" className="w-full h-11" disabled={isLoading || loginSuccess}>
+          <Button type="submit" className="w-full h-11" disabled={isLoading}>
             {isLoading ? "Logging in..." : "Log In"}
           </Button>
         </form>
