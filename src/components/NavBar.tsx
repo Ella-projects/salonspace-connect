@@ -3,12 +3,13 @@ import { useState, useEffect } from 'react';
 import { Menu, X } from 'lucide-react';
 import Button from './Button';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 const NavBar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const isMobile = useIsMobile();
+  const navigate = useNavigate();
 
   // Handle scroll for navbar transparency effect
   useEffect(() => {
@@ -23,6 +24,11 @@ const NavBar = () => {
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  const handleLoginClick = () => {
+    navigate('/auth/login');
+    setIsMobileMenuOpen(false);
+  };
 
   return (
     <header
@@ -50,11 +56,9 @@ const NavBar = () => {
             Testimonials
           </a>
           <div className="flex items-center space-x-4">
-            <Link to="/auth/login">
-              <Button variant="ghost" size="sm">
-                Log In
-              </Button>
-            </Link>
+            <Button variant="ghost" size="sm" onClick={handleLoginClick}>
+              Log In
+            </Button>
             <Link to="/auth/signup">
               <Button size="sm" className="bg-accent text-white hover:bg-accent/90">
                 Sign Up
@@ -102,11 +106,9 @@ const NavBar = () => {
                 Testimonials
               </a>
               <div className="pt-4 flex flex-col space-y-3">
-                <Link to="/auth/login" onClick={() => setIsMobileMenuOpen(false)}>
-                  <Button variant="ghost" className="w-full justify-center">
-                    Log In
-                  </Button>
-                </Link>
+                <Button variant="ghost" className="w-full justify-center" onClick={handleLoginClick}>
+                  Log In
+                </Button>
                 <Link to="/auth/signup" onClick={() => setIsMobileMenuOpen(false)}>
                   <Button className="w-full justify-center bg-accent text-white hover:bg-accent/90">
                     Sign Up
