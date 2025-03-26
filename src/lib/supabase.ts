@@ -20,8 +20,8 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
   try {
     console.log(`[getUserProfile] Fetching profile for user ${userId}`);
     
-    // Using a type assertion to tell TypeScript that we know what we're doing
-    const { data, error } = await (supabase as any)
+    // Query the profiles table
+    const { data, error } = await supabase
       .from('profiles')
       .select('*')
       .eq('id', userId)
@@ -54,8 +54,8 @@ async function createProfileFromUserMetadata(userId: string): Promise<UserProfil
   try {
     console.log('[createProfileFromUserMetadata] Attempting to create profile from user metadata');
     
-    // First, get the user data from auth.users
-    const { data: userData, error: userError } = await supabase.auth.admin.getUserById(userId);
+    // First, get the user data from auth
+    const { data: userData, error: userError } = await supabase.auth.getUser(userId);
     
     if (userError || !userData.user) {
       console.error('[createProfileFromUserMetadata] Error getting user data:', userError);
@@ -72,9 +72,15 @@ async function createProfileFromUserMetadata(userId: string): Promise<UserProfil
         };
         
         // Insert the mock profile into the database
-        const { error: insertError } = await (supabase as any)
+        const { error: insertError } = await supabase
           .from('profiles')
-          .insert(mockProfile);
+          .insert({
+            id: userId,
+            email: mockProfile.email,
+            full_name: mockProfile.full_name,
+            role: mockProfile.role,
+            created_at: mockProfile.created_at
+          });
           
         if (insertError) {
           console.error('[createProfileFromUserMetadata] Error inserting mock profile:', insertError);
@@ -103,9 +109,15 @@ async function createProfileFromUserMetadata(userId: string): Promise<UserProfil
     };
     
     // Insert the new profile
-    const { error: insertError } = await (supabase as any)
+    const { error: insertError } = await supabase
       .from('profiles')
-      .insert(newProfile);
+      .insert({
+        id: userId,
+        email: newProfile.email,
+        full_name: newProfile.full_name,
+        role: newProfile.role,
+        created_at: newProfile.created_at
+      });
       
     if (insertError) {
       console.error('[createProfileFromUserMetadata] Error inserting new profile:', insertError);
