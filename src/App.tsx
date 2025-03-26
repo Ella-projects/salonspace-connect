@@ -19,6 +19,7 @@ import PaymentCancelPage from "./pages/payment/Cancel";
 import SearchPage from "./pages/SearchPage";
 import ListSalonPage from "./pages/ListSalonPage";
 import { UserRole } from "./lib/supabase";
+import LoadingState from "./components/shared/LoadingState";
 
 const queryClient = new QueryClient();
 
@@ -33,7 +34,7 @@ const ProtectedRoute = ({
   const { session, profile, loading } = useAuth();
   
   if (loading) {
-    return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
+    return <LoadingState />;
   }
   
   if (!session) {
@@ -43,7 +44,7 @@ const ProtectedRoute = ({
   // If we have a profile with a role, redirect to the appropriate dashboard
   if (profile?.role) {
     // This handles automatic redirection to role-specific dashboards
-    if (window.location.pathname === "/dashboard" || window.location.pathname === "/") {
+    if (window.location.pathname === "/dashboard") {
       if (profile.role === "salon_owner") {
         return <Navigate to="/salon-owner" replace />;
       }
@@ -72,7 +73,7 @@ const HomeRoute = ({ children }: { children: React.ReactNode }) => {
   const { session, profile, loading } = useAuth();
   
   if (loading) {
-    return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
+    return <LoadingState />;
   }
   
   if (session && profile?.role) {

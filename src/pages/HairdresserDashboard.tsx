@@ -11,8 +11,8 @@ import StatisticsCards from "@/components/hairdresser/StatisticsCards";
 import SalonSpaces from "@/components/hairdresser/SalonSpaces";
 import UpcomingBookings from "@/components/hairdresser/UpcomingBookings";
 import RecentActivity from "@/components/hairdresser/RecentActivity";
-import LoadingState from "@/components/hairdresser/LoadingState";
-import ErrorState from "@/components/hairdresser/ErrorState";
+import LoadingState from "@/components/shared/LoadingState";
+import ErrorState from "@/components/shared/ErrorState";
 
 export default function HairdresserDashboard() {
   const { profile, signOut, loading } = useAuth();
@@ -21,7 +21,11 @@ export default function HairdresserDashboard() {
 
   useEffect(() => {
     console.log("HairdresserDashboard loaded with profile:", profile);
-  }, [profile]);
+    // Verify user is a hairdresser
+    if (!loading && profile && profile.role !== "hairdresser") {
+      navigate("/dashboard");
+    }
+  }, [profile, loading, navigate]);
 
   const handleSignOut = async () => {
     await signOut();

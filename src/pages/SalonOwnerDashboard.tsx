@@ -11,8 +11,8 @@ import StatisticsCards from "@/components/salon-owner/StatisticsCards";
 import ManageSalonCard from "@/components/salon-owner/ManageSalonCard";
 import RevenueCard from "@/components/salon-owner/RevenueCard";
 import TopHairdressersCard from "@/components/salon-owner/TopHairdressersCard";
-import LoadingState from "@/components/hairdresser/LoadingState";
-import ErrorState from "@/components/salon-owner/ErrorState";
+import LoadingState from "@/components/shared/LoadingState";
+import ErrorState from "@/components/shared/ErrorState";
 
 export default function SalonOwnerDashboard() {
   const { profile, signOut, loading } = useAuth();
@@ -21,7 +21,11 @@ export default function SalonOwnerDashboard() {
 
   useEffect(() => {
     console.log("SalonOwnerDashboard loaded with profile:", profile);
-  }, [profile]);
+    // Verify user is a salon owner
+    if (!loading && profile && profile.role !== "salon_owner") {
+      navigate("/dashboard");
+    }
+  }, [profile, loading, navigate]);
 
   const handleSignOut = async () => {
     await signOut();
