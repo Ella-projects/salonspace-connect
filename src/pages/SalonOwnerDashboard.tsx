@@ -23,16 +23,6 @@ export default function SalonOwnerDashboard() {
     navigate("/");
   };
 
-  // Show welcome toast when dashboard loads
-  useEffect(() => {
-    if (profile && !loading) {
-      toast({
-        title: "Welcome to your dashboard",
-        description: `Hello, ${profile.full_name || "Salon Owner"}!`,
-      });
-    }
-  }, [profile, loading, toast]);
-
   if (loading) {
     return <LoadingState message="Loading your salon dashboard..." />;
   }
@@ -42,8 +32,8 @@ export default function SalonOwnerDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-secondary/10">
-      {/* Header */}
+    <div className="min-h-screen bg-background flex flex-col">
+      {/* Header with sign out only */}
       <div className="sticky top-0 z-30 w-full border-b backdrop-blur-sm bg-background/90">
         <div className="container mx-auto px-4 py-3">
           <div className="flex items-center justify-between">
@@ -63,37 +53,10 @@ export default function SalonOwnerDashboard() {
         </div>
       </div>
       
-      <div className="container mx-auto px-4 py-8">
-        <div className="max-w-7xl mx-auto">
-          {/* Welcome section */}
-          <div className="mb-8">
-            <div className="bg-gradient-to-r from-accent/10 to-background p-6 rounded-xl">
-              <h1 className="text-2xl sm:text-3xl font-bold">Welcome, {profile.full_name || "Salon Owner"}!</h1>
-              <p className="text-muted-foreground mt-1">
-                Manage your salon listings and bookings
-              </p>
-            </div>
-          </div>
-
-          {/* Main content */}
-          <div className="bg-card rounded-lg shadow-sm p-6 mb-6">
-            <h2 className="text-xl font-semibold mb-4">Your Salon Dashboard</h2>
-            <p className="text-muted-foreground">
-              This is your simplified salon owner dashboard. You can manage your business from here.
-            </p>
-            
-            <div className="mt-6 space-y-2">
-              <div className="p-4 bg-accent/5 rounded-lg">
-                <h3 className="font-medium">Quick Stats</h3>
-                <p className="text-sm text-muted-foreground">You have 12 active listings and 8 upcoming bookings.</p>
-              </div>
-              
-              <div className="p-4 bg-accent/5 rounded-lg">
-                <h3 className="font-medium">Recent Revenue</h3>
-                <p className="text-sm text-muted-foreground">Current monthly revenue: $1,240</p>
-              </div>
-            </div>
-          </div>
+      {/* Empty dashboard with development message */}
+      <div className="flex-1 flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-3xl font-bold text-muted-foreground">Dashboard in development</h1>
         </div>
       </div>
     </div>
