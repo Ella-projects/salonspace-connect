@@ -21,10 +21,10 @@ export default function SalonOwnerDashboard() {
       hasSession: !!session
     });
     
-    // Add a small delay to ensure we've checked everything
+    // Use a shorter delay for loading
     const timer = setTimeout(() => {
       setLocalLoading(false);
-    }, 1500); // Changed back to 1500ms (1.5 seconds)
+    }, 500); // Changed to 500ms (0.5 seconds)
     
     // Only redirect if we're not loading and have determined the user shouldn't be here
     if (!loading && profile && profile.role !== "salon_owner") {
