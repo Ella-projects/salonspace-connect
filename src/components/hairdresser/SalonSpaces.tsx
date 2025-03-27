@@ -3,6 +3,7 @@ import React from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Search, Calendar, MapPin, ChevronRight, Scissors } from "lucide-react";
+import { Link } from "react-router-dom";
 
 export default function SalonSpaces() {
   return (
@@ -26,9 +27,11 @@ export default function SalonSpaces() {
         </div>
       </CardContent>
       <CardFooter className="border-t px-6 py-4">
-        <Button variant="ghost" size="sm" className="ml-auto">
-          View all spaces
-          <ChevronRight className="ml-1 h-4 w-4" />
+        <Button variant="ghost" size="sm" className="ml-auto" asChild>
+          <Link to="/search">
+            View all spaces
+            <ChevronRight className="ml-1 h-4 w-4" />
+          </Link>
         </Button>
       </CardFooter>
     </Card>
@@ -38,9 +41,11 @@ export default function SalonSpaces() {
 function ActionButtons() {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-      <Button className="bg-accent hover:bg-accent/90 h-10">
-        <Search className="mr-2 h-4 w-4" />
-        Find Spaces
+      <Button className="bg-accent hover:bg-accent/90 h-10" asChild>
+        <Link to="/search">
+          <Search className="mr-2 h-4 w-4" />
+          Find Spaces
+        </Link>
       </Button>
       <Button variant="outline" className="h-10">
         <Calendar className="mr-2 h-4 w-4" />
