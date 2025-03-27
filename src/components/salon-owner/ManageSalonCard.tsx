@@ -3,6 +3,7 @@ import React from "react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Building, PlusCircle, Calendar, CreditCard, ChevronRight, Clock } from "lucide-react";
+import { Link } from "react-router-dom";
 
 export default function ManageSalonCard() {
   return (
@@ -20,9 +21,11 @@ export default function ManageSalonCard() {
         <div className="space-y-6">
           {/* Action buttons */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <Button className="bg-accent hover:bg-accent/90 h-10">
-              <PlusCircle className="mr-2 h-4 w-4" />
-              Create Listing
+            <Button className="bg-accent hover:bg-accent/90 h-10" asChild>
+              <Link to="/list-salon">
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Create Listing
+              </Link>
             </Button>
             <Button variant="outline" className="h-10">
               <Calendar className="mr-2 h-4 w-4" />

@@ -25,9 +25,9 @@ export default function ListSalonPage() {
       description: "Your salon listing has been submitted and is pending review.",
     });
     
-    // Redirect to dashboard after submission
+    // Redirect to salon owner dashboard after submission
     setTimeout(() => {
-      navigate("/dashboard");
+      navigate("/salon-owner");
     }, 2000);
   };
 
