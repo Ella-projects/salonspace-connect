@@ -126,12 +126,6 @@ export default function BookingDetailsDialog({
                 </Button>
               </>
             )}
-            {booking.status === "Confirmed" && (
-              <Button variant="outline" className="border-red-500 text-red-600 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-900/20">
-                <X className="mr-2 h-4 w-4" />
-                Cancel
-              </Button>
-            )}
           </div>
         </DialogFooter>
       </DialogContent>
