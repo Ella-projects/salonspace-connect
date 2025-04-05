@@ -1,7 +1,7 @@
 
 import React from "react";
 import { Button } from "@/components/ui/button";
-import { Bell, Settings, LogOut, Building } from "lucide-react";
+import { Settings, LogOut, Building } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -27,12 +27,6 @@ export default function Header({ handleSignOut, fullName }: HeaderProps) {
           </div>
           
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="sm" className="rounded-full relative hidden md:flex">
-              <Bell className="h-4 w-4" />
-              <span className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-accent"></span>
-              <span className="sr-only">Notifications</span>
-            </Button>
-            
             <Sheet>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="sm" className="rounded-full h-8 w-8 p-0 md:hidden">
@@ -48,10 +42,6 @@ export default function Header({ handleSignOut, fullName }: HeaderProps) {
                   </SheetDescription>
                 </SheetHeader>
                 <div className="mt-6 space-y-1">
-                  <Button variant="ghost" className="w-full justify-start">
-                    <Bell className="mr-2 h-4 w-4" />
-                    Notifications
-                  </Button>
                   <Button variant="ghost" className="w-full justify-start">
                     <Settings className="mr-2 h-4 w-4" />
                     Settings
