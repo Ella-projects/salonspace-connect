@@ -75,11 +75,11 @@ export default function SalonCalendarView({ onBackClick }: { onBackClick: () => 
               onMonthChange={setCurrentMonth}
               className="rounded-md border max-w-sm mx-auto pointer-events-auto"
               components={{
-                DayContent: (props) => {
-                  const booking = getBookingsForDate(props.date);
+                DayContent: ({ date, ...props }) => {
+                  const booking = getBookingsForDate(date);
                   return (
                     <div className="relative w-full h-full flex items-center justify-center">
-                      {props.day}
+                      {date.getDate()}
                       {booking && (
                         <div className="absolute bottom-0 left-0 right-0 flex justify-center">
                           <span className="text-[10px] bg-primary text-primary-foreground rounded-full px-1">
