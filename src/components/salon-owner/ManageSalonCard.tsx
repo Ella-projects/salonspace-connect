@@ -1,11 +1,17 @@
-
-import React from "react";
+import React, { useState } from "react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Building, PlusCircle, Calendar, CreditCard, ChevronRight, Clock } from "lucide-react";
 import { Link } from "react-router-dom";
+import SalonCalendarView from "./SalonCalendarView";
 
 export default function ManageSalonCard() {
+  const [showCalendar, setShowCalendar] = useState(false);
+  
+  if (showCalendar) {
+    return <SalonCalendarView onBackClick={() => setShowCalendar(false)} />;
+  }
+  
   return (
     <Card className="col-span-1 lg:col-span-2 lg:row-span-2 animate-fade-in overflow-hidden">
       <CardHeader className="bg-accent/5 pb-6">
@@ -19,7 +25,6 @@ export default function ManageSalonCard() {
       </CardHeader>
       <CardContent className="pt-6">
         <div className="space-y-6">
-          {/* Action buttons */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <Button className="bg-accent hover:bg-accent/90 h-10" asChild>
               <Link to="/list-salon">
@@ -27,7 +32,11 @@ export default function ManageSalonCard() {
                 Create Listing
               </Link>
             </Button>
-            <Button variant="outline" className="h-10">
+            <Button 
+              variant="outline" 
+              className="h-10" 
+              onClick={() => setShowCalendar(true)}
+            >
               <Calendar className="mr-2 h-4 w-4" />
               View Calendar
             </Button>
@@ -37,7 +46,6 @@ export default function ManageSalonCard() {
             </Button>
           </div>
           
-          {/* Latest bookings */}
           <div>
             <h3 className="text-lg font-medium mb-4">Latest Bookings</h3>
             <div className="space-y-3">
@@ -67,7 +75,6 @@ export default function ManageSalonCard() {
             </div>
           </div>
           
-          {/* Your listings */}
           <div>
             <h3 className="text-lg font-medium mb-4">Your Top Listings</h3>
             <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
