@@ -10,7 +10,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Calendar, Clock, User, MapPin, Banknote, Check, X } from "lucide-react";
+import { Calendar, Clock, User, MapPin, Banknote, Check } from "lucide-react";
 
 interface BookingDetailsDialogProps {
   open: boolean;
@@ -88,21 +88,11 @@ export default function BookingDetailsDialog({
           </div>
           
           <div className="flex items-start space-x-3">
-            {booking.status === "Confirmed" ? (
-              <Check className="h-5 w-5 text-green-500 mt-0.5" />
-            ) : booking.status === "Cancelled" ? (
-              <X className="h-5 w-5 text-red-500 mt-0.5" />
-            ) : (
-              <Clock className="h-5 w-5 text-amber-500 mt-0.5" />
-            )}
+            <Check className="h-5 w-5 text-green-500 mt-0.5" />
             <div>
               <p className="font-medium">Status</p>
-              <p className={`text-sm ${
-                booking.status === "Confirmed" ? "text-green-600 dark:text-green-400" : 
-                booking.status === "Cancelled" ? "text-red-600 dark:text-red-400" :
-                "text-amber-600 dark:text-amber-400"
-              }`}>
-                {booking.status}
+              <p className="text-sm text-green-600 dark:text-green-400">
+                Confirmed
               </p>
             </div>
           </div>
@@ -113,20 +103,6 @@ export default function BookingDetailsDialog({
               Close
             </Button>
           </DialogClose>
-          <div className="flex gap-2">
-            {booking.status === "Pending" && (
-              <>
-                <Button variant="outline" className="border-green-500 text-green-600 hover:bg-green-50 hover:text-green-700 dark:hover:bg-green-900/20">
-                  <Check className="mr-2 h-4 w-4" />
-                  Approve
-                </Button>
-                <Button variant="outline" className="border-red-500 text-red-600 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-900/20">
-                  <X className="mr-2 h-4 w-4" />
-                  Decline
-                </Button>
-              </>
-            )}
-          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>
