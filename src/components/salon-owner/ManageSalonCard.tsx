@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Building, PlusCircle, Calendar, CreditCard, ChevronRight, Clock } from "lucide-react";
+import { Building, PlusCircle, Calendar, ChevronRight, Clock } from "lucide-react";
 import { Link } from "react-router-dom";
 import SalonCalendarView from "./SalonCalendarView";
 import BookingDetailsDialog from "./BookingDetailsDialog";
@@ -76,7 +76,7 @@ export default function ManageSalonCard() {
       </CardHeader>
       <CardContent className="pt-6">
         <div className="space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Button className="bg-accent hover:bg-accent/90 h-10" asChild>
               <Link to="/list-salon">
                 <PlusCircle className="mr-2 h-4 w-4" />
@@ -90,10 +90,6 @@ export default function ManageSalonCard() {
             >
               <Calendar className="mr-2 h-4 w-4" />
               View Calendar
-            </Button>
-            <Button variant="outline" className="h-10">
-              <CreditCard className="mr-2 h-4 w-4" />
-              Payments
             </Button>
           </div>
           
@@ -133,9 +129,11 @@ export default function ManageSalonCard() {
         </div>
       </CardContent>
       <CardFooter className="border-t px-6 py-4">
-        <Button variant="ghost" size="sm" className="ml-auto">
-          View all listings
-          <ChevronRight className="ml-1 h-4 w-4" />
+        <Button variant="ghost" size="sm" className="ml-auto" asChild>
+          <Link to="/salon-listings">
+            View all listings
+            <ChevronRight className="ml-1 h-4 w-4" />
+          </Link>
         </Button>
       </CardFooter>
       

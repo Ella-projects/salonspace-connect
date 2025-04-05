@@ -1,4 +1,3 @@
-
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -12,6 +11,7 @@ import LoginPage from "./pages/auth/Login";
 import SignupPage from "./pages/auth/Signup";
 import ConfirmSignupPage from "./pages/auth/ConfirmSignup";
 import SalonOwnerDashboard from "./pages/SalonOwnerDashboard";
+import SalonListingsPage from "./pages/SalonListingsPage";
 import HairdresserDashboard from "./pages/HairdresserDashboard";
 import PaymentSuccessPage from "./pages/payment/Success";
 import PaymentCancelPage from "./pages/payment/Cancel";
@@ -110,6 +110,12 @@ const App = () => (
               <Route path="/salon-owner" element={
                 <ProtectedRoute allowedRoles={["salon_owner"]}>
                   <SalonOwnerDashboard />
+                </ProtectedRoute>
+              } />
+              
+              <Route path="/salon-listings" element={
+                <ProtectedRoute allowedRoles={["salon_owner"]}>
+                  <SalonListingsPage />
                 </ProtectedRoute>
               } />
               
