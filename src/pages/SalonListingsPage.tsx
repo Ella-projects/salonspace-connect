@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
@@ -90,15 +89,12 @@ export default function SalonListingsPage() {
     salon.id === viewSalonId || salon.id === editSalonId
   );
 
-  // Set initial date range for editing
+  // Clear edit date range when dialog opens to allow new selections
   React.useEffect(() => {
-    if (selectedSalon && editSalonId) {
-      setEditDateRange({
-        from: selectedSalon.availabilityDateFrom ? new Date(selectedSalon.availabilityDateFrom) : undefined,
-        to: selectedSalon.availabilityDateTo ? new Date(selectedSalon.availabilityDateTo) : undefined
-      });
+    if (editSalonId) {
+      setEditDateRange(undefined);
     }
-  }, [editSalonId, selectedSalon]);
+  }, [editSalonId]);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-secondary/10">
@@ -236,20 +232,6 @@ export default function SalonListingsPage() {
             <div>
               <p className="text-sm font-medium mb-2">Description</p>
               <p className="text-sm text-muted-foreground">{selectedSalon?.description}</p>
-            </div>
-            
-            <div>
-              <h4 className="text-sm font-medium mb-2">Services Offered</h4>
-              <div className="flex flex-wrap gap-2">
-                {selectedSalon?.services.map((service, index) => (
-                  <span 
-                    key={index} 
-                    className="px-2 py-1 bg-secondary text-secondary-foreground rounded-md text-xs"
-                  >
-                    {service}
-                  </span>
-                ))}
-              </div>
             </div>
             
             <div>
