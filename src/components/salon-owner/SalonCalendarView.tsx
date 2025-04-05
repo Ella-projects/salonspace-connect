@@ -119,6 +119,12 @@ export default function SalonCalendarView({ onBackClick }: { onBackClick: () => 
     setDialogOpen(true);
   };
 
+  // Convert selected booking to match the BookingDetailsDialog expected format
+  const formattedBooking = selectedBooking ? {
+    ...selectedBooking,
+    date: format(selectedBooking.date, 'EEEE, MMMM d, yyyy')
+  } : null;
+
   return (
     <Card className="col-span-1 lg:col-span-2 lg:row-span-2 animate-fade-in overflow-hidden">
       <CardHeader className="bg-accent/5 pb-6 flex flex-row justify-between items-center">
@@ -216,9 +222,8 @@ export default function SalonCalendarView({ onBackClick }: { onBackClick: () => 
       <BookingDetailsDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
-        booking={selectedBooking}
+        booking={formattedBooking}
       />
     </Card>
   );
 }
-
