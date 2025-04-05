@@ -1,34 +1,51 @@
-import React from "react";
+
+import React, { useState } from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Search, Calendar, MapPin, ChevronRight, Scissors } from "lucide-react";
 import { Link } from "react-router-dom";
+import UpcomingBookings from "./UpcomingBookings";
 
 export default function SalonSpaces() {
+  const [showBookings, setShowBookings] = useState(false);
+
+  const toggleBookings = () => {
+    setShowBookings(prev => !prev);
+  };
+
   return (
     <Card className="col-span-1 lg:col-span-2 lg:row-span-2 animate-fade-in overflow-hidden">
       <CardHeader className="bg-accent/5 pb-6">
         <CardTitle className="flex items-center gap-2">
           <MapPin className="h-5 w-5" />
-          Available Salon Spaces
+          {showBookings ? "My Bookings" : "Available Salon Spaces"}
         </CardTitle>
         <CardDescription>
-          Find and book spaces that match your style and budget
+          {showBookings 
+            ? "Manage your upcoming salon space bookings"
+            : "Find and book spaces that match your style and budget"
+          }
         </CardDescription>
       </CardHeader>
       <CardContent className="pt-6">
         <div className="space-y-4">
           {/* Action buttons */}
-          <ActionButtons />
+          <ActionButtons toggleBookings={toggleBookings} showBookings={showBookings} />
           
-          {/* Featured spaces */}
-          <FeaturedSpaces />
+          {/* Content based on selected view */}
+          {showBookings ? (
+            <div className="mt-6">
+              <UpcomingBookings />
+            </div>
+          ) : (
+            <FeaturedSpaces />
+          )}
         </div>
       </CardContent>
       <CardFooter className="border-t px-6 py-4">
         <Button variant="ghost" size="sm" className="ml-auto" asChild>
-          <Link to="/search">
-            View all spaces
+          <Link to={showBookings ? "/bookings" : "/search"}>
+            {showBookings ? "View all bookings" : "View all spaces"}
             <ChevronRight className="ml-1 h-4 w-4" />
           </Link>
         </Button>
@@ -37,16 +54,31 @@ export default function SalonSpaces() {
   );
 }
 
-function ActionButtons() {
+function ActionButtons({ toggleBookings, showBookings }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <Button className="bg-accent hover:bg-accent/90 h-10" asChild>
-        <Link to="/search">
-          <Search className="mr-2 h-4 w-4" />
-          Find Spaces
-        </Link>
+      <Button 
+        className={`h-10 ${showBookings ? "bg-secondary hover:bg-secondary/90" : "bg-accent hover:bg-accent/90"}`}
+        asChild={!showBookings}
+        onClick={showBookings ? toggleBookings : undefined}
+      >
+        {!showBookings ? (
+          <Link to="/search">
+            <Search className="mr-2 h-4 w-4" />
+            Find Spaces
+          </Link>
+        ) : (
+          <>
+            <Search className="mr-2 h-4 w-4" />
+            Find Spaces
+          </>
+        )}
       </Button>
-      <Button variant="outline" className="h-10">
+      <Button 
+        variant={showBookings ? "default" : "outline"}
+        className={`h-10 ${showBookings ? "bg-accent hover:bg-accent/90" : ""}`}
+        onClick={toggleBookings}
+      >
         <Calendar className="mr-2 h-4 w-4" />
         My Bookings
       </Button>
