@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import ErrorState from "@/components/shared/ErrorState";
+import { DateRange } from "react-day-picker";
 
 // Import salon owner components
 import Header from "@/components/salon-owner/Header";
@@ -24,6 +25,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
+import { DateRangePicker } from "@/components/DateRangePicker";
 
 export default function SalonListingsPage() {
   const { profile, signOut } = useAuth();
@@ -31,6 +33,7 @@ export default function SalonListingsPage() {
   const { toast } = useToast();
   const [viewSalonId, setViewSalonId] = useState<string | null>(null);
   const [editSalonId, setEditSalonId] = useState<string | null>(null);
+  const [editDateRange, setEditDateRange] = useState<DateRange | undefined>();
 
   const handleSignOut = async () => {
     await signOut();
@@ -50,7 +53,8 @@ export default function SalonListingsPage() {
       address: "123 Main St",
       city: "Downtown",
       dailyRate: 75,
-      availabilityDate: "2025-05-15",
+      availabilityDateFrom: "2025-05-15",
+      availabilityDateTo: "2025-06-15",
       description: "A modern salon in the heart of downtown with high-end equipment and a beautiful atmosphere. Perfect for experienced stylists looking for a premium location.",
       photos: ["salon1.jpg", "salon2.jpg"],
       spaces: 3,
@@ -67,7 +71,8 @@ export default function SalonListingsPage() {
       address: "456 Fashion Ave",
       city: "Midtown", 
       dailyRate: 65,
-      availabilityDate: "2025-04-20",
+      availabilityDateFrom: "2025-04-20",
+      availabilityDateTo: "2025-05-20",
       description: "Spacious and well-lit salon with modern amenities. Recently renovated with new styling stations and equipment. Great location with high foot traffic.",
       photos: ["salon3.jpg", "salon4.jpg"],
       spaces: 5,
@@ -84,6 +89,16 @@ export default function SalonListingsPage() {
   const selectedSalon = salonListings.find(salon => 
     salon.id === viewSalonId || salon.id === editSalonId
   );
+
+  // Set initial date range for editing
+  React.useEffect(() => {
+    if (selectedSalon && editSalonId) {
+      setEditDateRange({
+        from: selectedSalon.availabilityDateFrom ? new Date(selectedSalon.availabilityDateFrom) : undefined,
+        to: selectedSalon.availabilityDateTo ? new Date(selectedSalon.availabilityDateTo) : undefined
+      });
+    }
+  }, [editSalonId, selectedSalon]);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-secondary/10">
@@ -132,8 +147,10 @@ export default function SalonListingsPage() {
                           <p className="font-medium">${salon.dailyRate}</p>
                         </div>
                         <div>
-                          <p className="text-sm text-muted-foreground">Available From</p>
-                          <p className="font-medium">{new Date(salon.availabilityDate).toLocaleDateString()}</p>
+                          <p className="text-sm text-muted-foreground">Available From-To</p>
+                          <p className="font-medium">
+                            {new Date(salon.availabilityDateFrom).toLocaleDateString()} - {new Date(salon.availabilityDateTo).toLocaleDateString()}
+                          </p>
                         </div>
                       </div>
                       <div className="mt-6 flex justify-end gap-3">
@@ -195,10 +212,12 @@ export default function SalonListingsPage() {
                 </div>
               </div>
               <div>
-                <p className="text-sm font-medium">Available From</p>
+                <p className="text-sm font-medium">Available Dates</p>
                 <div className="flex items-center mt-1">
                   <Calendar className="h-4 w-4 text-muted-foreground mr-1" />
-                  <span>{selectedSalon?.availabilityDate && new Date(selectedSalon.availabilityDate).toLocaleDateString()}</span>
+                  <span>
+                    {selectedSalon?.availabilityDateFrom && new Date(selectedSalon.availabilityDateFrom).toLocaleDateString()} - {selectedSalon?.availabilityDateTo && new Date(selectedSalon.availabilityDateTo).toLocaleDateString()}
+                  </span>
                 </div>
               </div>
               <div>
@@ -353,17 +372,11 @@ export default function SalonListingsPage() {
                 </div>
               </div>
               <div>
-                <Label htmlFor="availability">Availability Date</Label>
-                <div className="relative">
-                  <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-                  <Input 
-                    id="availability" 
-                    type="date" 
-                    className="pl-10"
-                    defaultValue={selectedSalon?.availabilityDate}
-                    required
-                  />
-                </div>
+                <Label htmlFor="availability">Availability Dates</Label>
+                <DateRangePicker 
+                  dateRange={editDateRange}
+                  onDateRangeChange={setEditDateRange}
+                />
               </div>
             </div>
             

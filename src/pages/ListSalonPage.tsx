@@ -1,7 +1,8 @@
 
-import React from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Building, Camera, DollarSign, MapPin, Info, Calendar } from "lucide-react";
+import { DateRange } from "react-day-picker";
 import NavBar from "@/components/NavBar";
 import Footer from "@/components/Footer";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,11 +13,13 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { DateRangePicker } from "@/components/DateRangePicker";
 
 export default function ListSalonPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
+  const [dateRange, setDateRange] = useState<DateRange>();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,16 +111,11 @@ export default function ListSalonPage() {
                       </div>
                     </div>
                     <div>
-                      <Label htmlFor="availability">Availability Date</Label>
-                      <div className="relative">
-                        <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-                        <Input 
-                          id="availability" 
-                          type="date" 
-                          className="pl-10"
-                          required
-                        />
-                      </div>
+                      <Label htmlFor="availability">Availability Dates</Label>
+                      <DateRangePicker 
+                        dateRange={dateRange}
+                        onDateRangeChange={setDateRange}
+                      />
                     </div>
                   </div>
                   
