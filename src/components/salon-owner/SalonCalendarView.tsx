@@ -1,23 +1,100 @@
 
-import React from "react";
+import React, { useState } from "react";
 import { Calendar } from "@/components/ui/calendar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { format, addMonths, subMonths } from "date-fns";
+import BookingDetailsDialog from "./BookingDetailsDialog";
+import { useToast } from "@/hooks/use-toast";
 
 // Mock data for bookings
 const mockBookings = [
-  { date: new Date(2025, 3, 6), count: 3 },
-  { date: new Date(2025, 3, 8), count: 2 },
-  { date: new Date(2025, 3, 10), count: 1 },
-  { date: new Date(2025, 3, 15), count: 4 },
-  { date: new Date(2025, 3, 22), count: 2 },
-  { date: new Date(2025, 3, 25), count: 3 },
+  { 
+    id: "cal1", 
+    date: new Date(2025, 3, 6), 
+    count: 3,
+    name: "Emma Wilson",
+    space: "Premium Studio",
+    time: "April 6, 10:00 AM",
+    status: "Confirmed" as const,
+    duration: "1.5 hours",
+    price: "$95.00",
+    email: "emma.w@example.com",
+    phone: "+1 (555) 234-5678"
+  },
+  { 
+    id: "cal2", 
+    date: new Date(2025, 3, 8), 
+    count: 2,
+    name: "Robert Davis",
+    space: "Deluxe Suite",
+    time: "April 8, 2:30 PM",
+    status: "Pending" as const,
+    duration: "2 hours",
+    price: "$110.00",
+    email: "robert.d@example.com",
+    phone: "+1 (555) 876-5432"
+  },
+  { 
+    id: "cal3", 
+    date: new Date(2025, 3, 10), 
+    count: 1,
+    name: "Sarah Johnson",
+    space: "Standard Salon",
+    time: "April 10, 11:15 AM",
+    status: "Confirmed" as const,
+    duration: "1 hour",
+    price: "$65.00",
+    email: "sarah.j@example.com",
+    phone: "+1 (555) 345-6789"
+  },
+  { 
+    id: "cal4", 
+    date: new Date(2025, 3, 15), 
+    count: 4,
+    name: "Michael Brown",
+    space: "Premium Studio",
+    time: "April 15, 3:00 PM",
+    status: "Confirmed" as const,
+    duration: "2 hours",
+    price: "$130.00",
+    email: "michael.b@example.com",
+    phone: "+1 (555) 567-8901"
+  },
+  { 
+    id: "cal5", 
+    date: new Date(2025, 3, 22), 
+    count: 2,
+    name: "Jessica Taylor",
+    space: "Deluxe Suite",
+    time: "April 22, 1:00 PM",
+    status: "Pending" as const,
+    duration: "1.5 hours",
+    price: "$90.00",
+    email: "jessica.t@example.com",
+    phone: "+1 (555) 678-9012"
+  },
+  { 
+    id: "cal6", 
+    date: new Date(2025, 3, 25), 
+    count: 3,
+    name: "David Wilson",
+    space: "Standard Salon",
+    time: "April 25, 9:30 AM",
+    status: "Confirmed" as const,
+    duration: "1 hour",
+    price: "$70.00",
+    email: "david.w@example.com",
+    phone: "+1 (555) 789-0123"
+  },
 ];
 
 export default function SalonCalendarView({ onBackClick }: { onBackClick: () => void }) {
   const [currentMonth, setCurrentMonth] = React.useState<Date>(new Date());
+  const [selectedBooking, setSelectedBooking] = useState<typeof mockBookings[0] | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const { toast } = useToast();
   
   const handlePreviousMonth = () => {
     setCurrentMonth(prev => subMonths(prev, 1));
@@ -35,6 +112,11 @@ export default function SalonCalendarView({ onBackClick }: { onBackClick: () => 
         booking.date.getMonth() === date.getMonth() && 
         booking.date.getFullYear() === date.getFullYear()
     );
+  };
+  
+  const handleViewDetails = (booking: typeof mockBookings[0]) => {
+    setSelectedBooking(booking);
+    setDialogOpen(true);
   };
 
   return (
@@ -113,16 +195,30 @@ export default function SalonCalendarView({ onBackClick }: { onBackClick: () => 
               {mockBookings.map((booking, i) => (
                 <div key={i} className="flex items-center justify-between p-3 rounded-lg hover:bg-accent/5 transition-colors border">
                   <div>
-                    <p className="font-medium">{format(booking.date, 'EEEE, MMMM d, yyyy')}</p>
-                    <p className="text-sm text-muted-foreground">{booking.count} booking(s) scheduled</p>
+                    <p className="font-medium">{booking.name}</p>
+                    <p className="text-sm text-muted-foreground mt-1">{format(booking.date, 'EEEE, MMMM d, yyyy')}</p>
+                    <p className="text-sm text-muted-foreground">{booking.space} - {booking.time.split(',')[1]}</p>
                   </div>
-                  <Button variant="outline" size="sm">View Details</Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => handleViewDetails(booking)}
+                  >
+                    View Details
+                  </Button>
                 </div>
               ))}
             </div>
           </div>
         </div>
       </CardContent>
+      
+      <BookingDetailsDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        booking={selectedBooking}
+      />
     </Card>
   );
 }
+
