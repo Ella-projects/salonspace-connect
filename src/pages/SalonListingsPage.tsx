@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
@@ -224,8 +225,11 @@ export default function SalonListingsPage() {
                 </div>
               </div>
               <div>
-                <p className="text-sm font-medium">Rating</p>
-                <p className="mt-1">{selectedSalon?.rating} / 5.0</p>
+                <p className="text-sm font-medium">Chair Spaces</p>
+                <div className="flex items-center mt-1">
+                  <Users className="h-4 w-4 text-muted-foreground mr-1" />
+                  <span>{selectedSalon?.spaces}</span>
+                </div>
               </div>
             </div>
             
@@ -359,6 +363,24 @@ export default function SalonListingsPage() {
                   dateRange={editDateRange}
                   onDateRangeChange={setEditDateRange}
                 />
+              </div>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="chairs">Chair Spaces Available</Label>
+                <div className="relative">
+                  <Users className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                  <Input 
+                    id="chairs" 
+                    type="number" 
+                    min="1"
+                    placeholder="Number of chairs/spaces" 
+                    className="pl-10"
+                    defaultValue={selectedSalon?.spaces}
+                    required
+                  />
+                </div>
               </div>
             </div>
             

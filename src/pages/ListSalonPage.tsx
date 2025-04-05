@@ -1,7 +1,7 @@
 
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Building, Camera, DollarSign, MapPin, Info, Calendar } from "lucide-react";
+import { Building, Camera, DollarSign, MapPin, Info, Calendar, Users } from "lucide-react";
 import { DateRange } from "react-day-picker";
 import NavBar from "@/components/NavBar";
 import Footer from "@/components/Footer";
@@ -116,6 +116,23 @@ export default function ListSalonPage() {
                         dateRange={dateRange}
                         onDateRangeChange={setDateRange}
                       />
+                    </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="chairs">Chair Spaces Available</Label>
+                      <div className="relative">
+                        <Users className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                        <Input 
+                          id="chairs" 
+                          type="number" 
+                          min="1"
+                          placeholder="Number of chairs/spaces" 
+                          className="pl-10"
+                          required
+                        />
+                      </div>
                     </div>
                   </div>
                   
