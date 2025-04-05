@@ -1,14 +1,17 @@
 
 import { useState, useEffect } from 'react';
-import { Menu, X } from 'lucide-react';
+import { Menu, X, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Link } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 
 const NavBar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const isMobile = useIsMobile();
+  const { user, profile, signOut } = useAuth();
 
   // Handle scroll for navbar transparency effect
   useEffect(() => {
@@ -36,6 +39,29 @@ const NavBar = () => {
     setIsMobileMenuOpen(false);
   };
 
+  // Get initials for avatar
+  const getInitials = () => {
+    if (profile?.full_name) {
+      return profile.full_name
+        .split(' ')
+        .map(n => n[0])
+        .join('')
+        .toUpperCase()
+        .substring(0, 2);
+    }
+    return user?.email?.substring(0, 2).toUpperCase() || 'U';
+  };
+
+  // Determine the profile page URL based on user role
+  const getProfileUrl = () => {
+    if (profile?.role === 'salon_owner') {
+      return '/salon-owner';
+    } else if (profile?.role === 'hairdresser') {
+      return '/hairdresser';
+    }
+    return '/';
+  };
+
   return (
     <header
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ease-in-out ${
@@ -61,17 +87,39 @@ const NavBar = () => {
           <a href="#testimonials" className="text-sm font-medium hover:text-accent transition-colors">
             Testimonials
           </a>
+          
+          {/* Auth buttons or Profile */}
           <div className="flex items-center space-x-3 sm:space-x-4">
-            <Link to="/auth/login">
-              <Button variant="ghost" size="sm" className="font-medium">
-                Log In
-              </Button>
-            </Link>
-            <Link to="/auth/signup">
-              <Button size="sm" className="bg-accent text-white hover:bg-accent/90 font-medium">
-                Sign Up
-              </Button>
-            </Link>
+            {user ? (
+              <div className="flex items-center space-x-2">
+                <Link to={getProfileUrl()}>
+                  <Button variant="ghost" size="sm" className="font-medium flex items-center gap-2">
+                    <Avatar className="h-8 w-8">
+                      <AvatarFallback className="bg-accent text-white text-xs">
+                        {getInitials()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span>Profile</span>
+                  </Button>
+                </Link>
+                <Button variant="outline" size="sm" className="font-medium" onClick={signOut}>
+                  Sign Out
+                </Button>
+              </div>
+            ) : (
+              <>
+                <Link to="/auth/login">
+                  <Button variant="ghost" size="sm" className="font-medium">
+                    Log In
+                  </Button>
+                </Link>
+                <Link to="/auth/signup">
+                  <Button size="sm" className="bg-accent text-white hover:bg-accent/90 font-medium">
+                    Sign Up
+                  </Button>
+                </Link>
+              </>
+            )}
           </div>
         </nav>
 
@@ -114,17 +162,42 @@ const NavBar = () => {
                 >
                   Testimonials
                 </a>
+                
+                {/* Mobile Auth buttons or Profile */}
                 <div className="pt-4 flex flex-col space-y-3">
-                  <Link to="/auth/login" onClick={closeMenu}>
-                    <Button variant="ghost" className="w-full justify-center py-3 font-medium">
-                      Log In
-                    </Button>
-                  </Link>
-                  <Link to="/auth/signup" onClick={closeMenu}>
-                    <Button className="w-full justify-center py-3 bg-accent text-white hover:bg-accent/90 font-medium">
-                      Sign Up
-                    </Button>
-                  </Link>
+                  {user ? (
+                    <>
+                      <Link to={getProfileUrl()} onClick={closeMenu}>
+                        <Button variant="ghost" className="w-full justify-start py-3 font-medium">
+                          <User className="mr-2 h-4 w-4" />
+                          Profile
+                        </Button>
+                      </Link>
+                      <Button 
+                        variant="ghost" 
+                        className="w-full justify-start py-3 font-medium"
+                        onClick={() => {
+                          closeMenu();
+                          signOut();
+                        }}
+                      >
+                        <span>Sign Out</span>
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Link to="/auth/login" onClick={closeMenu}>
+                        <Button variant="ghost" className="w-full justify-center py-3 font-medium">
+                          Log In
+                        </Button>
+                      </Link>
+                      <Link to="/auth/signup" onClick={closeMenu}>
+                        <Button className="w-full justify-center py-3 bg-accent text-white hover:bg-accent/90 font-medium">
+                          Sign Up
+                        </Button>
+                      </Link>
+                    </>
+                  )}
                 </div>
               </nav>
             </div>
