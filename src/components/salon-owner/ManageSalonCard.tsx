@@ -130,32 +130,6 @@ export default function ManageSalonCard() {
               ))}
             </div>
           </div>
-          
-          <div>
-            <h3 className="text-lg font-medium mb-4">Your Top Listings</h3>
-            <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-              {[
-                { name: "Premium Studio", bookings: "5 this week", occupancy: "80%" },
-                { name: "Deluxe Suite", bookings: "3 this week", occupancy: "60%" },
-                { name: "Standard Salon", bookings: "7 this week", occupancy: "90%" },
-              ].map((listing, i) => (
-                <Card key={i} className="shadow-sm">
-                  <CardContent className="p-4">
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <p className="font-medium">{listing.name}</p>
-                        <p className="text-sm text-muted-foreground mt-1">{listing.bookings}</p>
-                      </div>
-                      <div className="text-sm font-medium text-accent">{listing.occupancy}</div>
-                    </div>
-                    <Button variant="ghost" size="sm" className="w-full mt-2 flex justify-between">
-                      View Details <ChevronRight className="h-4 w-4" />
-                    </Button>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
         </div>
       </CardContent>
       <CardFooter className="border-t px-6 py-4">
