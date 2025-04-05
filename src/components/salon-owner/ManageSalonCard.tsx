@@ -1,12 +1,63 @@
+
 import React, { useState } from "react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Building, PlusCircle, Calendar, CreditCard, ChevronRight, Clock } from "lucide-react";
 import { Link } from "react-router-dom";
 import SalonCalendarView from "./SalonCalendarView";
+import BookingDetailsDialog from "./BookingDetailsDialog";
+import { useToast } from "@/hooks/use-toast";
+
+// Mock data for bookings
+const mockBookings = [
+  { 
+    id: "b1", 
+    name: "Alex Johnson", 
+    space: "Studio 5", 
+    time: "Today, 2:00 PM", 
+    status: "Confirmed" as const,
+    date: "Today, April 5, 2025",
+    duration: "2 hours",
+    price: "$120.00",
+    email: "alex.johnson@example.com",
+    phone: "+1 (555) 123-4567"
+  },
+  { 
+    id: "b2", 
+    name: "Maria Garcia", 
+    space: "Deluxe Suite", 
+    time: "Tomorrow, 10:00 AM", 
+    status: "Pending" as const,
+    date: "Tomorrow, April 6, 2025",
+    duration: "1.5 hours",
+    price: "$90.00",
+    email: "maria.g@example.com",
+    phone: "+1 (555) 987-6543"
+  },
+  { 
+    id: "b3", 
+    name: "John Smith", 
+    space: "Modern Space", 
+    time: "Friday, 3:30 PM", 
+    status: "Confirmed" as const,
+    date: "Friday, April 10, 2025",
+    duration: "1 hour",
+    price: "$75.00",
+    email: "john.smith@example.com",
+    phone: "+1 (555) 456-7890"
+  },
+];
 
 export default function ManageSalonCard() {
   const [showCalendar, setShowCalendar] = useState(false);
+  const [selectedBooking, setSelectedBooking] = useState<typeof mockBookings[0] | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const { toast } = useToast();
+  
+  const handleViewDetails = (booking: typeof mockBookings[0]) => {
+    setSelectedBooking(booking);
+    setDialogOpen(true);
+  };
   
   if (showCalendar) {
     return <SalonCalendarView onBackClick={() => setShowCalendar(false)} />;
@@ -49,12 +100,8 @@ export default function ManageSalonCard() {
           <div>
             <h3 className="text-lg font-medium mb-4">Latest Bookings</h3>
             <div className="space-y-3">
-              {[
-                { name: "Alex Johnson", space: "Studio 5", time: "Today, 2:00 PM", status: "Confirmed" },
-                { name: "Maria Garcia", space: "Deluxe Suite", time: "Tomorrow, 10:00 AM", status: "Pending" },
-                { name: "John Smith", space: "Modern Space", time: "Friday, 3:30 PM", status: "Confirmed" },
-              ].map((booking, i) => (
-                <div key={i} className="flex items-center justify-between p-3 rounded-lg hover:bg-accent/5 transition-colors">
+              {mockBookings.map((booking) => (
+                <div key={booking.id} className="flex items-center justify-between p-3 rounded-lg hover:bg-accent/5 transition-colors">
                   <div className="flex items-center gap-3">
                     <div className="bg-primary/5 rounded-lg p-2 shrink-0">
                       <Clock className="h-5 w-5 text-primary/70" />
@@ -67,8 +114,17 @@ export default function ManageSalonCard() {
                       </div>
                     </div>
                   </div>
-                  <div className={`text-sm px-2 py-1 rounded-full ${booking.status === "Confirmed" ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"}`}>
-                    {booking.status}
+                  <div className="flex items-center gap-3">
+                    <div className={`text-sm px-2 py-1 rounded-full ${booking.status === "Confirmed" ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"}`}>
+                      {booking.status}
+                    </div>
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => handleViewDetails(booking)}
+                    >
+                      View Details
+                    </Button>
                   </div>
                 </div>
               ))}
@@ -108,6 +164,12 @@ export default function ManageSalonCard() {
           <ChevronRight className="ml-1 h-4 w-4" />
         </Button>
       </CardFooter>
+      
+      <BookingDetailsDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        booking={selectedBooking}
+      />
     </Card>
   );
 }
