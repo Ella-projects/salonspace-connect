@@ -1,4 +1,3 @@
-
 import React from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -40,7 +39,7 @@ export default function SalonSpaces() {
 
 function ActionButtons() {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <Button className="bg-accent hover:bg-accent/90 h-10" asChild>
         <Link to="/search">
           <Search className="mr-2 h-4 w-4" />
@@ -50,10 +49,6 @@ function ActionButtons() {
       <Button variant="outline" className="h-10">
         <Calendar className="mr-2 h-4 w-4" />
         My Bookings
-      </Button>
-      <Button variant="outline" className="h-10">
-        <MapPin className="mr-2 h-4 w-4" />
-        Near Me
       </Button>
     </div>
   );
