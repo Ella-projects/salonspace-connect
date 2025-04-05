@@ -17,9 +17,13 @@ import {
   DialogFooter
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Building, CheckCircle, MapPin, PlusCircle, Users } from "lucide-react";
+import { ArrowLeft, Building, Calendar, Camera, CheckCircle, DollarSign, Info, MapPin, PlusCircle, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Separator } from "@/components/ui/separator";
 
 export default function SalonListingsPage() {
   const { profile, signOut } = useAuth();
@@ -38,12 +42,17 @@ export default function SalonListingsPage() {
     return <ErrorState message="Unable to load your profile. Please try logging in again." />;
   }
 
-  // Mock salon listings data
+  // Mock salon listings data with updated fields to match ListSalonPage
   const salonListings = [
     {
       id: "s1",
       name: "Downtown Hair Studio",
-      location: "123 Main St, Downtown",
+      address: "123 Main St",
+      city: "Downtown",
+      dailyRate: 75,
+      availabilityDate: "2025-05-15",
+      description: "A modern salon in the heart of downtown with high-end equipment and a beautiful atmosphere. Perfect for experienced stylists looking for a premium location.",
+      photos: ["salon1.jpg", "salon2.jpg"],
       spaces: 3,
       bookingsThisMonth: 24,
       rating: 4.7,
@@ -55,7 +64,12 @@ export default function SalonListingsPage() {
     {
       id: "s2",
       name: "Modern Cuts & Style",
-      location: "456 Fashion Ave, Midtown",
+      address: "456 Fashion Ave",
+      city: "Midtown", 
+      dailyRate: 65,
+      availabilityDate: "2025-04-20",
+      description: "Spacious and well-lit salon with modern amenities. Recently renovated with new styling stations and equipment. Great location with high foot traffic.",
+      photos: ["salon3.jpg", "salon4.jpg"],
       spaces: 5,
       bookingsThisMonth: 36,
       rating: 4.5,
@@ -111,15 +125,15 @@ export default function SalonListingsPage() {
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="pt-6">
-                      <p className="text-muted-foreground">{salon.location}</p>
+                      <p className="text-muted-foreground">{salon.address}, {salon.city}</p>
                       <div className="mt-4 flex justify-between">
                         <div>
-                          <p className="text-sm text-muted-foreground">Spaces</p>
-                          <p className="font-medium">{salon.spaces}</p>
+                          <p className="text-sm text-muted-foreground">Daily Rate</p>
+                          <p className="font-medium">${salon.dailyRate}</p>
                         </div>
                         <div>
-                          <p className="text-sm text-muted-foreground">Bookings this month</p>
-                          <p className="font-medium">{salon.bookingsThisMonth}</p>
+                          <p className="text-sm text-muted-foreground">Available From</p>
+                          <p className="font-medium">{new Date(salon.availabilityDate).toLocaleDateString()}</p>
                         </div>
                       </div>
                       <div className="mt-6 flex justify-end gap-3">
@@ -167,12 +181,26 @@ export default function SalonListingsPage() {
             </DialogTitle>
             <DialogDescription className="flex items-center text-muted-foreground">
               <MapPin className="h-4 w-4 mr-1" />
-              {selectedSalon?.location}
+              {selectedSalon?.address}, {selectedSalon?.city}
             </DialogDescription>
           </DialogHeader>
           
           <div className="space-y-4 py-4">
             <div className="grid grid-cols-2 gap-4 py-2">
+              <div>
+                <p className="text-sm font-medium">Daily Rate</p>
+                <div className="flex items-center mt-1">
+                  <DollarSign className="h-4 w-4 text-muted-foreground mr-1" />
+                  <span>${selectedSalon?.dailyRate}</span>
+                </div>
+              </div>
+              <div>
+                <p className="text-sm font-medium">Available From</p>
+                <div className="flex items-center mt-1">
+                  <Calendar className="h-4 w-4 text-muted-foreground mr-1" />
+                  <span>{selectedSalon?.availabilityDate && new Date(selectedSalon.availabilityDate).toLocaleDateString()}</span>
+                </div>
+              </div>
               <div>
                 <p className="text-sm font-medium">Status</p>
                 <div className="flex items-center mt-1">
@@ -184,17 +212,11 @@ export default function SalonListingsPage() {
                 <p className="text-sm font-medium">Rating</p>
                 <p className="mt-1">{selectedSalon?.rating} / 5.0</p>
               </div>
-              <div>
-                <p className="text-sm font-medium">Rental Spaces</p>
-                <p className="mt-1">{selectedSalon?.spaces} Available</p>
-              </div>
-              <div>
-                <p className="text-sm font-medium">Hairdressers</p>
-                <div className="flex items-center mt-1">
-                  <Users className="h-4 w-4 mr-1 text-muted-foreground" />
-                  <span>{selectedSalon?.hairdressers} Active</span>
-                </div>
-              </div>
+            </div>
+            
+            <div>
+              <p className="text-sm font-medium mb-2">Description</p>
+              <p className="text-sm text-muted-foreground">{selectedSalon?.description}</p>
             </div>
             
             <div>
@@ -207,6 +229,20 @@ export default function SalonListingsPage() {
                   >
                     {service}
                   </span>
+                ))}
+              </div>
+            </div>
+            
+            <div>
+              <h4 className="text-sm font-medium mb-2">Photos</h4>
+              <div className="grid grid-cols-2 gap-2">
+                {selectedSalon?.photos.map((photo, index) => (
+                  <div 
+                    key={index}
+                    className="h-24 bg-muted rounded-md flex items-center justify-center"
+                  >
+                    <Camera className="h-8 w-8 text-muted-foreground" />
+                  </div>
                 ))}
               </div>
             </div>
@@ -228,7 +264,7 @@ export default function SalonListingsPage() {
                     </TableRow>
                     <TableRow>
                       <TableCell>Last 3 Months</TableCell>
-                      <TableCell className="text-right">{selectedSalon?.bookingsThisMonth * 3}</TableCell>
+                      <TableCell className="text-right">{selectedSalon?.bookingsThisMonth ? selectedSalon.bookingsThisMonth * 3 : 0}</TableCell>
                     </TableRow>
                   </TableBody>
                 </Table>
@@ -251,7 +287,7 @@ export default function SalonListingsPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Edit Salon Dialog */}
+      {/* Edit Salon Dialog - Updated to match ListSalonPage form */}
       <Dialog open={editSalonId !== null} onOpenChange={() => setEditSalonId(null)}>
         <DialogContent className="sm:max-w-[600px]">
           <DialogHeader>
@@ -262,51 +298,100 @@ export default function SalonListingsPage() {
           </DialogHeader>
           
           <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-1 gap-2">
-              <p className="text-sm font-medium">Salon Name</p>
-              <input 
-                type="text" 
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                defaultValue={selectedSalon?.name} 
-              />
-            </div>
-            
-            <div className="grid grid-cols-1 gap-2">
-              <p className="text-sm font-medium">Location</p>
-              <input 
-                type="text" 
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                defaultValue={selectedSalon?.location} 
-              />
-            </div>
-            
-            <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-2">
-                <p className="text-sm font-medium">Available Spaces</p>
-                <input 
-                  type="number" 
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                  defaultValue={selectedSalon?.spaces} 
-                  min="0"
+            <div>
+              <Label htmlFor="salon-name">Salon Name</Label>
+              <div className="relative">
+                <Building className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                <Input 
+                  id="salon-name" 
+                  placeholder="Enter your salon name" 
+                  className="pl-10"
+                  defaultValue={selectedSalon?.name}
+                  required
                 />
               </div>
-              <div className="grid gap-2">
-                <p className="text-sm font-medium">Status</p>
-                <select className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
-                  <option value="active" selected={selectedSalon?.status === "active"}>Active</option>
-                  <option value="inactive" selected={selectedSalon?.status === "inactive"}>Inactive</option>
-                  <option value="pending" selected={selectedSalon?.status === "pending"}>Pending</option>
-                </select>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="address">Address</Label>
+                <div className="relative">
+                  <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                  <Input 
+                    id="address" 
+                    placeholder="Street address" 
+                    className="pl-10"
+                    defaultValue={selectedSalon?.address}
+                    required
+                  />
+                </div>
+              </div>
+              <div>
+                <Label htmlFor="city">City</Label>
+                <Input 
+                  id="city" 
+                  placeholder="City" 
+                  defaultValue={selectedSalon?.city}
+                  required
+                />
               </div>
             </div>
             
-            <div className="grid grid-cols-1 gap-2">
-              <p className="text-sm font-medium">Services (comma separated)</p>
-              <input 
-                type="text" 
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                defaultValue={selectedSalon?.services.join(", ")} 
-              />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="price">Daily Rate ($)</Label>
+                <div className="relative">
+                  <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                  <Input 
+                    id="price" 
+                    type="number" 
+                    placeholder="0.00" 
+                    className="pl-10"
+                    defaultValue={selectedSalon?.dailyRate}
+                    required
+                  />
+                </div>
+              </div>
+              <div>
+                <Label htmlFor="availability">Availability Date</Label>
+                <div className="relative">
+                  <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                  <Input 
+                    id="availability" 
+                    type="date" 
+                    className="pl-10"
+                    defaultValue={selectedSalon?.availabilityDate}
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+            
+            <div>
+              <Label htmlFor="description">Description</Label>
+              <div className="relative">
+                <Info className="absolute left-3 top-3 text-muted-foreground h-4 w-4" />
+                <Textarea 
+                  id="description" 
+                  placeholder="Describe your salon space, amenities, and what makes it special..." 
+                  className="pl-10 min-h-[120px]"
+                  defaultValue={selectedSalon?.description}
+                  required
+                />
+              </div>
+            </div>
+            
+            <div>
+              <Label>Photos</Label>
+              <div className="mt-2 border-2 border-dashed border-muted rounded-lg p-6 text-center">
+                <Camera className="mx-auto h-8 w-8 text-muted-foreground mb-2" />
+                <div className="text-sm text-muted-foreground mb-2">
+                  Drag and drop photos here, or click to select files
+                </div>
+                <Button type="button" variant="outline" size="sm">
+                  Upload Photos
+                </Button>
+              </div>
             </div>
           </div>
           
