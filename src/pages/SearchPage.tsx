@@ -9,12 +9,15 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import BookingModal from "@/components/BookingModal";
+import SalonDetailsDialog from "@/components/SalonDetailsDialog";
 import { useToast } from "@/hooks/use-toast";
 
 export default function SearchPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedSalon, setSelectedSalon] = useState<{id: number, name: string} | null>(null);
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
+  const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
+  const [detailsSalon, setDetailsSalon] = useState<any>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -68,13 +71,9 @@ export default function SearchPage() {
     setSelectedSalon(null);
   };
 
-  const handleViewDetails = (salonId: number) => {
-    toast({
-      title: "Details View",
-      description: "Salon details feature coming soon!",
-    });
-    // This would navigate to a salon details page in a real implementation
-    // For example: navigate(`/salons/${salonId}`);
+  const handleViewDetails = (salon) => {
+    setDetailsSalon(salon);
+    setIsDetailsDialogOpen(true);
   };
 
   return (
@@ -154,7 +153,7 @@ export default function SearchPage() {
                       variant="outline" 
                       size="sm" 
                       className="w-full"
-                      onClick={() => handleViewDetails(salon.id)}
+                      onClick={() => handleViewDetails(salon)}
                     >
                       <Eye className="mr-2 h-3.5 w-3.5" />
                       View Details
@@ -186,6 +185,13 @@ export default function SearchPage() {
           salonId={selectedSalon.id}
         />
       )}
+      
+      {/* Salon Details Dialog */}
+      <SalonDetailsDialog 
+        open={isDetailsDialogOpen}
+        onOpenChange={setIsDetailsDialogOpen}
+        salon={detailsSalon}
+      />
     </div>
   );
 }
