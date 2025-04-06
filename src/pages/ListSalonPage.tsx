@@ -220,7 +220,7 @@ export default function ListSalonPage() {
       toast({
         title: "Listing created with some issues",
         description: `Your salon listing has been created with ${uploadedCount} photos. ${errorCount} photos failed to upload.`,
-        variant: "warning",
+        variant: "destructive",
       });
     } else {
       toast({
