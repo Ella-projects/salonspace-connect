@@ -12,7 +12,6 @@ const NavBar = () => {
   const isMobile = useIsMobile();
   const { user, profile, signOut } = useAuth();
 
-  // Handle scroll for navbar transparency effect
   useEffect(() => {
     const handleScroll = () => {
       if (window.scrollY > 20) {
@@ -26,19 +25,16 @@ const NavBar = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Close mobile menu when resizing to desktop
   useEffect(() => {
     if (!isMobile && isMobileMenuOpen) {
       setIsMobileMenuOpen(false);
     }
   }, [isMobile, isMobileMenuOpen]);
 
-  // Close mobile menu when clicking a link
   const closeMenu = () => {
     setIsMobileMenuOpen(false);
   };
 
-  // Get profile page URL based on user role
   const getProfileUrl = () => {
     if (profile?.role === 'salon_owner') {
       return '/salon-owner';
@@ -55,14 +51,12 @@ const NavBar = () => {
       }`}
     >
       <div className="container mx-auto px-4 flex items-center justify-between">
-        {/* Logo */}
         <Link to="/" className="flex items-center space-x-2 relative z-20">
           <span className="text-lg sm:text-xl font-display font-semibold tracking-tighter">
             SalonSpace
           </span>
         </Link>
 
-        {/* Desktop Navigation */}
         <nav className="hidden md:flex items-center space-x-6 lg:space-x-8">
           <a href="#how-it-works" className="text-sm font-medium hover:text-accent transition-colors">
             How It Works
@@ -74,7 +68,6 @@ const NavBar = () => {
             Testimonials
           </a>
           
-          {/* Auth buttons or Profile */}
           <div className="flex items-center space-x-3 sm:space-x-4">
             {user ? (
               <div className="flex items-center space-x-2">
@@ -82,7 +75,7 @@ const NavBar = () => {
                   fullName={profile?.full_name}
                   handleSignOut={signOut}
                   showEditProfile={profile?.role === "hairdresser"}
-                  variant="ghost"
+                  variant="outline"
                 />
               </div>
             ) : (
@@ -102,7 +95,6 @@ const NavBar = () => {
           </div>
         </nav>
 
-        {/* Mobile Menu Toggle */}
         <button
           className="md:hidden focus:outline-none relative z-20"
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -115,7 +107,6 @@ const NavBar = () => {
           )}
         </button>
 
-        {/* Mobile Menu */}
         {isMobileMenuOpen && (
           <div className="fixed inset-0 md:hidden bg-background/90 backdrop-blur-sm z-10 animate-fade-in">
             <div className="absolute top-[4rem] left-0 right-0 p-4 animate-fade-up">
@@ -142,7 +133,6 @@ const NavBar = () => {
                   Testimonials
                 </a>
                 
-                {/* Mobile Auth buttons or Profile */}
                 <div className="pt-4 flex flex-col space-y-3">
                   {user ? (
                     <>

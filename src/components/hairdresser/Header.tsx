@@ -1,5 +1,6 @@
+
 import React from "react";
-import { Settings, Scissors, UserRound } from "lucide-react";
+import { Settings, Scissors, UserRound, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import ProfileMenu from "@/components/shared/ProfileMenu";
