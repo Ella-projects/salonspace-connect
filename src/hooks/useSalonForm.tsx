@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { SalonFormValues } from "@/components/salon/SalonForm";
-import { createSalon, convertDateRangeForStorage, addSalonPhoto, uploadSalonPhoto } from "@/lib/supabase";
+import { createSalon, convertDateRangeForStorage } from "@/lib/supabase";
 
 export function useSalonForm() {
   const navigate = useNavigate();
@@ -83,10 +83,11 @@ export function useSalonForm() {
               try {
                 console.log(`Sending photo ${index + 1} to upload-salon-photo edge function`);
                 
-                const response = await fetch('/api/upload-salon-photo', {
+                const response = await fetch('https://ykulmcfttssbtsoakvoo.functions.supabase.co/upload-salon-photo', {
                   method: 'POST',
                   headers: {
                     'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${session.access_token}`,
                   },
                   body: JSON.stringify({
                     file: reader.result,
@@ -104,14 +105,7 @@ export function useSalonForm() {
                 const data = await response.json();
                 console.log(`Photo ${index + 1} uploaded successfully:`, data);
                 
-                const { error: photoError } = await addSalonPhoto(salon.id, data.url);
-                
-                if (photoError) {
-                  console.error(`Error adding photo ${index + 1} to database:`, photoError);
-                  throw photoError;
-                }
-                
-                console.log(`Photo ${index + 1} added to database successfully`);
+                // No need to manually add the photo to the database, the edge function does this
                 uploadedCount++;
                 
                 // Update progress

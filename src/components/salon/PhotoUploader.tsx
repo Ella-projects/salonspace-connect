@@ -22,6 +22,7 @@ export function PhotoUploader({
   uploadProgress
 }: PhotoUploaderProps) {
   const { toast } = useToast();
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -69,6 +70,11 @@ export function PhotoUploader({
     onPreviewUrlsChange(previewUrls.filter((_, i) => i !== index));
   };
 
+  // Function to trigger file input click when the button is clicked
+  const triggerFileInput = () => {
+    fileInputRef.current?.click();
+  };
+
   useEffect(() => {
     return () => {
       previewUrls.forEach(url => URL.revokeObjectURL(url));
@@ -92,6 +98,7 @@ export function PhotoUploader({
                   variant="destructive" 
                   size="icon"
                   onClick={() => removePhoto(index)}
+                  disabled={isSubmitting}
                 >
                   <Trash2 className="h-5 w-5" />
                 </Button>
@@ -108,20 +115,26 @@ export function PhotoUploader({
         </div>
       )}
       <div className="flex justify-center">
-        <label htmlFor="photo-upload">
-          <Button type="button" variant="outline" size="sm" className="cursor-pointer">
-            <Upload className="mr-2 h-4 w-4" />
-            Upload Photos
-          </Button>
-          <input
-            id="photo-upload"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            multiple
-            onChange={handlePhotoUpload}
-            className="hidden"
-          />
-        </label>
+        <Button 
+          type="button" 
+          variant="outline" 
+          size="sm" 
+          className="cursor-pointer"
+          onClick={triggerFileInput}
+          disabled={isSubmitting}
+        >
+          <Upload className="mr-2 h-4 w-4" />
+          Upload Photos
+        </Button>
+        <input
+          ref={fileInputRef}
+          id="photo-upload"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          multiple
+          onChange={handlePhotoUpload}
+          className="hidden"
+        />
       </div>
       {isSubmitting && uploadProgress > 0 && uploadProgress < 100 && (
         <div className="mt-4">

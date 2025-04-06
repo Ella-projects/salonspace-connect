@@ -6,15 +6,18 @@ const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
 const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') || '';
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 
+// CORS headers
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+}
+
 Deno.serve(async (req) => {
   // Handle CORS
   if (req.method === 'OPTIONS') {
     return new Response(null, {
-      headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-      }
+      headers: corsHeaders
     });
   }
   
@@ -26,7 +29,7 @@ Deno.serve(async (req) => {
       status: 405,
       headers: { 
         'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': '*'
+        ...corsHeaders
       }
     });
   }
@@ -42,15 +45,48 @@ Deno.serve(async (req) => {
         status: 400,
         headers: { 
           'Content-Type': 'application/json',
-          'Access-Control-Allow-Origin': '*'
+          ...corsHeaders
         }
       });
     }
     
     console.log(`Processing photo upload for salon: ${salonId}`);
     
+    // Get authorization token from request headers
+    const authHeader = req.headers.get('Authorization');
+    const token = authHeader ? authHeader.replace('Bearer ', '') : null;
+    
+    if (!token) {
+      return new Response(JSON.stringify({
+        error: 'Missing authorization token'
+      }), {
+        status: 401,
+        headers: { 
+          'Content-Type': 'application/json',
+          ...corsHeaders
+        }
+      });
+    }
+    
     // Create a supabase client with service role for file operations
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const authClient = createClient(supabaseUrl, supabaseAnonKey);
+    
+    // Verify the user token
+    const { data: { user }, error: authError } = await authClient.auth.getUser(token);
+    
+    if (authError || !user) {
+      console.error('Authentication error:', authError);
+      return new Response(JSON.stringify({
+        error: 'Invalid authorization token'
+      }), {
+        status: 401,
+        headers: { 
+          'Content-Type': 'application/json',
+          ...corsHeaders
+        }
+      });
+    }
     
     // Extract the base64 data from the data URL
     const base64Data = file.split(',')[1];
@@ -64,6 +100,26 @@ Deno.serve(async (req) => {
     const filePath = `${salonId}/${timestamp}.${fileExt}`;
     
     console.log(`Uploading file to ${filePath}`);
+    
+    // Ensure the salon-photos bucket exists
+    try {
+      const { data: buckets } = await supabase.storage.listBuckets();
+      const bucketExists = buckets?.some(b => b.name === 'salon-photos');
+      
+      if (!bucketExists) {
+        console.log('Creating salon-photos bucket');
+        const { error: bucketError } = await supabase.storage.createBucket('salon-photos', {
+          public: true
+        });
+        
+        if (bucketError) {
+          console.error('Error creating bucket:', bucketError);
+          throw bucketError;
+        }
+      }
+    } catch (bucketError) {
+      console.error('Error checking/creating bucket:', bucketError);
+    }
     
     // Upload to storage
     const { data, error } = await supabase
@@ -87,16 +143,31 @@ Deno.serve(async (req) => {
       
     console.log('Upload successful, URL:', urlData.publicUrl);
     
+    // Add the photo URL to the salon_photos table
+    const { data: photoData, error: photoError } = await supabase
+      .from('salon_photos')
+      .insert([{ salon_id: salonId, url: urlData.publicUrl }])
+      .select('id')
+      .single();
+      
+    if (photoError) {
+      console.error('Error adding photo to database:', photoError);
+      throw photoError;
+    }
+    
+    console.log('Photo added to database, id:', photoData.id);
+    
     return new Response(
       JSON.stringify({
         url: urlData.publicUrl,
         path: filePath,
-        message: 'File uploaded successfully'
+        id: photoData.id,
+        message: 'File uploaded successfully and added to database'
       }), {
         status: 200,
         headers: {
           'Content-Type': 'application/json',
-          'Access-Control-Allow-Origin': '*'
+          ...corsHeaders
         }
       }
     );
@@ -110,7 +181,7 @@ Deno.serve(async (req) => {
         status: 500,
         headers: {
           'Content-Type': 'application/json',
-          'Access-Control-Allow-Origin': '*'
+          ...corsHeaders
         }
       }
     );

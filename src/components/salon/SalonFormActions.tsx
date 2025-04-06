@@ -13,7 +13,12 @@ export function SalonFormActions({ isSubmitting, onSubmit }: SalonFormActionsPro
   
   return (
     <div className="flex flex-col sm:flex-row gap-3 justify-end">
-      <Button type="button" variant="outline" onClick={() => navigate("/")}>
+      <Button 
+        type="button" 
+        variant="outline" 
+        onClick={() => navigate("/")}
+        disabled={isSubmitting}
+      >
         Cancel
       </Button>
       <Button 
@@ -22,7 +27,12 @@ export function SalonFormActions({ isSubmitting, onSubmit }: SalonFormActionsPro
         className="sm:min-w-[120px]"
         disabled={isSubmitting}
       >
-        {isSubmitting ? "Submitting..." : "Submit Listing"}
+        {isSubmitting ? (
+          <>
+            <span className="animate-pulse mr-2">⬤</span>
+            Submitting...
+          </>
+        ) : "Submit Listing"}
       </Button>
     </div>
   );
