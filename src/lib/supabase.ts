@@ -1,4 +1,3 @@
-
 import { supabase } from '@/integrations/supabase/client';
 import { Database } from '@/integrations/supabase/types';
 import { DateRange } from 'react-day-picker';
@@ -68,7 +67,7 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
 // Function to update user profile
 export async function updateUserProfile(userId: string, updates: Partial<UserProfile>): Promise<{data: UserProfile | null, error: any}> {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as any)
       .from('profiles')
       .update(updates)
       .eq('id', userId)
