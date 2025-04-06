@@ -11,6 +11,13 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Calendar, MapPin, Star } from "lucide-react";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel";
 
 interface SalonDetailsDialogProps {
   open: boolean;
@@ -23,6 +30,7 @@ interface SalonDetailsDialogProps {
     rating: number;
     image: string;
     description: string;
+    photos?: Array<{ id: string, url: string }>;
   } | null;
   onBookClick?: (salon: {id: number, name: string}) => void;
 }
@@ -52,10 +60,32 @@ export default function SalonDetailsDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">
-          {/* Salon Image */}
-          <div className="aspect-video overflow-hidden bg-muted rounded-md">
-            <img src={salon.image} alt={salon.name} className="w-full h-full object-cover" />
-          </div>
+          {/* Salon Images Carousel */}
+          {salon.photos && salon.photos.length > 0 ? (
+            <Carousel className="w-full">
+              <CarouselContent>
+                {salon.photos.map((photo, index) => (
+                  <CarouselItem key={photo.id || index}>
+                    <div className="aspect-video overflow-hidden bg-muted rounded-md">
+                      <img 
+                        src={photo.url} 
+                        alt={`${salon.name} - Photo ${index + 1}`} 
+                        className="w-full h-full object-cover" 
+                      />
+                    </div>
+                  </CarouselItem>
+                ))}
+              </CarouselContent>
+              <div className="flex items-center justify-center py-2">
+                <CarouselPrevious className="static translate-y-0 transform-none mx-2" />
+                <CarouselNext className="static translate-y-0 transform-none mx-2" />
+              </div>
+            </Carousel>
+          ) : (
+            <div className="aspect-video overflow-hidden bg-muted rounded-md">
+              <img src={salon.image} alt={salon.name} className="w-full h-full object-cover" />
+            </div>
+          )}
           
           <div className="flex items-start space-x-3">
             <MapPin className="h-5 w-5 text-muted-foreground mt-0.5" />
