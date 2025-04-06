@@ -12,6 +12,7 @@ export default function UpcomingBookings() {
     const fetchBookings = async () => {
       try {
         const data = await getHairdresserBookings();
+        console.log("Fetched bookings:", data);
         setBookings(data);
       } catch (error) {
         console.error("Error fetching bookings:", error);

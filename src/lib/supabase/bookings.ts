@@ -74,7 +74,8 @@ export async function createBooking(
       reference
     });
 
-    // Direct table access using "as any" to bypass type-checking temporarily
+    // Use the RPC function to create the booking
+    // This bypasses type-checking as the generated types don't know about our RPC function yet
     const { data, error } = await (supabase as any).rpc('create_booking', {
       p_salon_id: salonId,
       p_hairdresser_id: currentUser.user.id,

@@ -264,6 +264,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_booking: {
+        Args: {
+          p_salon_id: string
+          p_hairdresser_id: string
+          p_booking_date: string
+          p_booking_time: string
+          p_payment_amount: number
+          p_reference: string
+        }
+        Returns: {
+          booking_date: string
+          booking_time: string | null
+          created_at: string | null
+          hairdresser_id: string
+          id: string
+          payment_amount: number
+          payment_status: string
+          reference: string
+          salon_id: string
+          status: string
+          updated_at: string | null
+        }[]
+      }
       reset_unread_count: {
         Args: {
           _conversation_id: string
