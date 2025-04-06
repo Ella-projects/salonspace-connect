@@ -23,6 +23,13 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setError(null);
     
     try {
+      // Store payment info in session storage for the success page to retrieve
+      sessionStorage.setItem('lastPayment', JSON.stringify({ 
+        amount, 
+        description,
+        createdAt: new Date().toISOString()
+      }));
+      
       // Create payment session using our Edge Function
       const { data, error: functionError } = await supabase.functions.invoke("create-checkout-session", {
         body: {

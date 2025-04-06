@@ -1,16 +1,23 @@
 
-import React, { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { CheckCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from "@/integrations/supabase/client";
 
 export default function PaymentSuccessPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { profile, loading } = useAuth();
   const { toast } = useToast();
+  const [emailSent, setEmailSent] = useState(false);
+  
+  // Parse URL query parameters
+  const queryParams = new URLSearchParams(location.search);
+  const paymentId = queryParams.get('payment_intent') || 'unknown';
 
   useEffect(() => {
     // Show success toast when the page loads
@@ -19,6 +26,42 @@ export default function PaymentSuccessPage() {
       description: "Your payment has been processed successfully.",
       variant: "default",
     });
+    
+    // Send confirmation email if we have user info
+    const sendConfirmationEmail = async () => {
+      if (profile && !emailSent) {
+        try {
+          // Calculate approximate payment time (now)
+          const paymentDate = new Date().toISOString();
+          
+          // Get payment amount and description from session storage
+          // (In a real app, you might fetch this from your backend)
+          const paymentInfo = JSON.parse(sessionStorage.getItem('lastPayment') || '{"amount": 0, "description": "Salon booking"}');
+          
+          const { error } = await supabase.functions.invoke("send-payment-confirmation", {
+            body: {
+              email: profile.email,
+              name: profile.full_name,
+              amount: paymentInfo.amount,
+              description: paymentInfo.description,
+              paymentId,
+              paymentDate
+            },
+          });
+
+          if (error) {
+            console.error("Failed to send confirmation email:", error);
+          } else {
+            setEmailSent(true);
+            console.log("Confirmation email sent successfully");
+          }
+        } catch (err) {
+          console.error("Error sending confirmation email:", err);
+        }
+      }
+    };
+
+    sendConfirmationEmail();
     
     // Auto-redirect based on user role after a short delay
     const redirectTimer = setTimeout(() => {
@@ -35,7 +78,7 @@ export default function PaymentSuccessPage() {
     }, 3000); // 3 second delay to allow the user to see the success message
     
     return () => clearTimeout(redirectTimer);
-  }, [navigate, profile, loading, toast]);
+  }, [navigate, profile, loading, toast, emailSent, paymentId]);
 
   const handleRedirect = () => {
     if (profile?.role === 'salon_owner') {
