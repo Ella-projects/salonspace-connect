@@ -19,7 +19,7 @@ export async function getUserConversations(): Promise<Conversation[]> {
       return [];
     }
 
-    return data as Conversation[];
+    return data as unknown as Conversation[];
   } catch (err) {
     console.error('Unexpected error fetching conversations:', err);
     return [];
@@ -40,7 +40,7 @@ export async function getConversationMessages(conversationId: string): Promise<M
       return [];
     }
 
-    return data as Message[];
+    return data as unknown as Message[];
   } catch (err) {
     console.error('Unexpected error fetching messages:', err);
     return [];
@@ -70,7 +70,7 @@ export async function sendMessage(conversationId: string, content: string): Prom
       return { success: false, error };
     }
 
-    return { success: true, message: data as Message };
+    return { success: true, message: data as unknown as Message };
   } catch (err) {
     console.error('Unexpected error sending message:', err);
     return { success: false, error: err };
@@ -105,7 +105,7 @@ export async function createConversation(
       return { success: false, error: conversationError };
     }
 
-    return { success: true, conversation: conversationData as Conversation };
+    return { success: true, conversation: conversationData as unknown as Conversation };
   } catch (err) {
     console.error('Unexpected error creating conversation:', err);
     return { success: false, error: err };
@@ -145,7 +145,7 @@ export function subscribeToMessages(conversationId: string, callback: (message: 
       table: 'messages',
       filter: `conversation_id=eq.${conversationId}`
     }, (payload) => {
-      callback(payload.new as Message);
+      callback(payload.new as unknown as Message);
     })
     .subscribe();
 
@@ -165,7 +165,7 @@ export function subscribeToConversations(userId: string, callback: (conversation
       table: 'conversations',
       filter: `hairdresser_id=eq.${userId},salon_owner_id=eq.${userId}`
     }, (payload) => {
-      callback(payload.new as Conversation);
+      callback(payload.new as unknown as Conversation);
     })
     .subscribe();
 
