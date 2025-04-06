@@ -43,12 +43,14 @@ export default function SalonSpaces() {
         </div>
       </CardContent>
       <CardFooter className="border-t px-6 py-4">
-        <Button variant="ghost" size="sm" className="ml-auto" asChild>
-          <Link to={showBookings ? "/bookings" : "/search"}>
-            {showBookings ? "View all bookings" : "View all spaces"}
-            <ChevronRight className="ml-1 h-4 w-4" />
-          </Link>
-        </Button>
+        {!showBookings && (
+          <Button variant="ghost" size="sm" className="ml-auto" asChild>
+            <Link to="/search">
+              View all spaces
+              <ChevronRight className="ml-1 h-4 w-4" />
+            </Link>
+          </Button>
+        )}
       </CardFooter>
     </Card>
   );
