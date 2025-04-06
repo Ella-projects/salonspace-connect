@@ -31,13 +31,18 @@ export default function PaymentSuccessPage() {
     const sendConfirmationEmail = async () => {
       if (profile && !emailSent) {
         try {
-          // Calculate approximate payment time (now)
-          const paymentDate = new Date().toISOString();
-          
           // Get payment amount and description from session storage
-          // (In a real app, you might fetch this from your backend)
           const paymentInfo = JSON.parse(sessionStorage.getItem('lastPayment') || '{"amount": 0, "description": "Salon booking"}');
+          const paymentDate = paymentInfo.createdAt || new Date().toISOString();
           
+          console.log('Sending confirmation email with data:', {
+            email: profile.email,
+            name: profile.full_name,
+            amount: paymentInfo.amount,
+            description: paymentInfo.description,
+            paymentDate
+          });
+
           const { error } = await supabase.functions.invoke("send-payment-confirmation", {
             body: {
               email: profile.email,
@@ -51,6 +56,11 @@ export default function PaymentSuccessPage() {
 
           if (error) {
             console.error("Failed to send confirmation email:", error);
+            toast({
+              title: "Email Notification Failed",
+              description: "We couldn't send you an email confirmation, but your payment was successful.",
+              variant: "destructive",
+            });
           } else {
             setEmailSent(true);
             console.log("Confirmation email sent successfully");
@@ -105,7 +115,9 @@ export default function PaymentSuccessPage() {
         </CardHeader>
         <CardContent>
           <p className="text-center mb-4">
-            A confirmation email has been sent to your registered email address.
+            {emailSent 
+              ? "A confirmation email has been sent to your registered email address."
+              : "We're preparing your confirmation email..."}
           </p>
           <p className="text-center text-sm text-muted-foreground">
             You will be automatically redirected to your dashboard in a few seconds.
