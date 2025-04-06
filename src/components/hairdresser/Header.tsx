@@ -1,6 +1,6 @@
 
 import React from "react";
-import { Settings, LogOut, Scissors, ChevronDown } from "lucide-react";
+import { Settings, LogOut, Scissors, ChevronDown, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import {
@@ -8,6 +8,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
@@ -56,6 +57,10 @@ export default function Header({ handleSignOut, fullName }: HeaderProps) {
                 </SheetHeader>
                 <div className="mt-6 space-y-1">
                   <Button variant="ghost" className="w-full justify-start">
+                    <UserRound className="mr-2 h-4 w-4" />
+                    Edit Profile
+                  </Button>
+                  <Button variant="ghost" className="w-full justify-start">
                     <Settings className="mr-2 h-4 w-4" />
                     Settings
                   </Button>
@@ -81,6 +86,11 @@ export default function Header({ handleSignOut, fullName }: HeaderProps) {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuItem>
+                    <UserRound className="mr-2 h-4 w-4" />
+                    Edit Profile
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleSignOut}>
                     <LogOut className="mr-2 h-4 w-4" />
                     Sign Out
