@@ -1,8 +1,9 @@
 
 import React, { createContext, useContext, useState } from 'react';
 import { Elements } from '@stripe/react-stripe-js';
-import { stripePromise, createPaymentSession } from '@/lib/stripe';
+import { stripePromise } from '@/lib/stripe';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from "@/integrations/supabase/client";
 
 interface PaymentContextProps {
   initiatePayment: (amount: number, description: string) => Promise<void>;
@@ -22,45 +23,29 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setError(null);
     
     try {
-      // In a production app with a backend, this would create a real Stripe Checkout session
-      const { sessionId } = await createPaymentSession({
-        amount,
-        currency: 'usd',
-        description,
-        successUrl: `${window.location.origin}/payment/success`,
-        cancelUrl: `${window.location.origin}/payment/cancel`,
+      // Create payment session using our Edge Function
+      const { data, error: functionError } = await supabase.functions.invoke("create-checkout-session", {
+        body: {
+          amount,
+          currency: "usd",
+          description,
+          successUrl: `${window.location.origin}/payment/success`,
+          cancelUrl: `${window.location.origin}/payment/cancel`,
+        },
       });
 
-      // Redirect to Stripe Checkout
-      const stripe = await stripePromise;
-      if (stripe) {
-        // For demo purposes, simulate redirect
-        if (sessionId.startsWith('demo_')) {
-          toast({
-            title: "Demo Mode",
-            description: "In a real app, you would be redirected to Stripe Checkout. For demo purposes, we'll simulate a successful payment.",
-          });
-          
-          // Simulate a delay then redirect to success page
-          setTimeout(() => {
-            window.location.href = `${window.location.origin}/payment/success`;
-          }, 2000);
-          return;
-        }
-        
-        // In a real implementation with a backend:
-        const { error } = await stripe.redirectToCheckout({ sessionId });
-        if (error) {
-          setError(error.message || 'Payment failed');
-          toast({
-            title: "Payment Error",
-            description: error.message || "Failed to redirect to checkout",
-            variant: "destructive",
-          });
-        }
+      if (functionError) {
+        throw new Error(functionError.message || "Failed to create payment session");
       }
+
+      if (!data?.url) {
+        throw new Error("No checkout URL returned from payment service");
+      }
+
+      // Redirect to Stripe Checkout
+      window.location.href = data.url;
     } catch (err) {
-      const errorMessage = typeof err === 'string' ? err : 'Payment processing failed';
+      const errorMessage = err instanceof Error ? err.message : 'Payment processing failed';
       setError(errorMessage);
       toast({
         title: "Payment Error",

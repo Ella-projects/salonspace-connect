@@ -24,7 +24,7 @@ export default function BookingModal({ isOpen, onClose, salonName, salonId }: Bo
   const { toast } = useToast();
   const { session } = useAuth();
   const navigate = useNavigate();
-  const { initiatePayment } = usePayment();
+  const { initiatePayment, isProcessing } = usePayment();
 
   useEffect(() => {
     // Log Supabase configuration
@@ -58,30 +58,31 @@ export default function BookingModal({ isOpen, onClose, salonName, salonId }: Bo
 
     setIsSubmitting(true);
     
-    // Simulate API call for booking
-    setTimeout(() => {
-      setIsSubmitting(false);
-      onClose();
-      
-      toast({
-        title: "Booking confirmed!",
-        description: `You've booked ${salonName} for ${format(date, "EEEE, MMMM do")}`,
-      });
-      
-      // Prepare payment data - we'll use a standard price for salon space booking
+    try {
+      // Prepare payment data for salon space booking
       const amount = 3500; // $35.00 in cents
       const description = `Salon Space: ${salonName} - ${format(date, "MMM dd, yyyy")}`;
       
-      // Proceed to payment after booking is confirmed
-      initiatePayment(amount, description).catch(error => {
-        console.error("Payment initiation failed:", error);
-        toast({
-          title: "Payment Error",
-          description: "There was an issue processing your payment. Please try again.",
-          variant: "destructive",
-        });
+      // Notify user about the booking
+      toast({
+        title: "Processing your booking",
+        description: `Preparing booking for ${salonName} on ${format(date, "EEEE, MMMM do")}`,
       });
-    }, 1500);
+      
+      // Close modal before payment to avoid UI confusion
+      onClose();
+      
+      // Proceed to payment after booking is confirmed
+      await initiatePayment(amount, description);
+    } catch (error) {
+      console.error("Booking/payment error:", error);
+      toast({
+        title: "Booking Error",
+        description: "There was an issue processing your booking. Please try again.",
+        variant: "destructive",
+      });
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -132,22 +133,29 @@ export default function BookingModal({ isOpen, onClose, salonName, salonId }: Bo
               <p className="mt-1">Please log in or sign up to confirm your booking.</p>
             </div>
           )}
+          
+          {session && date && (
+            <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-md text-green-800 text-sm">
+              <p className="font-medium">Booking Fee: $35.00</p>
+              <p className="mt-1">You'll be directed to Stripe Checkout after confirming.</p>
+            </div>
+          )}
         </div>
 
         <DialogFooter>
           <Button
             variant="secondary"
             onClick={onClose}
-            disabled={isSubmitting}
+            disabled={isSubmitting || isProcessing}
           >
             Cancel
           </Button>
           <Button 
             onClick={handleBooking}
-            disabled={!date || isSubmitting}
+            disabled={!date || isSubmitting || isProcessing}
             className="min-w-[120px]"
           >
-            {isSubmitting ? "Booking..." : "Confirm & Pay"}
+            {isSubmitting || isProcessing ? "Processing..." : "Confirm & Pay"}
           </Button>
         </DialogFooter>
       </DialogContent>
