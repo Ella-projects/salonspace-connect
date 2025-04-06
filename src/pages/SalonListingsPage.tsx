@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
@@ -29,6 +28,13 @@ import { DateRangePicker } from "@/components/DateRangePicker";
 import { getUserSalons, updateSalon, Salon } from "@/lib/supabase";
 import { convertDateRangeForStorage } from "@/lib/supabase/utils";
 import { format } from "date-fns";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel";
 
 export default function SalonListingsPage() {
   const { profile, signOut } = useAuth();
@@ -236,7 +242,11 @@ export default function SalonListingsPage() {
                         <div>
                           <p className="text-sm text-muted-foreground">Available From-To</p>
                           <p className="font-medium">
-                            {new Date(salon.availability_date_from).toLocaleDateString()} - {new Date(salon.availability_date_to).toLocaleDateString()}
+                            {salon.availability_date_from && salon.availability_date_to ? (
+                              `${new Date(salon.availability_date_from).toLocaleDateString()} - ${new Date(salon.availability_date_to).toLocaleDateString()}`
+                            ) : (
+                              "No dates specified"
+                            )}
                           </p>
                         </div>
                       </div>
@@ -304,7 +314,11 @@ export default function SalonListingsPage() {
                     <div className="flex items-center mt-1">
                       <Calendar className="h-4 w-4 text-muted-foreground mr-1" />
                       <span>
-                        {new Date(selectedSalon.availability_date_from).toLocaleDateString()} - {new Date(selectedSalon.availability_date_to).toLocaleDateString()}
+                        {selectedSalon.availability_date_from && selectedSalon.availability_date_to ? (
+                          `${new Date(selectedSalon.availability_date_from).toLocaleDateString()} - ${new Date(selectedSalon.availability_date_to).toLocaleDateString()}`
+                        ) : (
+                          "No dates specified"
+                        )}
                       </span>
                     </div>
                   </div>
@@ -331,25 +345,32 @@ export default function SalonListingsPage() {
                 
                 <div>
                   <h4 className="text-sm font-medium mb-2">Photos</h4>
-                  <div className="grid grid-cols-2 gap-2">
-                    {selectedSalon.photos && selectedSalon.photos.length > 0 ? (
-                      selectedSalon.photos.map((photo, index) => (
-                        <div 
-                          key={photo.id || index}
-                          className="h-24 bg-muted rounded-md flex items-center justify-center overflow-hidden"
-                        >
-                          <img src={photo.url} alt={`Salon ${index + 1}`} className="h-full w-full object-cover" />
-                        </div>
-                      ))
-                    ) : (
-                      <div 
-                        className="h-24 bg-muted rounded-md flex items-center justify-center col-span-2"
-                      >
-                        <Camera className="h-8 w-8 text-muted-foreground" />
-                        <span className="ml-2 text-muted-foreground">No photos available</span>
+                  {selectedSalon.photos && selectedSalon.photos.length > 0 ? (
+                    <Carousel className="w-full">
+                      <CarouselContent>
+                        {selectedSalon.photos.map((photo, index) => (
+                          <CarouselItem key={photo.id}>
+                            <div className="h-48 bg-muted rounded-md overflow-hidden">
+                              <img 
+                                src={photo.url} 
+                                alt={`Salon ${index + 1}`} 
+                                className="h-full w-full object-cover" 
+                              />
+                            </div>
+                          </CarouselItem>
+                        ))}
+                      </CarouselContent>
+                      <div className="flex items-center justify-center py-2">
+                        <CarouselPrevious className="static transform-none mx-2" />
+                        <CarouselNext className="static transform-none mx-2" />
                       </div>
-                    )}
-                  </div>
+                    </Carousel>
+                  ) : (
+                    <div className="h-48 bg-muted rounded-md flex items-center justify-center">
+                      <Camera className="h-8 w-8 text-muted-foreground" />
+                      <span className="ml-2 text-muted-foreground">No photos available</span>
+                    </div>
+                  )}
                 </div>
                 
                 <div>
