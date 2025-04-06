@@ -1,6 +1,7 @@
+
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Building, Camera, DollarSign, MapPin, Info, Calendar, Users, Trash2 } from "lucide-react";
+import { Building, Camera, DollarSign, MapPin, Info, Calendar, Users, Trash2, Upload } from "lucide-react";
 import { DateRange } from "react-day-picker";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -45,6 +46,7 @@ export default function ListSalonPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [salonPhotos, setSalonPhotos] = useState<File[]>([]);
   const [photoPreviewUrls, setPhotoPreviewUrls] = useState<string[]>([]);
+  const [uploadProgress, setUploadProgress] = useState<number>(0);
 
   const form = useForm<SalonFormValues>({
     resolver: zodResolver(salonFormSchema),
@@ -62,9 +64,35 @@ export default function ListSalonPage() {
     if (e.target.files && e.target.files.length > 0) {
       const newFiles = Array.from(e.target.files);
       
-      const newPreviewUrls = newFiles.map(file => URL.createObjectURL(file));
+      // Validate file types and sizes
+      const validFiles = newFiles.filter(file => {
+        const isValidType = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp'].includes(file.type);
+        const isValidSize = file.size <= 5 * 1024 * 1024; // 5MB max
+        
+        if (!isValidType) {
+          toast({
+            title: "Invalid file type",
+            description: `${file.name} is not a supported image type. Please use JPG, PNG or WebP.`,
+            variant: "destructive",
+          });
+        }
+        
+        if (!isValidSize) {
+          toast({
+            title: "File too large",
+            description: `${file.name} exceeds the 5MB size limit.`,
+            variant: "destructive",
+          });
+        }
+        
+        return isValidType && isValidSize;
+      });
       
-      setSalonPhotos(prevPhotos => [...prevPhotos, ...newFiles]);
+      if (validFiles.length === 0) return;
+      
+      const newPreviewUrls = validFiles.map(file => URL.createObjectURL(file));
+      
+      setSalonPhotos(prevPhotos => [...prevPhotos, ...validFiles]);
       setPhotoPreviewUrls(prevUrls => [...prevUrls, ...newPreviewUrls]);
       
       e.target.value = '';
@@ -109,6 +137,7 @@ export default function ListSalonPage() {
     }
 
     setIsSubmitting(true);
+    setUploadProgress(0);
 
     try {
       const { from: availabilityDateFrom, to: availabilityDateTo } = convertDateRangeForStorage(dateRange);
@@ -117,7 +146,7 @@ export default function ListSalonPage() {
         name: values.name,
         address: values.address,
         city: values.city,
-        daily_rate: values.dailyRate * 100,
+        daily_rate: values.dailyRate * 100, // Store in cents
         spaces: values.spaces,
         description: values.description,
         availability_date_from: availabilityDateFrom!,
@@ -138,21 +167,21 @@ export default function ListSalonPage() {
       if (salonPhotos.length > 0) {
         let uploadedCount = 0;
         let errorCount = 0;
+        const totalPhotos = salonPhotos.length;
 
         const uploadPhoto = async (index: number) => {
           if (index >= salonPhotos.length) return;
           
           const file = salonPhotos[index];
           try {
-            const res = await fetch(URL.createObjectURL(file));
-            const blob = await res.blob();
-
-            const photoFile = new File([blob], file.name, { type: file.type });
-
+            console.log(`Starting upload for photo ${index + 1}/${totalPhotos}: ${file.name}`);
+            
             const reader = new FileReader();
-            reader.readAsDataURL(photoFile);
+            reader.readAsDataURL(file);
             reader.onloadend = async () => {
               try {
+                console.log(`Sending photo ${index + 1} to upload-salon-photo edge function`);
+                
                 const response = await fetch('/api/upload-salon-photo', {
                   method: 'POST',
                   headers: {
@@ -166,32 +195,45 @@ export default function ListSalonPage() {
                 });
 
                 if (!response.ok) {
+                  const errorData = await response.json();
+                  console.error(`Upload failed with status ${response.status}:`, errorData);
                   throw new Error(`Failed to upload photo: ${response.statusText}`);
                 }
 
                 const data = await response.json();
+                console.log(`Photo ${index + 1} uploaded successfully:`, data);
                 
                 const { error: photoError } = await addSalonPhoto(salon.id, data.url);
                 
                 if (photoError) {
+                  console.error(`Error adding photo ${index + 1} to database:`, photoError);
                   throw photoError;
                 }
                 
+                console.log(`Photo ${index + 1} added to database successfully`);
                 uploadedCount++;
+                
+                // Update progress
+                setUploadProgress(Math.round(((uploadedCount + errorCount) / totalPhotos) * 100));
               } catch (uploadError) {
-                console.error('Error uploading photo:', uploadError);
+                console.error(`Error uploading photo ${index + 1}:`, uploadError);
                 errorCount++;
+                setUploadProgress(Math.round(((uploadedCount + errorCount) / totalPhotos) * 100));
               }
               
+              // Process next photo
               await uploadPhoto(index + 1);
               
+              // All photos processed
               if (index + 1 >= salonPhotos.length) {
                 finishSubmission(uploadedCount, errorCount);
               }
             };
           } catch (err) {
-            console.error(`Error processing photo ${index}:`, err);
+            console.error(`Error reading photo ${index + 1}:`, err);
             errorCount++;
+            setUploadProgress(Math.round(((uploadedCount + errorCount) / totalPhotos) * 100));
+            
             await uploadPhoto(index + 1);
             
             if (index + 1 >= salonPhotos.length) {
@@ -200,6 +242,7 @@ export default function ListSalonPage() {
           }
         };
         
+        // Start uploading the first photo
         await uploadPhoto(0);
       } else {
         finishSubmission(0, 0);
@@ -446,18 +489,32 @@ export default function ListSalonPage() {
                         <div className="flex justify-center">
                           <label htmlFor="photo-upload">
                             <Button type="button" variant="outline" size="sm" className="cursor-pointer">
+                              <Upload className="mr-2 h-4 w-4" />
                               Upload Photos
                             </Button>
                             <input
                               id="photo-upload"
                               type="file"
-                              accept="image/*"
+                              accept="image/jpeg,image/png,image/webp"
                               multiple
                               onChange={handlePhotoUpload}
                               className="hidden"
                             />
                           </label>
                         </div>
+                        {isSubmitting && uploadProgress > 0 && uploadProgress < 100 && (
+                          <div className="mt-4">
+                            <div className="bg-muted rounded-full h-2 overflow-hidden">
+                              <div 
+                                className="bg-primary h-full transition-all duration-300 ease-in-out"
+                                style={{ width: `${uploadProgress}%` }}
+                              ></div>
+                            </div>
+                            <p className="text-xs text-center mt-1 text-muted-foreground">
+                              Uploading photos: {uploadProgress}% complete
+                            </p>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>

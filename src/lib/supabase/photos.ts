@@ -40,7 +40,7 @@ export async function addSalonPhoto(salonId: string, photoUrl: string): Promise<
   try {
     console.log(`Adding salon photo for salon ID ${salonId}:`, photoUrl);
     
-    const { data, error } = await (supabase as any)
+    const { data, error } = await supabase
       .from('salon_photos')
       .insert([{ salon_id: salonId, url: photoUrl }])
       .select('*')
@@ -62,7 +62,7 @@ export async function addSalonPhoto(salonId: string, photoUrl: string): Promise<
 // Delete a salon photo
 export async function deleteSalonPhoto(photoId: string): Promise<{ error: any }> {
   try {
-    const { error } = await (supabase as any)
+    const { error } = await supabase
       .from('salon_photos')
       .delete()
       .eq('id', photoId);

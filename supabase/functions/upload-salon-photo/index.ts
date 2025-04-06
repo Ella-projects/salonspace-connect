@@ -47,6 +47,8 @@ Deno.serve(async (req) => {
       });
     }
     
+    console.log(`Processing photo upload for salon: ${salonId}`);
+    
     // Create a supabase client with service role for file operations
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
     
