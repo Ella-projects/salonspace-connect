@@ -1,4 +1,3 @@
-
 import { supabase } from '@/integrations/supabase/client';
 import { Database } from '@/integrations/supabase/types';
 import { DateRange } from 'react-day-picker';
@@ -88,10 +87,14 @@ export async function updateUserProfile(userId: string, updates: Partial<UserPro
 // Upload profile image to Supabase Storage
 export async function uploadProfileImage(userId: string, file: File): Promise<string | null> {
   try {
+    console.log(`Starting profile image upload for user: ${userId}, file: ${file.name}`);
+    
     const fileExt = file.name.split('.').pop();
     const filePath = `${userId}/avatar.${fileExt}`;
     
-    const { error: uploadError } = await supabase.storage
+    console.log(`Uploading to path: ${filePath} in bucket: profile-images`);
+    
+    const { error: uploadError, data } = await supabase.storage
       .from('profile-images')
       .upload(filePath, file, { upsert: true });
     
@@ -100,9 +103,13 @@ export async function uploadProfileImage(userId: string, file: File): Promise<st
       return null;
     }
     
-    const { data } = supabase.storage.from('profile-images').getPublicUrl(filePath);
+    console.log(`Profile image uploaded successfully, data:`, data);
     
-    return data.publicUrl;
+    const { data: urlData } = supabase.storage.from('profile-images').getPublicUrl(filePath);
+    
+    console.log(`Generated public URL:`, urlData.publicUrl);
+    
+    return urlData.publicUrl;
   } catch (err) {
     console.error('Unexpected error uploading profile image:', err);
     return null;
@@ -112,11 +119,15 @@ export async function uploadProfileImage(userId: string, file: File): Promise<st
 // Upload hairstyle image to Supabase Storage
 export async function uploadHairstyleImage(userId: string, file: File): Promise<string | null> {
   try {
+    console.log(`Starting hairstyle image upload for user: ${userId}, file: ${file.name}`);
+    
     const fileExt = file.name.split('.').pop();
     const timestamp = new Date().getTime();
     const filePath = `${userId}/hairstyles/style_${timestamp}.${fileExt}`;
     
-    const { error: uploadError } = await supabase.storage
+    console.log(`Uploading to path: ${filePath} in bucket: hairstyle-images`);
+    
+    const { error: uploadError, data } = await supabase.storage
       .from('hairstyle-images')
       .upload(filePath, file, { upsert: true });
     
@@ -125,9 +136,13 @@ export async function uploadHairstyleImage(userId: string, file: File): Promise<
       return null;
     }
     
-    const { data } = supabase.storage.from('hairstyle-images').getPublicUrl(filePath);
+    console.log(`Hairstyle image uploaded successfully, data:`, data);
     
-    return data.publicUrl;
+    const { data: urlData } = supabase.storage.from('hairstyle-images').getPublicUrl(filePath);
+    
+    console.log(`Generated public URL:`, urlData.publicUrl);
+    
+    return urlData.publicUrl;
   } catch (err) {
     console.error('Unexpected error uploading hairstyle image:', err);
     return null;
