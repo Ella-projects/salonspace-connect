@@ -74,6 +74,13 @@ export default function BookingModal({
       const description = `Salon Space: ${salonName} - ${formattedDate}`;
       const bookingReference = `${salonName}-${formattedDate}-${Date.now().toString().substr(-6)}`;
       
+      console.log("Attempting to create booking with:", {
+        salonId,
+        date,
+        amount,
+        bookingReference
+      });
+      
       // Create the booking in the database
       if (profile?.role === "hairdresser") {
         const { success, error } = await createBooking(
@@ -89,7 +96,13 @@ export default function BookingModal({
             title: "Booking created",
             description: "Your booking has been successfully created",
           });
-        } else if (error) {
+          
+          // Close modal before payment to avoid UI confusion
+          onClose();
+          
+          // Proceed to payment after booking is confirmed
+          await initiatePayment(amount, description);
+        } else {
           console.error("Failed to create booking:", error);
           toast({
             title: "Booking Error",
@@ -99,19 +112,15 @@ export default function BookingModal({
           setIsSubmitting(false);
           return;
         }
+      } else {
+        toast({
+          title: "Role Error",
+          description: "Only hairdressers can book salon spaces.",
+          variant: "destructive",
+        });
+        setIsSubmitting(false);
+        return;
       }
-      
-      // Notify user about the booking
-      toast({
-        title: "Processing your booking",
-        description: `Preparing booking for ${salonName} on ${format(date, "EEEE, MMMM do")}`,
-      });
-      
-      // Close modal before payment to avoid UI confusion
-      onClose();
-      
-      // Proceed to payment after booking is confirmed
-      await initiatePayment(amount, description);
     } catch (error) {
       console.error("Booking/payment error:", error);
       toast({

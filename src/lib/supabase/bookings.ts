@@ -61,27 +61,31 @@ export async function createBooking(
   try {
     const { data: currentUser } = await supabase.auth.getUser();
     if (!currentUser?.user) {
+      console.error('User not authenticated');
       return { success: false, error: 'User not authenticated' };
     }
 
-    const formattedDate = bookingDate.toISOString().split('T')[0];
+    console.log('Creating booking with:', {
+      salonId,
+      hairdresserId: currentUser.user.id,
+      bookingDate: bookingDate.toISOString().split('T')[0],
+      bookingTime,
+      paymentAmount,
+      reference
+    });
 
     // Direct table access using "as any" to bypass type-checking temporarily
-    const { data, error } = await (supabase as any)
-      .from('bookings')
-      .insert({
-        salon_id: salonId,
-        hairdresser_id: currentUser.user.id,
-        booking_date: formattedDate,
-        booking_time: bookingTime,
-        payment_amount: paymentAmount,
-        reference: reference
-      })
-      .select()
-      .single();
+    const { data, error } = await (supabase as any).rpc('create_booking', {
+      p_salon_id: salonId,
+      p_hairdresser_id: currentUser.user.id,
+      p_booking_date: bookingDate.toISOString().split('T')[0],
+      p_booking_time: bookingTime,
+      p_payment_amount: paymentAmount,
+      p_reference: reference
+    });
 
     if (error) {
-      console.error('Error creating booking:', error);
+      console.error('Error creating booking via RPC:', error);
       return { success: false, error };
     }
 
