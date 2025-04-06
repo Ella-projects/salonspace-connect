@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { SalonFormValues } from "@/components/salon/SalonForm";
 import { createSalon, convertDateRangeForStorage } from "@/lib/supabase";
+import { uploadSalonPhoto, addSalonPhoto } from "@/lib/supabase/photos";
 
 export function useSalonForm() {
   const navigate = useNavigate();
@@ -73,78 +74,66 @@ export function useSalonForm() {
         let errorCount = 0;
         const totalPhotos = salonPhotos.length;
 
-        const uploadPhoto = async (index: number) => {
-          if (index >= salonPhotos.length) return;
-          
-          const file = salonPhotos[index];
+        // Upload photos sequentially
+        for (let i = 0; i < salonPhotos.length; i++) {
           try {
-            console.log(`Starting upload for photo ${index + 1}/${totalPhotos}: ${file.name}`);
+            const file = salonPhotos[i];
+            console.log(`Uploading photo ${i + 1}/${totalPhotos}: ${file.name}`);
             
-            const reader = new FileReader();
-            reader.readAsDataURL(file);
-            reader.onloadend = async () => {
-              try {
-                console.log(`Sending photo ${index + 1} to upload-salon-photo edge function`);
-                
-                const response = await fetch('https://ykulmcfttssbtsoakvoo.functions.supabase.co/upload-salon-photo', {
-                  method: 'POST',
-                  headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${session.access_token}`,
-                  },
-                  body: JSON.stringify({
-                    file: reader.result,
-                    salonId: salon.id,
-                    fileName: file.name,
-                  }),
-                });
-
-                if (!response.ok) {
-                  const errorData = await response.json();
-                  console.error(`Upload failed with status ${response.status}:`, errorData);
-                  throw new Error(`Failed to upload photo: ${response.statusText}`);
-                }
-
-                const data = await response.json();
-                console.log(`Photo ${index + 1} uploaded successfully:`, data);
-                
-                // No need to manually add the photo to the database, the edge function does this
-                uploadedCount++;
-                
-                // Update progress
-                setUploadProgress(Math.round(((uploadedCount + errorCount) / totalPhotos) * 100));
-              } catch (uploadError) {
-                console.error(`Error uploading photo ${index + 1}:`, uploadError);
+            // Upload photo to storage
+            const photoUrl = await uploadSalonPhoto(salon.id, file, (progress) => {
+              // Update progress for current photo only
+              const overallProgress = ((i / totalPhotos) * 100) + (progress / totalPhotos);
+              setUploadProgress(Math.round(overallProgress));
+            });
+            
+            if (photoUrl) {
+              // Link photo to salon in database
+              const { error: photoError } = await addSalonPhoto(salon.id, photoUrl);
+              
+              if (photoError) {
+                console.error(`Error linking photo ${i + 1} to salon:`, photoError);
                 errorCount++;
-                setUploadProgress(Math.round(((uploadedCount + errorCount) / totalPhotos) * 100));
+              } else {
+                uploadedCount++;
+                console.log(`Photo ${i + 1} uploaded and linked successfully`);
               }
-              
-              // Process next photo
-              await uploadPhoto(index + 1);
-              
-              // All photos processed
-              if (index + 1 >= salonPhotos.length) {
-                finishSubmission(uploadedCount, errorCount);
-              }
-            };
-          } catch (err) {
-            console.error(`Error reading photo ${index + 1}:`, err);
-            errorCount++;
-            setUploadProgress(Math.round(((uploadedCount + errorCount) / totalPhotos) * 100));
-            
-            await uploadPhoto(index + 1);
-            
-            if (index + 1 >= salonPhotos.length) {
-              finishSubmission(uploadedCount, errorCount);
+            } else {
+              errorCount++;
+              console.error(`Failed to upload photo ${i + 1}`);
             }
+          } catch (err) {
+            console.error(`Error processing photo ${i + 1}:`, err);
+            errorCount++;
           }
-        };
-        
-        // Start uploading the first photo
-        await uploadPhoto(0);
+          
+          // Update progress after each photo (complete or error)
+          setUploadProgress(Math.round(((i + 1) / totalPhotos) * 100));
+        }
+
+        if (errorCount > 0) {
+          toast({
+            title: "Listing created with some issues",
+            description: `Your salon listing has been created with ${uploadedCount} photos. ${errorCount} photos failed to upload.`,
+            variant: "destructive",
+          });
+        } else {
+          toast({
+            title: "Listing created successfully",
+            description: `Your salon listing has been created with ${uploadedCount} photos.`,
+          });
+        }
       } else {
-        finishSubmission(0, 0);
+        toast({
+          title: "Listing created successfully",
+          description: "Your salon listing has been created without photos.",
+        });
       }
+
+      // Navigate to listings page after successful creation
+      setTimeout(() => {
+        navigate("/salon-listings");
+      }, 1500);
     } catch (err) {
       console.error("Unexpected error:", err);
       toast({
@@ -154,27 +143,6 @@ export function useSalonForm() {
       });
       setIsSubmitting(false);
     }
-  };
-  
-  const finishSubmission = (uploadedCount: number, errorCount: number) => {
-    if (errorCount > 0) {
-      toast({
-        title: "Listing created with some issues",
-        description: `Your salon listing has been created with ${uploadedCount} photos. ${errorCount} photos failed to upload.`,
-        variant: "destructive",
-      });
-    } else {
-      toast({
-        title: "Listing created successfully",
-        description: uploadedCount > 0 
-          ? `Your salon listing has been created with ${uploadedCount} photos.` 
-          : "Your salon listing has been created successfully.",
-      });
-    }
-
-    setTimeout(() => {
-      navigate("/salon-listings");
-    }, 1500);
   };
 
   return {
@@ -186,7 +154,6 @@ export function useSalonForm() {
     photoPreviewUrls,
     setPhotoPreviewUrls,
     uploadProgress,
-    handleSubmit,
     formSubmit: (values: SalonFormValues) => handleSubmit(values)
   };
 }

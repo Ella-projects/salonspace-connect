@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { SalonPhoto } from './types';
 
 // Upload salon photo to Supabase Storage
-export async function uploadSalonPhoto(salonId: string, file: File): Promise<string | null> {
+export async function uploadSalonPhoto(salonId: string, file: File, onProgress?: (progress: number) => void): Promise<string | null> {
   try {
     console.log(`Starting salon photo upload for salon: ${salonId}, file: ${file.name}`);
     
@@ -15,7 +15,13 @@ export async function uploadSalonPhoto(salonId: string, file: File): Promise<str
     
     const { error: uploadError, data } = await supabase.storage
       .from('salon-photos')
-      .upload(filePath, file, { upsert: true });
+      .upload(filePath, file, { 
+        upsert: true,
+        onUploadProgress: onProgress ? (progress) => {
+          const percentage = (progress.loaded / progress.total) * 100;
+          onProgress(percentage);
+        } : undefined
+      });
     
     if (uploadError) {
       console.error('Error uploading salon photo:', uploadError);
