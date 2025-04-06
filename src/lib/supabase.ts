@@ -44,8 +44,6 @@ export interface SalonPhoto {
 // Database helper functions
 export async function getUserProfile(userId: string): Promise<UserProfile | null> {
   try {
-    // Using a type assertion to tell TypeScript that we know what we're doing
-    // This is a workaround for the TypeScript error while we get the database types properly set up
     const { data, error } = await (supabase as any)
       .from('profiles')
       .select('*')
@@ -149,6 +147,39 @@ export async function uploadHairstyleImage(userId: string, file: File): Promise<
   }
 }
 
+// Upload salon photo to Supabase Storage
+export async function uploadSalonPhoto(salonId: string, file: File): Promise<string | null> {
+  try {
+    console.log(`Starting salon photo upload for salon: ${salonId}, file: ${file.name}`);
+    
+    const fileExt = file.name.split('.').pop();
+    const timestamp = new Date().getTime();
+    const filePath = `${salonId}/${timestamp}.${fileExt}`;
+    
+    console.log(`Uploading to path: ${filePath} in bucket: salon-photos`);
+    
+    const { error: uploadError, data } = await supabase.storage
+      .from('salon-photos')
+      .upload(filePath, file, { upsert: true });
+    
+    if (uploadError) {
+      console.error('Error uploading salon photo:', uploadError);
+      return null;
+    }
+    
+    console.log(`Salon photo uploaded successfully, data:`, data);
+    
+    const { data: urlData } = supabase.storage.from('salon-photos').getPublicUrl(filePath);
+    
+    console.log(`Generated public URL:`, urlData.publicUrl);
+    
+    return urlData.publicUrl;
+  } catch (err) {
+    console.error('Unexpected error uploading salon photo:', err);
+    return null;
+  }
+}
+
 // Configuration helper
 export function getSupabaseConfig() {
   const config = {
@@ -156,7 +187,6 @@ export function getSupabaseConfig() {
   };
   
   try {
-    // Check if we can safely access these properties
     if (supabase) {
       config.isConfigured = true;
     }
@@ -173,7 +203,6 @@ export function getSupabaseConfig() {
 // Create a new salon
 export async function createSalon(salonData: Omit<Salon, 'id' | 'owner_id' | 'created_at' | 'updated_at'>): Promise<{ data: Salon | null, error: any }> {
   try {
-    // Get the current user's ID
     const { data: userData, error: userError } = await supabase.auth.getUser();
     
     if (userError || !userData.user) {
@@ -181,13 +210,11 @@ export async function createSalon(salonData: Omit<Salon, 'id' | 'owner_id' | 'cr
       return { data: null, error: userError || new Error('No authenticated user') };
     }
     
-    // Add the owner_id to the salon data
     const salonWithOwner = {
       ...salonData,
       owner_id: userData.user.id
     };
     
-    // Use a type assertion to work with the salons table
     const { data, error } = await (supabase as any)
       .from('salons')
       .insert([salonWithOwner])
@@ -216,7 +243,6 @@ export async function getUserSalons(): Promise<{ data: Salon[] | null, error: an
       return { data: null, error: userError || new Error('No authenticated user') };
     }
     
-    // Use a type assertion to work with the salons table
     const { data, error } = await (supabase as any)
       .from('salons')
       .select('*, salon_photos(*)')
@@ -238,7 +264,6 @@ export async function getUserSalons(): Promise<{ data: Salon[] | null, error: an
 // Get all salons (for search page)
 export async function getAllSalons(): Promise<{ data: Salon[] | null, error: any }> {
   try {
-    // Use a type assertion to work with the salons table
     const { data, error } = await (supabase as any)
       .from('salons')
       .select('*, salon_photos(*)')
@@ -259,7 +284,6 @@ export async function getAllSalons(): Promise<{ data: Salon[] | null, error: any
 // Get a specific salon by ID
 export async function getSalonById(salonId: string): Promise<{ data: Salon | null, error: any }> {
   try {
-    // Use a type assertion to work with the salons table
     const { data, error } = await (supabase as any)
       .from('salons')
       .select('*, salon_photos(*)')
@@ -281,7 +305,6 @@ export async function getSalonById(salonId: string): Promise<{ data: Salon | nul
 // Update an existing salon
 export async function updateSalon(salonId: string, updates: Partial<Salon>): Promise<{ data: Salon | null, error: any }> {
   try {
-    // Use a type assertion to work with the salons table
     const { data, error } = await (supabase as any)
       .from('salons')
       .update(updates)
@@ -304,7 +327,6 @@ export async function updateSalon(salonId: string, updates: Partial<Salon>): Pro
 // Delete a salon
 export async function deleteSalon(salonId: string): Promise<{ error: any }> {
   try {
-    // Use a type assertion to work with the salons table
     const { error } = await (supabase as any)
       .from('salons')
       .delete()
@@ -325,7 +347,8 @@ export async function deleteSalon(salonId: string): Promise<{ error: any }> {
 // Add a photo to a salon
 export async function addSalonPhoto(salonId: string, photoUrl: string): Promise<{ data: SalonPhoto | null, error: any }> {
   try {
-    // Use a type assertion to work with the salon_photos table
+    console.log(`Adding salon photo for salon ID ${salonId}:`, photoUrl);
+    
     const { data, error } = await (supabase as any)
       .from('salon_photos')
       .insert([{ salon_id: salonId, url: photoUrl }])
@@ -337,6 +360,7 @@ export async function addSalonPhoto(salonId: string, photoUrl: string): Promise<
       return { data: null, error };
     }
     
+    console.log('Salon photo added successfully:', data);
     return { data: data as SalonPhoto, error: null };
   } catch (err) {
     console.error('Unexpected error adding salon photo:', err);
@@ -347,7 +371,6 @@ export async function addSalonPhoto(salonId: string, photoUrl: string): Promise<
 // Delete a salon photo
 export async function deleteSalonPhoto(photoId: string): Promise<{ error: any }> {
   try {
-    // Use a type assertion to work with the salon_photos table
     const { error } = await (supabase as any)
       .from('salon_photos')
       .delete()

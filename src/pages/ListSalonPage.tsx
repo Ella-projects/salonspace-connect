@@ -1,7 +1,6 @@
-
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Building, Camera, DollarSign, MapPin, Info, Calendar, Users } from "lucide-react";
+import { Building, Camera, DollarSign, MapPin, Info, Calendar, Users, Trash2 } from "lucide-react";
 import { DateRange } from "react-day-picker";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -16,7 +15,7 @@ import { Separator } from "@/components/ui/separator";
 import { DateRangePicker } from "@/components/DateRangePicker";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { createSalon, convertDateRangeForStorage } from "@/lib/supabase";
+import { createSalon, convertDateRangeForStorage, addSalonPhoto } from "@/lib/supabase";
 import {
   Form,
   FormControl,
@@ -27,7 +26,6 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 
-// Define the form schema with Zod
 const salonFormSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   address: z.string().min(5, "Address must be at least 5 characters"),
@@ -45,8 +43,9 @@ export default function ListSalonPage() {
   const { toast } = useToast();
   const [dateRange, setDateRange] = useState<DateRange>();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [salonPhotos, setSalonPhotos] = useState<File[]>([]);
+  const [photoPreviewUrls, setPhotoPreviewUrls] = useState<string[]>([]);
 
-  // Setup form with react-hook-form and zod validation
   const form = useForm<SalonFormValues>({
     resolver: zodResolver(salonFormSchema),
     defaultValues: {
@@ -59,8 +58,37 @@ export default function ListSalonPage() {
     },
   });
 
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      const newFiles = Array.from(e.target.files);
+      
+      const newPreviewUrls = newFiles.map(file => URL.createObjectURL(file));
+      
+      setSalonPhotos(prevPhotos => [...prevPhotos, ...newFiles]);
+      setPhotoPreviewUrls(prevUrls => [...prevUrls, ...newPreviewUrls]);
+      
+      e.target.value = '';
+    }
+  };
+
+  const removePhoto = (index: number) => {
+    URL.revokeObjectURL(photoPreviewUrls[index]);
+    
+    setSalonPhotos(prevPhotos => 
+      prevPhotos.filter((_, i) => i !== index)
+    );
+    setPhotoPreviewUrls(prevUrls => 
+      prevUrls.filter((_, i) => i !== index)
+    );
+  };
+
+  React.useEffect(() => {
+    return () => {
+      photoPreviewUrls.forEach(url => URL.revokeObjectURL(url));
+    };
+  }, []);
+
   const handleSubmit = async (values: SalonFormValues) => {
-    // Check for authenticated user
     if (!session || !user) {
       toast({
         title: "Authentication required",
@@ -71,7 +99,6 @@ export default function ListSalonPage() {
       return;
     }
 
-    // Check for date range
     if (!dateRange?.from || !dateRange?.to) {
       toast({
         title: "Date range required",
@@ -86,12 +113,11 @@ export default function ListSalonPage() {
     try {
       const { from: availabilityDateFrom, to: availabilityDateTo } = convertDateRangeForStorage(dateRange);
 
-      // Create salon in database
       const { data: salon, error } = await createSalon({
         name: values.name,
         address: values.address,
         city: values.city,
-        daily_rate: values.dailyRate * 100, // Convert to cents for consistency
+        daily_rate: values.dailyRate * 100,
         spaces: values.spaces,
         description: values.description,
         availability_date_from: availabilityDateFrom!,
@@ -109,16 +135,75 @@ export default function ListSalonPage() {
         return;
       }
 
-      // Success!
-      toast({
-        title: "Listing created successfully",
-        description: "Your salon listing has been created and is now visible to hairdressers.",
-      });
+      if (salonPhotos.length > 0) {
+        let uploadedCount = 0;
+        let errorCount = 0;
 
-      // Redirect to salon listings page
-      setTimeout(() => {
-        navigate("/salon-listings");
-      }, 1500);
+        const uploadPhoto = async (index: number) => {
+          if (index >= salonPhotos.length) return;
+          
+          const file = salonPhotos[index];
+          try {
+            const res = await fetch(URL.createObjectURL(file));
+            const blob = await res.blob();
+
+            const photoFile = new File([blob], file.name, { type: file.type });
+
+            const reader = new FileReader();
+            reader.readAsDataURL(photoFile);
+            reader.onloadend = async () => {
+              try {
+                const response = await fetch('/api/upload-salon-photo', {
+                  method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json',
+                  },
+                  body: JSON.stringify({
+                    file: reader.result,
+                    salonId: salon.id,
+                    fileName: file.name,
+                  }),
+                });
+
+                if (!response.ok) {
+                  throw new Error(`Failed to upload photo: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                
+                const { error: photoError } = await addSalonPhoto(salon.id, data.url);
+                
+                if (photoError) {
+                  throw photoError;
+                }
+                
+                uploadedCount++;
+              } catch (uploadError) {
+                console.error('Error uploading photo:', uploadError);
+                errorCount++;
+              }
+              
+              await uploadPhoto(index + 1);
+              
+              if (index + 1 >= salonPhotos.length) {
+                finishSubmission(uploadedCount, errorCount);
+              }
+            };
+          } catch (err) {
+            console.error(`Error processing photo ${index}:`, err);
+            errorCount++;
+            await uploadPhoto(index + 1);
+            
+            if (index + 1 >= salonPhotos.length) {
+              finishSubmission(uploadedCount, errorCount);
+            }
+          }
+        };
+        
+        await uploadPhoto(0);
+      } else {
+        finishSubmission(0, 0);
+      }
     } catch (err) {
       console.error("Unexpected error:", err);
       toast({
@@ -128,6 +213,27 @@ export default function ListSalonPage() {
       });
       setIsSubmitting(false);
     }
+  };
+  
+  const finishSubmission = (uploadedCount: number, errorCount: number) => {
+    if (errorCount > 0) {
+      toast({
+        title: "Listing created with some issues",
+        description: `Your salon listing has been created with ${uploadedCount} photos. ${errorCount} photos failed to upload.`,
+        variant: "warning",
+      });
+    } else {
+      toast({
+        title: "Listing created successfully",
+        description: uploadedCount > 0 
+          ? `Your salon listing has been created with ${uploadedCount} photos.` 
+          : "Your salon listing has been created successfully.",
+      });
+    }
+
+    setTimeout(() => {
+      navigate("/salon-listings");
+    }, 1500);
   };
 
   return (
@@ -306,17 +412,52 @@ export default function ListSalonPage() {
                     
                     <div>
                       <FormLabel>Photos</FormLabel>
-                      <div className="mt-2 border-2 border-dashed border-muted rounded-lg p-6 text-center">
-                        <Camera className="mx-auto h-8 w-8 text-muted-foreground mb-2" />
-                        <div className="text-sm text-muted-foreground mb-2">
-                          Drag and drop photos here, or click to select files
+                      <div className="mt-2 border-2 border-dashed border-muted rounded-lg p-6">
+                        {photoPreviewUrls.length > 0 ? (
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-4">
+                            {photoPreviewUrls.map((url, index) => (
+                              <div key={index} className="relative group aspect-square">
+                                <img 
+                                  src={url} 
+                                  alt={`Salon photo ${index + 1}`}
+                                  className="w-full h-full object-cover rounded-md"
+                                />
+                                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                  <Button 
+                                    type="button"
+                                    variant="destructive" 
+                                    size="icon"
+                                    onClick={() => removePhoto(index)}
+                                  >
+                                    <Trash2 className="h-5 w-5" />
+                                  </Button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="text-center">
+                            <Camera className="mx-auto h-8 w-8 text-muted-foreground mb-2" />
+                            <div className="text-sm text-muted-foreground mb-2">
+                              Drag and drop photos here, or click to select files
+                            </div>
+                          </div>
+                        )}
+                        <div className="flex justify-center">
+                          <label htmlFor="photo-upload">
+                            <Button type="button" variant="outline" size="sm" className="cursor-pointer">
+                              Upload Photos
+                            </Button>
+                            <input
+                              id="photo-upload"
+                              type="file"
+                              accept="image/*"
+                              multiple
+                              onChange={handlePhotoUpload}
+                              className="hidden"
+                            />
+                          </label>
                         </div>
-                        <Button type="button" variant="outline" size="sm">
-                          Upload Photos
-                        </Button>
-                        <FormDescription className="mt-2">
-                          Photo upload will be available in a future update
-                        </FormDescription>
                       </div>
                     </div>
                   </div>

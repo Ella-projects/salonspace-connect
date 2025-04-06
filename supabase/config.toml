@@ -1,4 +1,5 @@
 
+
 project_id = "ykulmcfttssbtsoakvoo"
 
 [functions]
@@ -6,3 +7,6 @@ project_id = "ykulmcfttssbtsoakvoo"
 [storage.profile-images]
 
 [storage.hairstyle-images]
+
+[storage.salon-photos]
+
