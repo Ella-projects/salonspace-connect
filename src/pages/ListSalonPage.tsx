@@ -74,6 +74,7 @@ export default function ListSalonPage() {
               <SalonFormActions 
                 isSubmitting={isSubmitting}
                 onSubmit={handleFormSubmit}
+                dateRange={dateRange}
               />
             </CardContent>
           </Card>
