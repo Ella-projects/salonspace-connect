@@ -1,11 +1,10 @@
-
 import { useState, useEffect } from 'react';
-import { Menu, X, User } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import ProfileMenu from '@/components/shared/ProfileMenu';
 
 const NavBar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -39,20 +38,7 @@ const NavBar = () => {
     setIsMobileMenuOpen(false);
   };
 
-  // Get initials for avatar
-  const getInitials = () => {
-    if (profile?.full_name) {
-      return profile.full_name
-        .split(' ')
-        .map(n => n[0])
-        .join('')
-        .toUpperCase()
-        .substring(0, 2);
-    }
-    return user?.email?.substring(0, 2).toUpperCase() || 'U';
-  };
-
-  // Determine the profile page URL based on user role
+  // Get profile page URL based on user role
   const getProfileUrl = () => {
     if (profile?.role === 'salon_owner') {
       return '/salon-owner';
@@ -92,19 +78,12 @@ const NavBar = () => {
           <div className="flex items-center space-x-3 sm:space-x-4">
             {user ? (
               <div className="flex items-center space-x-2">
-                <Link to={getProfileUrl()}>
-                  <Button variant="ghost" size="sm" className="font-medium flex items-center gap-2">
-                    <Avatar className="h-8 w-8">
-                      <AvatarFallback className="bg-accent text-white text-xs">
-                        {getInitials()}
-                      </AvatarFallback>
-                    </Avatar>
-                    <span>Profile</span>
-                  </Button>
-                </Link>
-                <Button variant="outline" size="sm" className="font-medium" onClick={signOut}>
-                  Sign Out
-                </Button>
+                <ProfileMenu 
+                  fullName={profile?.full_name}
+                  handleSignOut={signOut}
+                  showEditProfile={profile?.role === "hairdresser"}
+                  variant="ghost"
+                />
               </div>
             ) : (
               <>
@@ -169,8 +148,7 @@ const NavBar = () => {
                     <>
                       <Link to={getProfileUrl()} onClick={closeMenu}>
                         <Button variant="ghost" className="w-full justify-start py-3 font-medium">
-                          <User className="mr-2 h-4 w-4" />
-                          Profile
+                          <span>Profile</span>
                         </Button>
                       </Link>
                       <Button 
