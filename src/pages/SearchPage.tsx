@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, MapPin, Calendar, Filter, Eye } from "lucide-react";
 import NavBar from "@/components/NavBar";
@@ -10,6 +11,7 @@ import { Separator } from "@/components/ui/separator";
 import BookingModal from "@/components/BookingModal";
 import SalonDetailsDialog from "@/components/SalonDetailsDialog";
 import { useToast } from "@/hooks/use-toast";
+import { getAllSalons, Salon } from "@/lib/supabase";
 
 export default function SearchPage() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -17,58 +19,66 @@ export default function SearchPage() {
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [detailsSalon, setDetailsSalon] = useState<any>(null);
+  const [salonSpaces, setSalonSpaces] = useState<Salon[]>([]);
+  const [filteredSalons, setFilteredSalons] = useState<Salon[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  // Placeholder salon data for demo
-  const salonSpaces = [
-    {
-      id: 1,
-      name: "Elegance Salon & Spa",
-      location: "Downtown, New York",
-      price: 3500, // $35/day in cents
-      displayPrice: "$35/day",
-      rating: 4.8,
-      image: "https://placehold.co/600x400/e9ecef/495057?text=Salon+Space",
-      description: "A luxurious salon space perfect for stylists looking for an upscale environment."
-    },
-    {
-      id: 2,
-      name: "Modern Cuts Studio",
-      location: "Brooklyn, New York",
-      price: 4000, // $40/day in cents
-      displayPrice: "$40/day",
-      rating: 4.6,
-      image: "https://placehold.co/600x400/e9ecef/495057?text=Salon+Space",
-      description: "Contemporary space with state-of-the-art equipment in a bustling neighborhood."
-    },
-    {
-      id: 3,
-      name: "The Hair Loft",
-      location: "Queens, New York",
-      price: 3000, // $30/day in cents
-      displayPrice: "$30/day",
-      rating: 4.7,
-      image: "https://placehold.co/600x400/e9ecef/495057?text=Salon+Space",
-      description: "Cozy and welcoming salon space with affordable rates and loyal clientele."
-    },
-    {
-      id: 4,
-      name: "Style Avenue",
-      location: "Manhattan, New York",
-      price: 4500, // $45/day in cents
-      displayPrice: "$45/day",
-      rating: 4.9,
-      image: "https://placehold.co/600x400/e9ecef/495057?text=Salon+Space",
-      description: "Prime location in the heart of Manhattan, ideal for experienced stylists."
-    },
-  ];
+  // Fetch all salons
+  useEffect(() => {
+    const fetchSalons = async () => {
+      try {
+        const { data: salons, error } = await getAllSalons();
+        
+        if (error) {
+          console.error("Error fetching salons:", error);
+          toast({
+            title: "Error loading salons",
+            description: error.message || "Failed to load salon listings",
+            variant: "destructive"
+          });
+          return;
+        }
+        
+        if (salons) {
+          setSalonSpaces(salons);
+          setFilteredSalons(salons);
+        }
+      } catch (err) {
+        console.error("Unexpected error:", err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
-  const handleBookClick = (salon: any) => {
+    fetchSalons();
+  }, [toast]);
+
+  // Filter salons based on search term
+  useEffect(() => {
+    if (!searchTerm) {
+      setFilteredSalons(salonSpaces);
+    } else {
+      const filtered = salonSpaces.filter(salon => 
+        salon.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        salon.city.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        salon.address.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+      setFilteredSalons(filtered);
+    }
+  }, [searchTerm, salonSpaces]);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    // Search already happens in real-time via the useEffect above
+  };
+
+  const handleBookClick = (salon: Salon) => {
     setSelectedSalon({
-      id: salon.id,
+      id: parseInt(salon.id), // Converting UUID to number for compatibility
       name: salon.name,
-      price: salon.price
+      price: salon.daily_rate
     });
     setIsBookingModalOpen(true);
   };
@@ -78,8 +88,21 @@ export default function SearchPage() {
     setSelectedSalon(null);
   };
 
-  const handleViewDetails = (salon) => {
-    setDetailsSalon(salon);
+  const handleViewDetails = (salon: Salon) => {
+    // Convert the Salon object to match SalonDetailsDialog expected format
+    const formattedSalon = {
+      id: parseInt(salon.id), // Converting UUID to number for compatibility
+      name: salon.name,
+      location: `${salon.address}, ${salon.city}`,
+      price: salon.daily_rate,
+      displayPrice: `$${(salon.daily_rate / 100).toFixed(2)}/day`,
+      rating: 4.7, // Placeholder rating
+      image: salon.photos?.length ? salon.photos[0].url : "https://placehold.co/600x400/e9ecef/495057?text=Salon+Space",
+      description: salon.description || "No description available.",
+      spaces: salon.spaces
+    };
+    
+    setDetailsSalon(formattedSalon);
     setIsDetailsDialogOpen(true);
   };
 
@@ -90,7 +113,7 @@ export default function SearchPage() {
         <div className="bg-accent/10 py-12 px-4">
           <div className="container mx-auto max-w-6xl">
             <h1 className="text-3xl md:text-4xl font-display font-bold mb-6">Find Your Perfect Salon Space</h1>
-            <div className="flex flex-col sm:flex-row gap-3">
+            <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-3">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
                 <Input
@@ -101,84 +124,116 @@ export default function SearchPage() {
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
               </div>
-              <Button size="lg" className="shrink-0">
+              <Button size="lg" className="shrink-0" type="submit">
                 <Search className="mr-2 h-4 w-4" />
                 Search
               </Button>
-            </div>
+            </form>
           </div>
         </div>
 
         <div className="container mx-auto max-w-6xl py-8 px-4">
           <div className="flex justify-between items-center mb-6">
-            <h2 className="text-xl font-semibold">Available Spaces</h2>
+            <h2 className="text-xl font-semibold">
+              {isLoading ? "Loading spaces..." : 
+               `${filteredSalons.length} ${filteredSalons.length === 1 ? 'Space' : 'Spaces'} Available`}
+            </h2>
             <Button variant="outline" size="sm">
               <Filter className="mr-2 h-4 w-4" />
               Filters
             </Button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {salonSpaces.map((salon) => (
-              <Card key={salon.id} className="overflow-hidden hover:shadow-lg transition-shadow">
-                <div className="aspect-video overflow-hidden bg-muted">
-                  <img src={salon.image} alt={salon.name} className="w-full h-full object-cover" />
-                </div>
-                <CardContent className="p-5">
-                  <div className="flex justify-between items-start mb-2">
-                    <h3 className="font-semibold text-lg">{salon.name}</h3>
-                    <div className="bg-primary/10 text-primary px-2 py-1 rounded text-sm font-medium">
-                      {salon.displayPrice}
-                    </div>
-                  </div>
-                  <div className="flex items-center text-sm text-muted-foreground mb-3">
-                    <MapPin className="h-3.5 w-3.5 mr-1" />
-                    {salon.location}
-                  </div>
-                  <Separator className="my-3" />
-                  <div className="flex justify-between items-center">
-                    <div className="flex items-center">
-                      <div className="flex">
-                        {Array(5).fill(0).map((_, i) => (
-                          <svg
-                            key={i}
-                            className={`h-4 w-4 ${i < Math.floor(salon.rating) ? "text-yellow-500" : "text-gray-300"}`}
-                            fill="currentColor"
-                            viewBox="0 0 20 20"
-                          >
-                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                          </svg>
-                        ))}
+          {isLoading ? (
+            <div className="flex justify-center py-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent"></div>
+            </div>
+          ) : filteredSalons.length === 0 ? (
+            <Card className="p-8 text-center">
+              <p className="text-muted-foreground">No salon spaces match your search criteria.</p>
+              {searchTerm && (
+                <Button 
+                  variant="link" 
+                  onClick={() => setSearchTerm("")}
+                  className="mt-2"
+                >
+                  Clear search
+                </Button>
+              )}
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredSalons.map((salon) => (
+                <Card key={salon.id} className="overflow-hidden hover:shadow-lg transition-shadow">
+                  <div className="aspect-video overflow-hidden bg-muted">
+                    {salon.photos?.length ? (
+                      <img 
+                        src={salon.photos[0].url} 
+                        alt={salon.name} 
+                        className="w-full h-full object-cover" 
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-accent/5">
+                        <span className="text-muted-foreground">No image available</span>
                       </div>
-                      <span className="ml-1 text-sm font-medium">{salon.rating}</span>
+                    )}
+                  </div>
+                  <CardContent className="p-5">
+                    <div className="flex justify-between items-start mb-2">
+                      <h3 className="font-semibold text-lg">{salon.name}</h3>
+                      <div className="bg-primary/10 text-primary px-2 py-1 rounded text-sm font-medium">
+                        ${(salon.daily_rate / 100).toFixed(2)}/day
+                      </div>
                     </div>
-                  </div>
+                    <div className="flex items-center text-sm text-muted-foreground mb-3">
+                      <MapPin className="h-3.5 w-3.5 mr-1" />
+                      {salon.address}, {salon.city}
+                    </div>
+                    <Separator className="my-3" />
+                    <div className="flex justify-between items-center">
+                      <div className="flex items-center">
+                        <div className="flex">
+                          {Array(5).fill(0).map((_, i) => (
+                            <svg
+                              key={i}
+                              className={`h-4 w-4 ${i < 4 ? "text-yellow-500" : "text-gray-300"}`}
+                              fill="currentColor"
+                              viewBox="0 0 20 20"
+                            >
+                              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                            </svg>
+                          ))}
+                        </div>
+                        <span className="ml-1 text-sm font-medium">4.0</span>
+                      </div>
+                    </div>
 
-                  {/* Action buttons - View Details and Book */}
-                  <div className="grid grid-cols-2 gap-2 mt-4">
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      className="w-full"
-                      onClick={() => handleViewDetails(salon)}
-                    >
-                      <Eye className="mr-2 h-3.5 w-3.5" />
-                      View Details
-                    </Button>
-                    <Button 
-                      variant="default" 
-                      size="sm" 
-                      className="w-full"
-                      onClick={() => handleBookClick(salon)}
-                    >
-                      <Calendar className="mr-2 h-3.5 w-3.5" />
-                      Book
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                    {/* Action buttons - View Details and Book */}
+                    <div className="grid grid-cols-2 gap-2 mt-4">
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="w-full"
+                        onClick={() => handleViewDetails(salon)}
+                      >
+                        <Eye className="mr-2 h-3.5 w-3.5" />
+                        View Details
+                      </Button>
+                      <Button 
+                        variant="default" 
+                        size="sm" 
+                        className="w-full"
+                        onClick={() => handleBookClick(salon)}
+                      >
+                        <Calendar className="mr-2 h-3.5 w-3.5" />
+                        Book
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
         </div>
       </main>
       <Footer />
@@ -199,7 +254,7 @@ export default function SearchPage() {
         open={isDetailsDialogOpen}
         onOpenChange={setIsDetailsDialogOpen}
         salon={detailsSalon}
-        onBookClick={handleBookClick}
+        onBookClick={(salon: any) => handleBookClick(salonSpaces.find(s => parseInt(s.id) === salon.id)!)}
       />
     </div>
   );

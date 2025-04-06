@@ -39,6 +39,88 @@ export type Database = {
         }
         Relationships: []
       }
+      salon_photos: {
+        Row: {
+          created_at: string | null
+          id: string
+          salon_id: string
+          url: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          salon_id: string
+          url: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          salon_id?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "salon_photos_salon_id_fkey"
+            columns: ["salon_id"]
+            isOneToOne: false
+            referencedRelation: "salons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      salons: {
+        Row: {
+          address: string
+          availability_date_from: string
+          availability_date_to: string
+          city: string
+          created_at: string | null
+          daily_rate: number
+          description: string | null
+          id: string
+          name: string
+          owner_id: string
+          spaces: number
+          updated_at: string | null
+        }
+        Insert: {
+          address: string
+          availability_date_from: string
+          availability_date_to: string
+          city: string
+          created_at?: string | null
+          daily_rate: number
+          description?: string | null
+          id?: string
+          name: string
+          owner_id: string
+          spaces?: number
+          updated_at?: string | null
+        }
+        Update: {
+          address?: string
+          availability_date_from?: string
+          availability_date_to?: string
+          city?: string
+          created_at?: string | null
+          daily_rate?: number
+          description?: string | null
+          id?: string
+          name?: string
+          owner_id?: string
+          spaces?: number
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "salons_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

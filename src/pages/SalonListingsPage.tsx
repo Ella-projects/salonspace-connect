@@ -1,5 +1,5 @@
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
@@ -26,76 +26,157 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { DateRangePicker } from "@/components/DateRangePicker";
+import { getUserSalons, updateSalon, convertDateRangeForStorage, Salon } from "@/lib/supabase";
+import { format } from "date-fns";
 
 export default function SalonListingsPage() {
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const [salonListings, setSalonListings] = useState<Salon[]>([]);
   const [viewSalonId, setViewSalonId] = useState<string | null>(null);
   const [editSalonId, setEditSalonId] = useState<string | null>(null);
   const [editDateRange, setEditDateRange] = useState<DateRange | undefined>();
+  const [loading, setLoading] = useState(true);
+  const [isUpdating, setIsUpdating] = useState(false);
 
   const handleSignOut = async () => {
     await signOut();
     navigate("/");
   };
 
+  // Fetch salon listings when component mounts
+  useEffect(() => {
+    const fetchSalons = async () => {
+      try {
+        const { data: salons, error } = await getUserSalons();
+        
+        if (error) {
+          console.error("Error fetching salons:", error);
+          toast({
+            title: "Error loading salons",
+            description: error.message || "Failed to load your salon listings",
+            variant: "destructive"
+          });
+          return;
+        }
+        
+        setSalonListings(salons || []);
+      } catch (err) {
+        console.error("Unexpected error:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchSalons();
+  }, [toast]);
+
   // If no profile, show error
   if (!profile) {
     return <ErrorState message="Unable to load your profile. Please try logging in again." />;
   }
 
-  // Mock salon listings data with updated fields to match ListSalonPage
-  const salonListings = [
-    {
-      id: "s1",
-      name: "Downtown Hair Studio",
-      address: "123 Main St",
-      city: "Downtown",
-      dailyRate: 75,
-      availabilityDateFrom: "2025-05-15",
-      availabilityDateTo: "2025-06-15",
-      description: "A modern salon in the heart of downtown with high-end equipment and a beautiful atmosphere. Perfect for experienced stylists looking for a premium location.",
-      photos: ["salon1.jpg", "salon2.jpg"],
-      spaces: 3,
-      bookingsThisMonth: 24,
-      rating: 4.7,
-      status: "active",
-      services: ["Haircut", "Coloring", "Styling"],
-      hairdressers: 5,
-      createdAt: "2023-10-15"
-    },
-    {
-      id: "s2",
-      name: "Modern Cuts & Style",
-      address: "456 Fashion Ave",
-      city: "Midtown", 
-      dailyRate: 65,
-      availabilityDateFrom: "2025-04-20",
-      availabilityDateTo: "2025-05-20",
-      description: "Spacious and well-lit salon with modern amenities. Recently renovated with new styling stations and equipment. Great location with high foot traffic.",
-      photos: ["salon3.jpg", "salon4.jpg"],
-      spaces: 5,
-      bookingsThisMonth: 36,
-      rating: 4.5,
-      status: "active",
-      services: ["Haircut", "Styling", "Facial", "Manicure"],
-      hairdressers: 8,
-      createdAt: "2023-12-05"
-    },
-  ];
-  
   // Find the selected salon for viewing or editing
   const selectedSalon = salonListings.find(salon => 
     salon.id === viewSalonId || salon.id === editSalonId
   );
 
-  // Clear edit date range when dialog opens to allow new selections
-  React.useEffect(() => {
-    if (editSalonId) {
+  // Prepare date range when editing a salon
+  useEffect(() => {
+    if (editSalonId && selectedSalon) {
+      // Convert database dates to DateRange object
+      const fromDate = selectedSalon.availability_date_from ? new Date(selectedSalon.availability_date_from) : undefined;
+      const toDate = selectedSalon.availability_date_to ? new Date(selectedSalon.availability_date_to) : undefined;
+      
+      if (fromDate && toDate) {
+        setEditDateRange({ from: fromDate, to: toDate });
+      }
+    } else {
       setEditDateRange(undefined);
     }
-  }, [editSalonId]);
+  }, [editSalonId, selectedSalon]);
+
+  // Handle salon update
+  const handleUpdateSalon = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    
+    if (!editSalonId || !selectedSalon) return;
+    
+    // Get form data
+    const formData = new FormData(e.currentTarget);
+    const name = formData.get('salon-name') as string;
+    const address = formData.get('address') as string;
+    const city = formData.get('city') as string;
+    const dailyRateStr = formData.get('price') as string;
+    const spacesStr = formData.get('chairs') as string;
+    const description = formData.get('description') as string;
+    
+    // Simple validation
+    if (!name || !address || !city || !dailyRateStr || !description) {
+      toast({
+        title: "Missing information",
+        description: "Please fill out all required fields",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    if (!editDateRange?.from || !editDateRange?.to) {
+      toast({
+        title: "Date range required",
+        description: "Please select availability dates for your salon",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    setIsUpdating(true);
+    
+    try {
+      const dailyRate = parseFloat(dailyRateStr) * 100; // Convert to cents
+      const spaces = parseInt(spacesStr, 10);
+      
+      const { from: availabilityDateFrom, to: availabilityDateTo } = convertDateRangeForStorage(editDateRange);
+      
+      // Update salon in database
+      const { data: updatedSalon, error } = await updateSalon(editSalonId, {
+        name,
+        address,
+        city,
+        daily_rate: dailyRate,
+        spaces,
+        description,
+        availability_date_from: availabilityDateFrom!,
+        availability_date_to: availabilityDateTo!,
+      });
+      
+      if (error) {
+        throw error;
+      }
+      
+      // Update local state
+      setSalonListings(prev => prev.map(salon => 
+        salon.id === editSalonId ? { ...salon, ...updatedSalon } : salon
+      ));
+      
+      toast({
+        title: "Salon updated",
+        description: "Your changes have been saved successfully",
+      });
+      
+      setEditSalonId(null);
+    } catch (err: any) {
+      console.error("Error updating salon:", err);
+      toast({
+        title: "Update failed",
+        description: err.message || "Failed to update salon information",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUpdating(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-secondary/10">
@@ -126,7 +207,11 @@ export default function SalonListingsPage() {
               </Button>
             </div>
             
-            {salonListings.length > 0 ? (
+            {loading ? (
+              <div className="flex justify-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent"></div>
+              </div>
+            ) : salonListings.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {salonListings.map(salon => (
                   <Card key={salon.id} className="animate-fade-in">
@@ -141,12 +226,12 @@ export default function SalonListingsPage() {
                       <div className="mt-4 flex justify-between">
                         <div>
                           <p className="text-sm text-muted-foreground">Daily Rate</p>
-                          <p className="font-medium">${salon.dailyRate}</p>
+                          <p className="font-medium">${(salon.daily_rate / 100).toFixed(2)}</p>
                         </div>
                         <div>
                           <p className="text-sm text-muted-foreground">Available From-To</p>
                           <p className="font-medium">
-                            {new Date(salon.availabilityDateFrom).toLocaleDateString()} - {new Date(salon.availabilityDateTo).toLocaleDateString()}
+                            {new Date(salon.availability_date_from).toLocaleDateString()} - {new Date(salon.availability_date_to).toLocaleDateString()}
                           </p>
                         </div>
                       </div>
@@ -188,242 +273,262 @@ export default function SalonListingsPage() {
       {/* View Salon Details Dialog */}
       <Dialog open={viewSalonId !== null} onOpenChange={() => setViewSalonId(null)}>
         <DialogContent className="sm:max-w-[600px]">
-          <DialogHeader>
-            <DialogTitle className="text-xl flex items-center gap-2">
-              <Building className="h-5 w-5" /> 
-              {selectedSalon?.name}
-            </DialogTitle>
-            <DialogDescription className="flex items-center text-muted-foreground">
-              <MapPin className="h-4 w-4 mr-1" />
-              {selectedSalon?.address}, {selectedSalon?.city}
-            </DialogDescription>
-          </DialogHeader>
-          
-          <div className="space-y-4 py-4">
-            <div className="grid grid-cols-2 gap-4 py-2">
-              <div>
-                <p className="text-sm font-medium">Daily Rate</p>
-                <div className="flex items-center mt-1">
-                  <DollarSign className="h-4 w-4 text-muted-foreground mr-1" />
-                  <span>${selectedSalon?.dailyRate}</span>
-                </div>
-              </div>
-              <div>
-                <p className="text-sm font-medium">Available Dates</p>
-                <div className="flex items-center mt-1">
-                  <Calendar className="h-4 w-4 text-muted-foreground mr-1" />
-                  <span>
-                    {selectedSalon?.availabilityDateFrom && new Date(selectedSalon.availabilityDateFrom).toLocaleDateString()} - {selectedSalon?.availabilityDateTo && new Date(selectedSalon.availabilityDateTo).toLocaleDateString()}
-                  </span>
-                </div>
-              </div>
-              <div>
-                <p className="text-sm font-medium">Status</p>
-                <div className="flex items-center mt-1">
-                  <CheckCircle className="h-4 w-4 text-green-500 mr-1" />
-                  <span className="capitalize">{selectedSalon?.status}</span>
-                </div>
-              </div>
-              <div>
-                <p className="text-sm font-medium">Chair Spaces</p>
-                <div className="flex items-center mt-1">
-                  <Users className="h-4 w-4 text-muted-foreground mr-1" />
-                  <span>{selectedSalon?.spaces}</span>
-                </div>
-              </div>
-            </div>
-            
-            <div>
-              <p className="text-sm font-medium mb-2">Description</p>
-              <p className="text-sm text-muted-foreground">{selectedSalon?.description}</p>
-            </div>
-            
-            <div>
-              <h4 className="text-sm font-medium mb-2">Photos</h4>
-              <div className="grid grid-cols-2 gap-2">
-                {selectedSalon?.photos.map((photo, index) => (
-                  <div 
-                    key={index}
-                    className="h-24 bg-muted rounded-md flex items-center justify-center"
-                  >
-                    <Camera className="h-8 w-8 text-muted-foreground" />
+          {selectedSalon && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="text-xl flex items-center gap-2">
+                  <Building className="h-5 w-5" /> 
+                  {selectedSalon.name}
+                </DialogTitle>
+                <DialogDescription className="flex items-center text-muted-foreground">
+                  <MapPin className="h-4 w-4 mr-1" />
+                  {selectedSalon.address}, {selectedSalon.city}
+                </DialogDescription>
+              </DialogHeader>
+              
+              <div className="space-y-4 py-4">
+                <div className="grid grid-cols-2 gap-4 py-2">
+                  <div>
+                    <p className="text-sm font-medium">Daily Rate</p>
+                    <div className="flex items-center mt-1">
+                      <DollarSign className="h-4 w-4 text-muted-foreground mr-1" />
+                      <span>${(selectedSalon.daily_rate / 100).toFixed(2)}</span>
+                    </div>
                   </div>
-                ))}
+                  <div>
+                    <p className="text-sm font-medium">Available Dates</p>
+                    <div className="flex items-center mt-1">
+                      <Calendar className="h-4 w-4 text-muted-foreground mr-1" />
+                      <span>
+                        {new Date(selectedSalon.availability_date_from).toLocaleDateString()} - {new Date(selectedSalon.availability_date_to).toLocaleDateString()}
+                      </span>
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium">Status</p>
+                    <div className="flex items-center mt-1">
+                      <CheckCircle className="h-4 w-4 text-green-500 mr-1" />
+                      <span className="capitalize">Active</span>
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium">Chair Spaces</p>
+                    <div className="flex items-center mt-1">
+                      <Users className="h-4 w-4 text-muted-foreground mr-1" />
+                      <span>{selectedSalon.spaces}</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <div>
+                  <p className="text-sm font-medium mb-2">Description</p>
+                  <p className="text-sm text-muted-foreground">{selectedSalon.description}</p>
+                </div>
+                
+                <div>
+                  <h4 className="text-sm font-medium mb-2">Photos</h4>
+                  <div className="grid grid-cols-2 gap-2">
+                    {selectedSalon.photos && selectedSalon.photos.length > 0 ? (
+                      selectedSalon.photos.map((photo, index) => (
+                        <div 
+                          key={photo.id || index}
+                          className="h-24 bg-muted rounded-md flex items-center justify-center overflow-hidden"
+                        >
+                          <img src={photo.url} alt={`Salon ${index + 1}`} className="h-full w-full object-cover" />
+                        </div>
+                      ))
+                    ) : (
+                      <div 
+                        className="h-24 bg-muted rounded-md flex items-center justify-center col-span-2"
+                      >
+                        <Camera className="h-8 w-8 text-muted-foreground" />
+                        <span className="ml-2 text-muted-foreground">No photos available</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                
+                <div>
+                  <h4 className="text-sm font-medium mb-2">Booking Summary</h4>
+                  <div className="border rounded-md">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Time Period</TableHead>
+                          <TableHead className="text-right">Bookings</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        <TableRow>
+                          <TableCell>This Month</TableCell>
+                          <TableCell className="text-right">0</TableCell>
+                        </TableRow>
+                        <TableRow>
+                          <TableCell>Last 3 Months</TableCell>
+                          <TableCell className="text-right">0</TableCell>
+                        </TableRow>
+                      </TableBody>
+                    </Table>
+                  </div>
+                </div>
               </div>
-            </div>
-            
-            <div>
-              <h4 className="text-sm font-medium mb-2">Booking Summary</h4>
-              <div className="border rounded-md">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Time Period</TableHead>
-                      <TableHead className="text-right">Bookings</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    <TableRow>
-                      <TableCell>This Month</TableCell>
-                      <TableCell className="text-right">{selectedSalon?.bookingsThisMonth}</TableCell>
-                    </TableRow>
-                    <TableRow>
-                      <TableCell>Last 3 Months</TableCell>
-                      <TableCell className="text-right">{selectedSalon?.bookingsThisMonth ? selectedSalon.bookingsThisMonth * 3 : 0}</TableCell>
-                    </TableRow>
-                  </TableBody>
-                </Table>
-              </div>
-            </div>
-          </div>
-          
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setViewSalonId(null);
-                setEditSalonId(selectedSalon?.id || null);
-              }}
-            >
-              Edit Salon
-            </Button>
-            <Button onClick={() => setViewSalonId(null)}>Close</Button>
-          </DialogFooter>
+              
+              <DialogFooter>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setViewSalonId(null);
+                    setEditSalonId(selectedSalon.id);
+                  }}
+                >
+                  Edit Salon
+                </Button>
+                <Button onClick={() => setViewSalonId(null)}>Close</Button>
+              </DialogFooter>
+            </>
+          )}
         </DialogContent>
       </Dialog>
 
-      {/* Edit Salon Dialog - Updated to match ListSalonPage form */}
+      {/* Edit Salon Dialog */}
       <Dialog open={editSalonId !== null} onOpenChange={() => setEditSalonId(null)}>
         <DialogContent className="sm:max-w-[600px]">
-          <DialogHeader>
-            <DialogTitle>Edit Salon</DialogTitle>
-            <DialogDescription>
-              Update the details for {selectedSalon?.name}
-            </DialogDescription>
-          </DialogHeader>
-          
-          <div className="grid gap-4 py-4">
-            <div>
-              <Label htmlFor="salon-name">Salon Name</Label>
-              <div className="relative">
-                <Building className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-                <Input 
-                  id="salon-name" 
-                  placeholder="Enter your salon name" 
-                  className="pl-10"
-                  defaultValue={selectedSalon?.name}
-                  required
-                />
-              </div>
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="address">Address</Label>
-                <div className="relative">
-                  <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-                  <Input 
-                    id="address" 
-                    placeholder="Street address" 
-                    className="pl-10"
-                    defaultValue={selectedSalon?.address}
-                    required
-                  />
+          {selectedSalon && (
+            <>
+              <DialogHeader>
+                <DialogTitle>Edit Salon</DialogTitle>
+                <DialogDescription>
+                  Update the details for {selectedSalon.name}
+                </DialogDescription>
+              </DialogHeader>
+              
+              <form onSubmit={handleUpdateSalon} className="space-y-4 py-4">
+                <div>
+                  <Label htmlFor="salon-name">Salon Name</Label>
+                  <div className="relative">
+                    <Building className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                    <Input 
+                      id="salon-name" 
+                      name="salon-name"
+                      placeholder="Enter your salon name" 
+                      className="pl-10"
+                      defaultValue={selectedSalon.name}
+                      required
+                    />
+                  </div>
                 </div>
-              </div>
-              <div>
-                <Label htmlFor="city">City</Label>
-                <Input 
-                  id="city" 
-                  placeholder="City" 
-                  defaultValue={selectedSalon?.city}
-                  required
-                />
-              </div>
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="price">Daily Rate ($)</Label>
-                <div className="relative">
-                  <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-                  <Input 
-                    id="price" 
-                    type="number" 
-                    placeholder="0.00" 
-                    className="pl-10"
-                    defaultValue={selectedSalon?.dailyRate}
-                    required
-                  />
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="address">Address</Label>
+                    <div className="relative">
+                      <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                      <Input 
+                        id="address" 
+                        name="address"
+                        placeholder="Street address" 
+                        className="pl-10"
+                        defaultValue={selectedSalon.address}
+                        required
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <Label htmlFor="city">City</Label>
+                    <Input 
+                      id="city" 
+                      name="city"
+                      placeholder="City" 
+                      defaultValue={selectedSalon.city}
+                      required
+                    />
+                  </div>
                 </div>
-              </div>
-              <div>
-                <Label htmlFor="availability">Availability Dates</Label>
-                <DateRangePicker 
-                  dateRange={editDateRange}
-                  onDateRangeChange={setEditDateRange}
-                />
-              </div>
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="chairs">Chair Spaces Available</Label>
-                <div className="relative">
-                  <Users className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-                  <Input 
-                    id="chairs" 
-                    type="number" 
-                    min="1"
-                    placeholder="Number of chairs/spaces" 
-                    className="pl-10"
-                    defaultValue={selectedSalon?.spaces}
-                    required
-                  />
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="price">Daily Rate ($)</Label>
+                    <div className="relative">
+                      <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                      <Input 
+                        id="price" 
+                        name="price"
+                        type="number" 
+                        step="0.01"
+                        placeholder="0.00" 
+                        className="pl-10"
+                        defaultValue={(selectedSalon.daily_rate / 100).toFixed(2)}
+                        required
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <Label htmlFor="availability">Availability Dates</Label>
+                    <DateRangePicker 
+                      dateRange={editDateRange}
+                      onDateRangeChange={setEditDateRange}
+                    />
+                  </div>
                 </div>
-              </div>
-            </div>
-            
-            <div>
-              <Label htmlFor="description">Description</Label>
-              <div className="relative">
-                <Info className="absolute left-3 top-3 text-muted-foreground h-4 w-4" />
-                <Textarea 
-                  id="description" 
-                  placeholder="Describe your salon space, amenities, and what makes it special..." 
-                  className="pl-10 min-h-[120px]"
-                  defaultValue={selectedSalon?.description}
-                  required
-                />
-              </div>
-            </div>
-            
-            <div>
-              <Label>Photos</Label>
-              <div className="mt-2 border-2 border-dashed border-muted rounded-lg p-6 text-center">
-                <Camera className="mx-auto h-8 w-8 text-muted-foreground mb-2" />
-                <div className="text-sm text-muted-foreground mb-2">
-                  Drag and drop photos here, or click to select files
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="chairs">Chair Spaces Available</Label>
+                    <div className="relative">
+                      <Users className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                      <Input 
+                        id="chairs" 
+                        name="chairs"
+                        type="number" 
+                        min="1"
+                        placeholder="Number of chairs/spaces" 
+                        className="pl-10"
+                        defaultValue={selectedSalon.spaces}
+                        required
+                      />
+                    </div>
+                  </div>
                 </div>
-                <Button type="button" variant="outline" size="sm">
-                  Upload Photos
-                </Button>
-              </div>
-            </div>
-          </div>
-          
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditSalonId(null)}>Cancel</Button>
-            <Button onClick={() => {
-              setEditSalonId(null);
-              toast({
-                title: "Salon updated",
-                description: "Your changes have been saved successfully.",
-              });
-            }}>
-              Save Changes
-            </Button>
-          </DialogFooter>
+                
+                <div>
+                  <Label htmlFor="description">Description</Label>
+                  <div className="relative">
+                    <Info className="absolute left-3 top-3 text-muted-foreground h-4 w-4" />
+                    <Textarea 
+                      id="description" 
+                      name="description"
+                      placeholder="Describe your salon space, amenities, and what makes it special..." 
+                      className="pl-10 min-h-[120px]"
+                      defaultValue={selectedSalon.description}
+                      required
+                    />
+                  </div>
+                </div>
+                
+                <div>
+                  <Label>Photos</Label>
+                  <div className="mt-2 border-2 border-dashed border-muted rounded-lg p-6 text-center">
+                    <Camera className="mx-auto h-8 w-8 text-muted-foreground mb-2" />
+                    <div className="text-sm text-muted-foreground mb-2">
+                      Drag and drop photos here, or click to select files
+                    </div>
+                    <Button type="button" variant="outline" size="sm">
+                      Upload Photos
+                    </Button>
+                  </div>
+                </div>
+                
+                <DialogFooter>
+                  <Button variant="outline" type="button" onClick={() => setEditSalonId(null)} disabled={isUpdating}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={isUpdating}>
+                    {isUpdating ? "Saving..." : "Save Changes"}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </div>
