@@ -1,0 +1,220 @@
+
+import React from "react";
+import { Building, MapPin, DollarSign, Info, Calendar, Users } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import { DateRange } from "react-day-picker";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { DateRangePicker } from "@/components/DateRangePicker";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+
+export const salonFormSchema = z.object({
+  name: z.string().min(2, "Name must be at least 2 characters"),
+  address: z.string().min(5, "Address must be at least 5 characters"),
+  city: z.string().min(2, "City must be at least 2 characters"),
+  dailyRate: z.coerce.number().min(1, "Rate must be at least $1"),
+  spaces: z.coerce.number().min(1, "Must have at least 1 chair"),
+  description: z.string().min(10, "Description must be at least 10 characters"),
+});
+
+export type SalonFormValues = z.infer<typeof salonFormSchema>;
+
+interface SalonFormProps {
+  onSubmit: (values: SalonFormValues) => void;
+  dateRange: DateRange | undefined;
+  onDateRangeChange: (dateRange: DateRange | undefined) => void;
+  isSubmitting: boolean;
+  defaultValues?: SalonFormValues;
+  children?: React.ReactNode;
+}
+
+export function SalonForm({
+  onSubmit,
+  dateRange,
+  onDateRangeChange,
+  isSubmitting,
+  defaultValues = {
+    name: "",
+    address: "",
+    city: "",
+    dailyRate: undefined,
+    spaces: 1,
+    description: "",
+  },
+  children
+}: SalonFormProps) {
+  const form = useForm<SalonFormValues>({
+    resolver: zodResolver(salonFormSchema),
+    defaultValues,
+  });
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <div className="space-y-4">
+          <FormField
+            control={form.control}
+            name="name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Salon Name</FormLabel>
+                <div className="relative">
+                  <Building className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                  <FormControl>
+                    <Input
+                      placeholder="Enter your salon name"
+                      className="pl-10"
+                      {...field}
+                    />
+                  </FormControl>
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <FormField
+              control={form.control}
+              name="address"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Address</FormLabel>
+                  <div className="relative">
+                    <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                    <FormControl>
+                      <Input
+                        placeholder="Street address"
+                        className="pl-10"
+                        {...field}
+                      />
+                    </FormControl>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="city"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>City</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="City"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <FormField
+              control={form.control}
+              name="dailyRate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Daily Rate ($)</FormLabel>
+                  <div className="relative">
+                    <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                    <FormControl>
+                      <Input
+                        type="number"
+                        placeholder="0.00"
+                        className="pl-10"
+                        {...field}
+                      />
+                    </FormControl>
+                  </div>
+                  <FormDescription>
+                    Enter the daily rate in dollars
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <div>
+              <FormLabel htmlFor="availability">Availability Dates</FormLabel>
+              <DateRangePicker
+                dateRange={dateRange}
+                onDateRangeChange={onDateRangeChange}
+              />
+              {(!dateRange?.from || !dateRange?.to) && (
+                <p className="text-sm font-medium text-destructive mt-1">
+                  Please select availability dates
+                </p>
+              )}
+            </div>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <FormField
+              control={form.control}
+              name="spaces"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Chair Spaces Available</FormLabel>
+                  <div className="relative">
+                    <Users className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                    <FormControl>
+                      <Input
+                        type="number"
+                        min="1"
+                        placeholder="Number of chairs/spaces"
+                        className="pl-10"
+                        {...field}
+                      />
+                    </FormControl>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+          
+          <FormField
+            control={form.control}
+            name="description"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Description</FormLabel>
+                <div className="relative">
+                  <Info className="absolute left-3 top-3 text-muted-foreground h-4 w-4" />
+                  <FormControl>
+                    <Textarea
+                      placeholder="Describe your salon space, amenities, and what makes it special..."
+                      className="pl-10 min-h-[120px]"
+                      {...field}
+                    />
+                  </FormControl>
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <div>
+            <FormLabel>Photos</FormLabel>
+            {children}
+          </div>
+        </div>
+      </form>
+    </Form>
+  );
+}
