@@ -72,25 +72,22 @@ export default function PaymentSuccessPage() {
     };
 
     sendConfirmationEmail();
-    
-    // Auto-redirect based on user role after a short delay
-    const redirectTimer = setTimeout(() => {
-      if (!loading) {
-        if (profile?.role === 'salon_owner') {
-          navigate('/salon-owner');
-        } else if (profile?.role === 'hairdresser') {
-          navigate('/hairdresser');
-        } else {
-          // If role can't be determined, use a general dashboard route
-          navigate('/dashboard');
-        }
-      }
-    }, 3000); // 3 second delay to allow the user to see the success message
-    
-    return () => clearTimeout(redirectTimer);
-  }, [navigate, profile, loading, toast, emailSent, paymentId]);
+  }, [profile, emailSent, paymentId, toast]);
+  
+  // Separate useEffect for redirection to ensure it doesn't depend on the email sending process
+  useEffect(() => {
+    if (!loading) {
+      const redirectTimer = setTimeout(() => {
+        handleRedirect();
+      }, 5000); // 5 second delay to allow the user to see the success message
+      
+      return () => clearTimeout(redirectTimer);
+    }
+  }, [loading]);
 
   const handleRedirect = () => {
+    console.log("Redirecting user with role:", profile?.role);
+    
     if (profile?.role === 'salon_owner') {
       navigate('/salon-owner');
     } else if (profile?.role === 'hairdresser') {
