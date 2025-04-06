@@ -132,11 +132,6 @@ export default function BookingModal({ isOpen, onClose, salonName, salonId }: Bo
               <p className="mt-1">Please log in or sign up to confirm your booking.</p>
             </div>
           )}
-
-          <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-md text-green-800 text-sm">
-            <p className="font-medium">Booking Fee: $35.00</p>
-            <p className="mt-1">You'll be directed to the payment page after confirming your booking.</p>
-          </div>
         </div>
 
         <DialogFooter>
