@@ -16,9 +16,16 @@ interface BookingModalProps {
   onClose: () => void;
   salonName: string;
   salonId: number;
+  price?: number; // Optional price prop with default in handleBooking
 }
 
-export default function BookingModal({ isOpen, onClose, salonName, salonId }: BookingModalProps) {
+export default function BookingModal({ 
+  isOpen, 
+  onClose, 
+  salonName, 
+  salonId,
+  price 
+}: BookingModalProps) {
   const [date, setDate] = useState<Date | undefined>(undefined);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
@@ -59,8 +66,8 @@ export default function BookingModal({ isOpen, onClose, salonName, salonId }: Bo
     setIsSubmitting(true);
     
     try {
-      // Prepare payment data for salon space booking
-      const amount = 3500; // $35.00 in cents
+      // Use the provided price or default to 3500 cents ($35.00)
+      const amount = price ?? 3500;
       const description = `Salon Space: ${salonName} - ${format(date, "MMM dd, yyyy")}`;
       
       // Notify user about the booking
@@ -131,6 +138,13 @@ export default function BookingModal({ isOpen, onClose, salonName, salonId }: Bo
             <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-md text-amber-800 text-sm">
               <p className="font-medium">You'll need to sign in</p>
               <p className="mt-1">Please log in or sign up to confirm your booking.</p>
+            </div>
+          )}
+
+          {session && date && price && (
+            <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-md text-green-800 text-sm">
+              <p className="font-medium">Booking Fee: ${(price / 100).toFixed(2)}</p>
+              <p className="mt-1">You'll be directed to Stripe Checkout after confirming.</p>
             </div>
           )}
         </div>

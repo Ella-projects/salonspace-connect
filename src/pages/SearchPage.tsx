@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, MapPin, Calendar, Filter, Eye } from "lucide-react";
@@ -14,7 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 
 export default function SearchPage() {
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedSalon, setSelectedSalon] = useState<{id: number, name: string} | null>(null);
+  const [selectedSalon, setSelectedSalon] = useState<{id: number, name: string, price?: number} | null>(null);
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [detailsSalon, setDetailsSalon] = useState<any>(null);
@@ -27,7 +26,8 @@ export default function SearchPage() {
       id: 1,
       name: "Elegance Salon & Spa",
       location: "Downtown, New York",
-      price: "$35/day",
+      price: 3500, // $35/day in cents
+      displayPrice: "$35/day",
       rating: 4.8,
       image: "https://placehold.co/600x400/e9ecef/495057?text=Salon+Space",
       description: "A luxurious salon space perfect for stylists looking for an upscale environment."
@@ -36,7 +36,8 @@ export default function SearchPage() {
       id: 2,
       name: "Modern Cuts Studio",
       location: "Brooklyn, New York",
-      price: "$40/day",
+      price: 4000, // $40/day in cents
+      displayPrice: "$40/day",
       rating: 4.6,
       image: "https://placehold.co/600x400/e9ecef/495057?text=Salon+Space",
       description: "Contemporary space with state-of-the-art equipment in a bustling neighborhood."
@@ -45,7 +46,8 @@ export default function SearchPage() {
       id: 3,
       name: "The Hair Loft",
       location: "Queens, New York",
-      price: "$30/day",
+      price: 3000, // $30/day in cents
+      displayPrice: "$30/day",
       rating: 4.7,
       image: "https://placehold.co/600x400/e9ecef/495057?text=Salon+Space",
       description: "Cozy and welcoming salon space with affordable rates and loyal clientele."
@@ -54,15 +56,20 @@ export default function SearchPage() {
       id: 4,
       name: "Style Avenue",
       location: "Manhattan, New York",
-      price: "$45/day",
+      price: 4500, // $45/day in cents
+      displayPrice: "$45/day",
       rating: 4.9,
       image: "https://placehold.co/600x400/e9ecef/495057?text=Salon+Space",
       description: "Prime location in the heart of Manhattan, ideal for experienced stylists."
     },
   ];
 
-  const handleBookClick = (salon: {id: number, name: string}) => {
-    setSelectedSalon(salon);
+  const handleBookClick = (salon: any) => {
+    setSelectedSalon({
+      id: salon.id,
+      name: salon.name,
+      price: salon.price
+    });
     setIsBookingModalOpen(true);
   };
 
@@ -121,7 +128,7 @@ export default function SearchPage() {
                   <div className="flex justify-between items-start mb-2">
                     <h3 className="font-semibold text-lg">{salon.name}</h3>
                     <div className="bg-primary/10 text-primary px-2 py-1 rounded text-sm font-medium">
-                      {salon.price}
+                      {salon.displayPrice}
                     </div>
                   </div>
                   <div className="flex items-center text-sm text-muted-foreground mb-3">
@@ -162,7 +169,7 @@ export default function SearchPage() {
                       variant="default" 
                       size="sm" 
                       className="w-full"
-                      onClick={() => handleBookClick({id: salon.id, name: salon.name})}
+                      onClick={() => handleBookClick(salon)}
                     >
                       <Calendar className="mr-2 h-3.5 w-3.5" />
                       Book
@@ -183,6 +190,7 @@ export default function SearchPage() {
           onClose={closeBookingModal}
           salonName={selectedSalon.name}
           salonId={selectedSalon.id}
+          price={selectedSalon.price}
         />
       )}
       
