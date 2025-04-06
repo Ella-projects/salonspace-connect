@@ -1,4 +1,3 @@
-
 import { supabase } from '@/integrations/supabase/client';
 import { Salon, SalonPhoto } from './types';
 import { DateRange } from 'react-day-picker';
@@ -157,18 +156,4 @@ export async function deleteSalon(salonId: string): Promise<{ error: any }> {
     console.error(`Unexpected error deleting salon with ID ${salonId}:`, err);
     return { error: err };
   }
-}
-
-// Convert DateRange to storage format and handle optional availability
-export function convertDateRangeForStorage(dateRange: DateRange | undefined): { from: string | null, to: string | null } {
-  // If no date range is provided, return null values
-  if (!dateRange || !dateRange.from) {
-    return { from: null, to: null };
-  }
-  
-  // Format dates or use null for undefined dates
-  const from = dateRange.from ? formatDateForStorage(dateRange.from) : null;
-  const to = dateRange.to ? formatDateForStorage(dateRange.to) : from; // Use from date as to date if to is not provided
-  
-  return { from, to };
 }

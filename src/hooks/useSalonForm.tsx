@@ -5,7 +5,8 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { SalonFormValues } from "@/components/salon/SalonForm";
-import { createSalon, convertDateRangeForStorage } from "@/lib/supabase";
+import { createSalon } from "@/lib/supabase/salons";
+import { convertDateRangeForStorage } from "@/lib/supabase/utils";
 import { uploadSalonPhoto, addSalonPhoto } from "@/lib/supabase/photos";
 
 export function useSalonForm() {

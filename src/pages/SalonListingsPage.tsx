@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
@@ -16,6 +17,7 @@ import {
   DialogFooter
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { ArrowLeft, Building, Calendar, Camera, CheckCircle, DollarSign, Info, MapPin, PlusCircle, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -24,7 +26,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { DateRangePicker } from "@/components/DateRangePicker";
-import { getUserSalons, updateSalon, convertDateRangeForStorage, Salon } from "@/lib/supabase";
+import { getUserSalons, updateSalon, Salon } from "@/lib/supabase";
+import { convertDateRangeForStorage } from "@/lib/supabase/utils";
 import { format } from "date-fns";
 
 export default function SalonListingsPage() {
