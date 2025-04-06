@@ -26,12 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { DateRangePicker } from "@/components/DateRangePicker";
-import { 
-  getUserSalons, 
-  updateSalon, 
-  convertDateRangeForStorage, 
-  Salon 
-} from "@/lib/supabase";
+import { getUserSalons, updateSalon, convertDateRangeForStorage, Salon } from "@/lib/supabase";
 import { format } from "date-fns";
 
 export default function SalonListingsPage() {
