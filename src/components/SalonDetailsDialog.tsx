@@ -24,14 +24,23 @@ interface SalonDetailsDialogProps {
     image: string;
     description: string;
   } | null;
+  onBookClick?: (salon: {id: number, name: string}) => void;
 }
 
 export default function SalonDetailsDialog({
   open,
   onOpenChange,
   salon,
+  onBookClick,
 }: SalonDetailsDialogProps) {
   if (!salon) return null;
+
+  const handleBookNow = () => {
+    if (onBookClick && salon) {
+      onOpenChange(false); // Close the details dialog
+      onBookClick({id: salon.id, name: salon.name}); // Open the booking modal
+    }
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -97,7 +106,7 @@ export default function SalonDetailsDialog({
               Close
             </Button>
           </DialogClose>
-          <Button type="button" onClick={() => onOpenChange(false)}>
+          <Button type="button" onClick={handleBookNow}>
             Book Now
           </Button>
         </DialogFooter>

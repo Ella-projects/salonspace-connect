@@ -191,6 +191,7 @@ export default function SearchPage() {
         open={isDetailsDialogOpen}
         onOpenChange={setIsDetailsDialogOpen}
         salon={detailsSalon}
+        onBookClick={handleBookClick}
       />
     </div>
   );
