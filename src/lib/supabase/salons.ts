@@ -16,7 +16,10 @@ export async function createSalon(salonData: Omit<Salon, 'id' | 'owner_id' | 'cr
     
     const salonWithOwner = {
       ...salonData,
-      owner_id: userData.user.id
+      owner_id: userData.user.id,
+      // If availability dates are not provided, set them to null
+      availability_date_from: salonData.availability_date_from || null,
+      availability_date_to: salonData.availability_date_to || null,
     };
     
     const { data, error } = await (supabase as any)
@@ -109,9 +112,17 @@ export async function getSalonById(salonId: string): Promise<{ data: Salon | nul
 // Update an existing salon
 export async function updateSalon(salonId: string, updates: Partial<Salon>): Promise<{ data: Salon | null, error: any }> {
   try {
+    // Handle optional availability dates
+    const updatedData = {
+      ...updates,
+      // Only include these fields if they exist
+      availability_date_from: updates.availability_date_from || null,
+      availability_date_to: updates.availability_date_to || null,
+    };
+
     const { data, error } = await (supabase as any)
       .from('salons')
-      .update(updates)
+      .update(updatedData)
       .eq('id', salonId)
       .select('*')
       .maybeSingle();
@@ -146,4 +157,18 @@ export async function deleteSalon(salonId: string): Promise<{ error: any }> {
     console.error(`Unexpected error deleting salon with ID ${salonId}:`, err);
     return { error: err };
   }
+}
+
+// Convert DateRange to storage format and handle optional availability
+export function convertDateRangeForStorage(dateRange: DateRange | undefined): { from: string | null, to: string | null } {
+  // If no date range is provided, return null values
+  if (!dateRange || !dateRange.from) {
+    return { from: null, to: null };
+  }
+  
+  // Format dates or use null for undefined dates
+  const from = dateRange.from ? formatDateForStorage(dateRange.from) : null;
+  const to = dateRange.to ? formatDateForStorage(dateRange.to) : from; // Use from date as to date if to is not provided
+  
+  return { from, to };
 }

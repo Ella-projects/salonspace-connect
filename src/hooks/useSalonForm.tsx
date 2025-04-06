@@ -29,7 +29,8 @@ export function useSalonForm() {
       return;
     }
 
-    if (!dateRange?.from) {
+    // Only validate dates if hasAvailability is true
+    if (values.hasAvailability && (!dateRange?.from)) {
       toast({
         title: "Date selection required",
         description: "Please select at least one date for availability.",
@@ -42,10 +43,11 @@ export function useSalonForm() {
     setUploadProgress(0);
 
     try {
-      const { from: availabilityDateFrom, to: availabilityDateTo } = convertDateRangeForStorage(dateRange);
-
-      // For single date selection, use the same date for both from and to
-      const effectiveDateTo = availabilityDateTo || availabilityDateFrom;
+      // Only convert dates if hasAvailability is true, otherwise use null values
+      const { from: availabilityDateFrom, to: availabilityDateTo } = 
+        values.hasAvailability && dateRange?.from 
+          ? convertDateRangeForStorage(dateRange)
+          : { from: null, to: null };
 
       const { data: salon, error } = await createSalon({
         name: values.name,
@@ -54,8 +56,8 @@ export function useSalonForm() {
         daily_rate: values.dailyRate * 100, // Store in cents
         spaces: values.spaces,
         description: values.description,
-        availability_date_from: availabilityDateFrom!,
-        availability_date_to: effectiveDateTo!,
+        availability_date_from: availabilityDateFrom,
+        availability_date_to: availabilityDateTo,
       });
 
       if (error || !salon) {

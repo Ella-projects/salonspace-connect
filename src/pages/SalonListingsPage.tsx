@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
@@ -6,7 +5,6 @@ import { useToast } from "@/hooks/use-toast";
 import ErrorState from "@/components/shared/ErrorState";
 import { DateRange } from "react-day-picker";
 
-// Import salon owner components
 import Header from "@/components/salon-owner/Header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
@@ -37,6 +35,7 @@ export default function SalonListingsPage() {
   const [viewSalonId, setViewSalonId] = useState<string | null>(null);
   const [editSalonId, setEditSalonId] = useState<string | null>(null);
   const [editDateRange, setEditDateRange] = useState<DateRange | undefined>();
+  const [hasAvailability, setHasAvailability] = useState<boolean>(true);
   const [loading, setLoading] = useState(true);
   const [isUpdating, setIsUpdating] = useState(false);
 
@@ -45,7 +44,6 @@ export default function SalonListingsPage() {
     navigate("/");
   };
 
-  // Fetch salon listings when component mounts
   useEffect(() => {
     const fetchSalons = async () => {
       try {
@@ -72,38 +70,40 @@ export default function SalonListingsPage() {
     fetchSalons();
   }, [toast]);
 
-  // If no profile, show error
   if (!profile) {
     return <ErrorState message="Unable to load your profile. Please try logging in again." />;
   }
 
-  // Find the selected salon for viewing or editing
   const selectedSalon = salonListings.find(salon => 
     salon.id === viewSalonId || salon.id === editSalonId
   );
 
-  // Prepare date range when editing a salon
   useEffect(() => {
     if (editSalonId && selectedSalon) {
-      // Convert database dates to DateRange object
-      const fromDate = selectedSalon.availability_date_from ? new Date(selectedSalon.availability_date_from) : undefined;
-      const toDate = selectedSalon.availability_date_to ? new Date(selectedSalon.availability_date_to) : undefined;
+      const hasDates = Boolean(selectedSalon.availability_date_from && selectedSalon.availability_date_to);
+      setHasAvailability(hasDates);
       
-      if (fromDate && toDate) {
-        setEditDateRange({ from: fromDate, to: toDate });
+      if (hasDates) {
+        const fromDate = selectedSalon.availability_date_from ? new Date(selectedSalon.availability_date_from) : undefined;
+        const toDate = selectedSalon.availability_date_to ? new Date(selectedSalon.availability_date_to) : undefined;
+        
+        if (fromDate) {
+          setEditDateRange({ from: fromDate, to: toDate || fromDate });
+        }
+      } else {
+        setEditDateRange(undefined);
       }
     } else {
+      setHasAvailability(true);
       setEditDateRange(undefined);
     }
   }, [editSalonId, selectedSalon]);
 
-  // Handle salon update
   const handleUpdateSalon = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     
     if (!editSalonId || !selectedSalon) return;
     
-    // Get form data
     const formData = new FormData(e.currentTarget);
     const name = formData.get('salon-name') as string;
     const address = formData.get('address') as string;
@@ -111,8 +111,8 @@ export default function SalonListingsPage() {
     const dailyRateStr = formData.get('price') as string;
     const spacesStr = formData.get('chairs') as string;
     const description = formData.get('description') as string;
+    const hasAvailabilityValue = formData.get('has-availability') === 'on';
     
-    // Simple validation
     if (!name || !address || !city || !dailyRateStr || !description) {
       toast({
         title: "Missing information",
@@ -122,7 +122,7 @@ export default function SalonListingsPage() {
       return;
     }
     
-    if (!editDateRange?.from || !editDateRange?.to) {
+    if (hasAvailabilityValue && (!editDateRange?.from || !editDateRange?.to)) {
       toast({
         title: "Date range required",
         description: "Please select availability dates for your salon",
@@ -134,12 +134,18 @@ export default function SalonListingsPage() {
     setIsUpdating(true);
     
     try {
-      const dailyRate = parseFloat(dailyRateStr) * 100; // Convert to cents
+      const dailyRate = parseFloat(dailyRateStr) * 100;
       const spaces = parseInt(spacesStr, 10);
       
-      const { from: availabilityDateFrom, to: availabilityDateTo } = convertDateRangeForStorage(editDateRange);
+      let availabilityDateFrom = null;
+      let availabilityDateTo = null;
       
-      // Update salon in database
+      if (hasAvailabilityValue && editDateRange?.from) {
+        const { from, to } = convertDateRangeForStorage(editDateRange);
+        availabilityDateFrom = from;
+        availabilityDateTo = to;
+      }
+      
       const { data: updatedSalon, error } = await updateSalon(editSalonId, {
         name,
         address,
@@ -147,15 +153,14 @@ export default function SalonListingsPage() {
         daily_rate: dailyRate,
         spaces,
         description,
-        availability_date_from: availabilityDateFrom!,
-        availability_date_to: availabilityDateTo!,
+        availability_date_from: availabilityDateFrom,
+        availability_date_to: availabilityDateTo,
       });
       
       if (error) {
         throw error;
       }
       
-      // Update local state
       setSalonListings(prev => prev.map(salon => 
         salon.id === editSalonId ? { ...salon, ...updatedSalon } : salon
       ));
@@ -180,12 +185,10 @@ export default function SalonListingsPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-secondary/10">
-      {/* Header */}
       <Header handleSignOut={handleSignOut} fullName={profile?.full_name} />
       
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-7xl mx-auto">
-          {/* Back button */}
           <Button 
             variant="ghost" 
             className="mb-4" 
@@ -195,7 +198,6 @@ export default function SalonListingsPage() {
             Back to Dashboard
           </Button>
           
-          {/* Main content */}
           <div className="my-6">
             <div className="flex justify-between items-center mb-6">
               <h1 className="text-2xl font-bold">Your Salon Listings</h1>
@@ -270,7 +272,6 @@ export default function SalonListingsPage() {
         </div>
       </div>
 
-      {/* View Salon Details Dialog */}
       <Dialog open={viewSalonId !== null} onOpenChange={() => setViewSalonId(null)}>
         <DialogContent className="sm:max-w-[600px]">
           {selectedSalon && (
@@ -390,7 +391,6 @@ export default function SalonListingsPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Edit Salon Dialog */}
       <Dialog open={editSalonId !== null} onOpenChange={() => setEditSalonId(null)}>
         <DialogContent className="sm:max-w-[600px]">
           {selectedSalon && (
@@ -463,11 +463,26 @@ export default function SalonListingsPage() {
                     </div>
                   </div>
                   <div>
-                    <Label htmlFor="availability">Availability Dates</Label>
-                    <DateRangePicker 
-                      dateRange={editDateRange}
-                      onDateRangeChange={setEditDateRange}
-                    />
+                    <div className="flex items-center justify-between mb-2">
+                      <Label htmlFor="has-availability" className="cursor-pointer">Availability Dates</Label>
+                      <div className="flex items-center space-x-2">
+                        <Switch 
+                          id="has-availability" 
+                          name="has-availability"
+                          checked={hasAvailability}
+                          onCheckedChange={setHasAvailability}
+                        />
+                        <span className="text-sm text-muted-foreground">
+                          {hasAvailability ? 'Enabled' : 'Disabled'}
+                        </span>
+                      </div>
+                    </div>
+                    {hasAvailability && (
+                      <DateRangePicker 
+                        dateRange={editDateRange}
+                        onDateRangeChange={setEditDateRange}
+                      />
+                    )}
                   </div>
                 </div>
                 

@@ -4,24 +4,27 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { DateRange } from "react-day-picker";
+import { SalonFormValues } from "@/components/salon/SalonForm";
 
 interface SalonFormActionsProps {
   isSubmitting: boolean;
   onSubmit: () => void;
   dateRange?: DateRange;
+  formValues?: SalonFormValues;
 }
 
 export function SalonFormActions({ 
   isSubmitting, 
   onSubmit,
-  dateRange
+  dateRange,
+  formValues
 }: SalonFormActionsProps) {
   const navigate = useNavigate();
   const { toast } = useToast();
   
   const handleSubmit = () => {
-    // Validate dateRange before form submission
-    if (!dateRange?.from) {
+    // Only validate dateRange if hasAvailability is true
+    if (formValues?.hasAvailability && (!dateRange?.from)) {
       toast({
         title: "Date selection required",
         description: "Please select at least one date for availability.",

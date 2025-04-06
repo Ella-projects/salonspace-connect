@@ -1,11 +1,11 @@
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import NavBar from "@/components/NavBar";
 import Footer from "@/components/Footer";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { SalonForm } from "@/components/salon/SalonForm";
+import { SalonForm, SalonFormValues } from "@/components/salon/SalonForm";
 import { PhotoUploader } from "@/components/salon/PhotoUploader";
 import { SalonFormActions } from "@/components/salon/SalonFormActions";
 import { useSalonForm } from "@/hooks/useSalonForm";
@@ -16,6 +16,7 @@ export default function ListSalonPage() {
   const navigate = useNavigate();
   const { session, user, profile } = useAuth();
   const { toast } = useToast();
+  const [formValues, setFormValues] = useState<SalonFormValues | undefined>();
   
   const {
     dateRange,
@@ -53,7 +54,12 @@ export default function ListSalonPage() {
     }
   }, [session, user, profile, navigate, toast]);
 
-  const handleFormSubmit = () => {
+  const handleFormSubmit = (values: SalonFormValues) => {
+    setFormValues(values);
+    formSubmit(values);
+  };
+
+  const handleFormButtonClick = () => {
     const formElement = document.querySelector('form');
     if (formElement) {
       formElement.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
@@ -90,7 +96,7 @@ export default function ListSalonPage() {
             </CardHeader>
             <CardContent>
               <SalonForm 
-                onSubmit={formSubmit}
+                onSubmit={handleFormSubmit}
                 dateRange={dateRange}
                 onDateRangeChange={setDateRange}
                 isSubmitting={isSubmitting}
@@ -109,8 +115,9 @@ export default function ListSalonPage() {
               
               <SalonFormActions 
                 isSubmitting={isSubmitting}
-                onSubmit={handleFormSubmit}
+                onSubmit={handleFormButtonClick}
                 dateRange={dateRange}
+                formValues={formValues}
               />
             </CardContent>
           </Card>

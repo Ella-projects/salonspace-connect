@@ -1,6 +1,6 @@
 
-import React from "react";
-import { Building, MapPin, DollarSign, Info, Calendar, Users } from "lucide-react";
+import React, { useState } from "react";
+import { Building, MapPin, DollarSign, Info, Calendar, Users, CalendarOff } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -8,6 +8,7 @@ import { DateRange } from "react-day-picker";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { DateRangePicker } from "@/components/DateRangePicker";
+import { Switch } from "@/components/ui/switch";
 import {
   Form,
   FormControl,
@@ -25,6 +26,7 @@ export const salonFormSchema = z.object({
   dailyRate: z.coerce.number().min(1, "Rate must be at least $1"),
   spaces: z.coerce.number().min(1, "Must have at least 1 chair"),
   description: z.string().min(10, "Description must be at least 10 characters"),
+  hasAvailability: z.boolean().default(true),
 });
 
 export type SalonFormValues = z.infer<typeof salonFormSchema>;
@@ -50,6 +52,7 @@ export function SalonForm({
     dailyRate: undefined,
     spaces: 1,
     description: "",
+    hasAvailability: true,
   },
   children
 }: SalonFormProps) {
@@ -57,6 +60,9 @@ export function SalonForm({
     resolver: zodResolver(salonFormSchema),
     defaultValues,
   });
+  
+  // Watch the hasAvailability field to conditionally show date picker
+  const hasAvailability = form.watch("hasAvailability");
 
   return (
     <Form {...form}>
@@ -150,15 +156,39 @@ export function SalonForm({
             />
             
             <div>
-              <FormLabel htmlFor="availability">Availability Dates</FormLabel>
-              <DateRangePicker
-                dateRange={dateRange}
-                onDateRangeChange={onDateRangeChange}
+              <FormField
+                control={form.control}
+                name="hasAvailability"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 mb-3">
+                    <div className="space-y-0.5">
+                      <FormLabel className="text-base">Availability Dates</FormLabel>
+                      <FormDescription>
+                        {field.value ? 'Set specific availability dates' : 'No specific availability dates'}
+                      </FormDescription>
+                    </div>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
               />
-              {(!dateRange?.from || !dateRange?.to) && (
-                <p className="text-sm font-medium text-destructive mt-1">
-                  Please select availability dates
-                </p>
+              
+              {hasAvailability && (
+                <div>
+                  <DateRangePicker
+                    dateRange={dateRange}
+                    onDateRangeChange={onDateRangeChange}
+                  />
+                  {hasAvailability && (!dateRange?.from || !dateRange?.to) && (
+                    <p className="text-sm font-medium text-destructive mt-1">
+                      Please select availability dates
+                    </p>
+                  )}
+                </div>
               )}
             </div>
           </div>
