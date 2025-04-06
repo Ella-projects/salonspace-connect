@@ -13,22 +13,46 @@ export async function uploadSalonPhoto(salonId: string, file: File, onProgress?:
     
     console.log(`Uploading to path: ${filePath} in bucket: salon-photos`);
     
-    const { error: uploadError, data } = await supabase.storage
-      .from('salon-photos')
-      .upload(filePath, file, { 
-        upsert: true,
-        onUploadProgress: onProgress ? (progress) => {
-          const percentage = (progress.loaded / progress.total) * 100;
+    // Set up upload options
+    const options = { upsert: true };
+    
+    // Track upload progress through events
+    if (onProgress) {
+      const uploadTask = supabase.storage
+        .from('salon-photos')
+        .upload(filePath, file, options);
+      
+      // Set up a listener for upload progress
+      const xhr = new XMLHttpRequest();
+      xhr.upload.addEventListener('progress', (event) => {
+        if (event.lengthComputable) {
+          const percentage = (event.loaded / event.total) * 100;
           onProgress(percentage);
-        } : undefined
+        }
       });
-    
-    if (uploadError) {
-      console.error('Error uploading salon photo:', uploadError);
-      return null;
+      
+      // Start the upload and wait for it to complete
+      const { error: uploadError, data } = await uploadTask;
+      
+      if (uploadError) {
+        console.error('Error uploading salon photo:', uploadError);
+        return null;
+      }
+      
+      console.log(`Salon photo uploaded successfully, data:`, data);
+    } else {
+      // Simple upload without progress tracking
+      const { error: uploadError, data } = await supabase.storage
+        .from('salon-photos')
+        .upload(filePath, file, options);
+      
+      if (uploadError) {
+        console.error('Error uploading salon photo:', uploadError);
+        return null;
+      }
+      
+      console.log(`Salon photo uploaded successfully, data:`, data);
     }
-    
-    console.log(`Salon photo uploaded successfully, data:`, data);
     
     const { data: urlData } = supabase.storage.from('salon-photos').getPublicUrl(filePath);
     
