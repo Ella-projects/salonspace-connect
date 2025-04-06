@@ -1,9 +1,15 @@
 
 import React from "react";
-import { Settings, LogOut } from "lucide-react";
+import { Settings, LogOut, Scissors, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { Scissors } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 interface HeaderProps {
   handleSignOut: () => Promise<void>;
@@ -11,6 +17,19 @@ interface HeaderProps {
 }
 
 export default function Header({ handleSignOut, fullName }: HeaderProps) {
+  // Function to get user initials for avatar
+  const getInitials = () => {
+    if (fullName) {
+      return fullName
+        .split(' ')
+        .map(n => n[0])
+        .join('')
+        .toUpperCase()
+        .substring(0, 2);
+    }
+    return 'HD'; // Default for Hairdresser
+  };
+  
   return (
     <div className="sticky top-0 z-30 w-full border-b backdrop-blur-sm bg-background/90">
       <div className="container mx-auto px-4 py-3">
@@ -48,11 +67,26 @@ export default function Header({ handleSignOut, fullName }: HeaderProps) {
               </SheetContent>
             </Sheet>
             
-            <div className="hidden md:flex gap-2">
-              <Button onClick={handleSignOut} variant="outline" size="sm">
-                <LogOut className="mr-2 h-4 w-4" />
-                Sign Out
-              </Button>
+            <div className="hidden md:flex">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" className="flex items-center gap-2">
+                    <Avatar className="h-6 w-6">
+                      <AvatarFallback className="text-xs bg-accent text-white">
+                        {getInitials()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span>{fullName || "Hairdresser"}</span>
+                    <ChevronDown className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuItem onClick={handleSignOut}>
+                    <LogOut className="mr-2 h-4 w-4" />
+                    Sign Out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         </div>
