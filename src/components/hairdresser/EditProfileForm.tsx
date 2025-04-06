@@ -135,6 +135,8 @@ export default function EditProfileForm({ profile, onSuccess, onCancel }: EditPr
         profileUpdates.hairstyle_photos = hairstylePreviews;
       }
 
+      console.log("Updating profile with:", profileUpdates);
+
       // Update profile in Supabase
       const { error } = await updateUserProfile(profile.id, profileUpdates);
 
