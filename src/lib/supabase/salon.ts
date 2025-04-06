@@ -1,0 +1,155 @@
+
+import { supabase } from '@/integrations/supabase/client';
+import { Salon, SalonPhoto } from './types';
+
+// Create a new salon
+export async function createSalon(salonData: Omit<Salon, 'id' | 'owner_id' | 'created_at' | 'updated_at'>): Promise<{ data: Salon | null, error: any }> {
+  try {
+    // Get the current user's ID
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    
+    if (userError || !userData.user) {
+      console.error('Error getting user:', userError);
+      return { data: null, error: userError || new Error('No authenticated user') };
+    }
+    
+    // Add the owner_id to the salon data
+    const salonWithOwner = {
+      ...salonData,
+      owner_id: userData.user.id
+    };
+    
+    // Use a type assertion to work with the salons table
+    const { data, error } = await (supabase as any)
+      .from('salons')
+      .insert([salonWithOwner])
+      .select('*')
+      .single();
+    
+    if (error) {
+      console.error('Error creating salon:', error);
+      return { data: null, error };
+    }
+    
+    return { data: data as Salon, error: null };
+  } catch (err) {
+    console.error('Unexpected error creating salon:', err);
+    return { data: null, error: err };
+  }
+}
+
+// Get salons for the current user
+export async function getUserSalons(): Promise<{ data: Salon[] | null, error: any }> {
+  try {
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    
+    if (userError || !userData.user) {
+      console.error('Error getting user:', userError);
+      return { data: null, error: userError || new Error('No authenticated user') };
+    }
+    
+    // Use a type assertion to work with the salons table
+    const { data, error } = await (supabase as any)
+      .from('salons')
+      .select('*, salon_photos(*)')
+      .eq('owner_id', userData.user.id)
+      .order('created_at', { ascending: false });
+    
+    if (error) {
+      console.error('Error fetching user salons:', error);
+      return { data: null, error };
+    }
+    
+    return { data: data as Salon[], error: null };
+  } catch (err) {
+    console.error('Unexpected error fetching user salons:', err);
+    return { data: null, error: err };
+  }
+}
+
+// Get all salons (for search page)
+export async function getAllSalons(): Promise<{ data: Salon[] | null, error: any }> {
+  try {
+    // Use a type assertion to work with the salons table
+    const { data, error } = await (supabase as any)
+      .from('salons')
+      .select('*, salon_photos(*)')
+      .order('created_at', { ascending: false });
+    
+    if (error) {
+      console.error('Error fetching all salons:', error);
+      return { data: null, error };
+    }
+    
+    return { data: data as Salon[], error: null };
+  } catch (err) {
+    console.error('Unexpected error fetching all salons:', err);
+    return { data: null, error: err };
+  }
+}
+
+// Get a specific salon by ID
+export async function getSalonById(salonId: string): Promise<{ data: Salon | null, error: any }> {
+  try {
+    // Use a type assertion to work with the salons table
+    const { data, error } = await (supabase as any)
+      .from('salons')
+      .select('*, salon_photos(*)')
+      .eq('id', salonId)
+      .maybeSingle();
+    
+    if (error) {
+      console.error(`Error fetching salon with ID ${salonId}:`, error);
+      return { data: null, error };
+    }
+    
+    return { data: data as Salon, error: null };
+  } catch (err) {
+    console.error(`Unexpected error fetching salon with ID ${salonId}:`, err);
+    return { data: null, error: err };
+  }
+}
+
+// Update an existing salon
+export async function updateSalon(salonId: string, updates: Partial<Salon>): Promise<{ data: Salon | null, error: any }> {
+  try {
+    // Use a type assertion to work with the salons table
+    const { data, error } = await (supabase as any)
+      .from('salons')
+      .update(updates)
+      .eq('id', salonId)
+      .select('*')
+      .maybeSingle();
+    
+    if (error) {
+      console.error(`Error updating salon with ID ${salonId}:`, error);
+      return { data: null, error };
+    }
+    
+    return { data: data as Salon, error: null };
+  } catch (err) {
+    console.error(`Unexpected error updating salon with ID ${salonId}:`, err);
+    return { data: null, error: err };
+  }
+}
+
+// Delete a salon
+export async function deleteSalon(salonId: string): Promise<{ error: any }> {
+  try {
+    // Use a type assertion to work with the salons table
+    const { error } = await (supabase as any)
+      .from('salons')
+      .delete()
+      .eq('id', salonId);
+    
+    if (error) {
+      console.error(`Error deleting salon with ID ${salonId}:`, error);
+      return { error };
+    }
+    
+    return { error: null };
+  } catch (err) {
+    console.error(`Unexpected error deleting salon with ID ${salonId}:`, err);
+    return { error: err };
+  }
+}

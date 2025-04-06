@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -17,9 +16,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Upload, Trash2 } from "lucide-react";
-import { UserProfile, updateUserProfile, uploadProfileImage, uploadHairstyleImage } from "@/lib/supabase";
+import { 
+  UserProfile, 
+  updateUserProfile, 
+  uploadProfileImage, 
+  uploadHairstyleImage 
+} from "@/lib/supabase";
 
-// Define the form schema with zod
 const formSchema = z.object({
   full_name: z.string().min(2, { message: "Name must be at least 2 characters long" }),
   phone: z.string().optional(),
@@ -42,7 +45,6 @@ export default function EditProfileForm({ profile, onSuccess, onCancel }: EditPr
   const [hairstylePreviews, setHairstylePreviews] = useState<string[]>(profile.hairstyle_photos || []);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
-  // Initialize the form with current profile data
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -52,7 +54,6 @@ export default function EditProfileForm({ profile, onSuccess, onCancel }: EditPr
     },
   });
 
-  // Handle profile image change
   const handleProfileImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
@@ -61,7 +62,6 @@ export default function EditProfileForm({ profile, onSuccess, onCancel }: EditPr
     }
   };
 
-  // Handle hairstyle image change
   const handleHairstyleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
@@ -70,7 +70,6 @@ export default function EditProfileForm({ profile, onSuccess, onCancel }: EditPr
     }
   };
 
-  // Remove hairstyle image
   const removeHairstyleImage = (index: number) => {
     const updatedImages = [...hairstyleImages];
     updatedImages.splice(index, 1);
@@ -81,7 +80,6 @@ export default function EditProfileForm({ profile, onSuccess, onCancel }: EditPr
     setHairstylePreviews(updatedPreviews);
   };
 
-  // Get user initials for avatar fallback
   const getInitials = () => {
     if (profile.full_name) {
       return profile.full_name
@@ -97,14 +95,12 @@ export default function EditProfileForm({ profile, onSuccess, onCancel }: EditPr
   async function onSubmit(data: FormValues) {
     setIsSubmitting(true);
     try {
-      // Create a copy of the profile for updates
       const profileUpdates: Partial<UserProfile> = {
         full_name: data.full_name,
         phone: data.phone,
         bio: data.bio,
       };
 
-      // Upload profile image if selected
       if (profileImage) {
         const profileImageUrl = await uploadProfileImage(profile.id, profileImage);
         if (profileImageUrl) {
@@ -112,12 +108,10 @@ export default function EditProfileForm({ profile, onSuccess, onCancel }: EditPr
         }
       }
 
-      // Upload hairstyle images if any
       if (hairstyleImages.length > 0) {
         const existingPhotos = profile.hairstyle_photos || [];
         const newPhotoUrls: string[] = [];
         
-        // Upload each new hairstyle image
         for (const file of hairstyleImages) {
           const photoUrl = await uploadHairstyleImage(profile.id, file);
           if (photoUrl) {
@@ -125,17 +119,14 @@ export default function EditProfileForm({ profile, onSuccess, onCancel }: EditPr
           }
         }
         
-        // Combine existing and new photo URLs
         profileUpdates.hairstyle_photos = [
           ...existingPhotos.filter(url => hairstylePreviews.includes(url)), 
           ...newPhotoUrls
         ];
       } else if (hairstylePreviews.length !== (profile.hairstyle_photos || []).length) {
-        // If there are no new images but some were removed
         profileUpdates.hairstyle_photos = hairstylePreviews;
       }
 
-      // Update profile in Supabase
       const { error } = await updateUserProfile(profile.id, profileUpdates);
 
       if (error) {
@@ -160,7 +151,6 @@ export default function EditProfileForm({ profile, onSuccess, onCancel }: EditPr
     }
   }
 
-  // Clean up URL.createObjectURL
   useEffect(() => {
     return () => {
       if (profileImagePreview && !profile.avatar_url) {
@@ -178,7 +168,6 @@ export default function EditProfileForm({ profile, onSuccess, onCancel }: EditPr
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        {/* Profile Image Upload */}
         <div className="flex flex-col items-center space-y-4">
           <Avatar className="h-24 w-24">
             {profileImagePreview ? (
@@ -252,7 +241,6 @@ export default function EditProfileForm({ profile, onSuccess, onCancel }: EditPr
           )}
         />
 
-        {/* Hairstyle Photos */}
         <div className="space-y-4">
           <h3 className="font-medium text-base">Hairstyle Photos</h3>
           <p className="text-sm text-muted-foreground">
@@ -260,7 +248,6 @@ export default function EditProfileForm({ profile, onSuccess, onCancel }: EditPr
           </p>
           
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mt-4">
-            {/* Existing hairstyle previews */}
             {hairstylePreviews.map((preview, index) => (
               <div key={index} className="relative group aspect-square">
                 <img 
@@ -281,7 +268,6 @@ export default function EditProfileForm({ profile, onSuccess, onCancel }: EditPr
               </div>
             ))}
             
-            {/* Upload new hairstyle photo button */}
             <label htmlFor="hairstyle-image" className="cursor-pointer border-2 border-dashed border-muted-foreground/25 rounded-md aspect-square flex flex-col items-center justify-center text-muted-foreground hover:border-muted-foreground/50 transition-colors">
               <Upload className="h-8 w-8 mb-2" />
               <span className="text-sm">Add Photo</span>
