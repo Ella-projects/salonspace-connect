@@ -95,7 +95,8 @@ export default function SearchPage() {
       rating: 4.7,
       image: salon.photos?.length ? salon.photos[0].url : "https://placehold.co/600x400/e9ecef/495057?text=Salon+Space",
       description: salon.description || "No description available.",
-      spaces: salon.spaces
+      spaces: salon.spaces,
+      owner_id: salon.owner_id
     };
     
     setDetailsSalon(formattedSalon);

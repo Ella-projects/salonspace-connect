@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -7,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import StartConversationButton from './StartConversationButton';
 
 interface Salon {
-  id: number;
+  id: number | string;  // Updated to accept both number and string
   name: string;
   location: string;
   price: number;
@@ -16,7 +17,7 @@ interface Salon {
   image: string;
   description: string;
   spaces: number;
-  owner_id?: string; // Added owner_id for messaging
+  owner_id?: string;
 }
 
 interface SalonDetailsDialogProps {

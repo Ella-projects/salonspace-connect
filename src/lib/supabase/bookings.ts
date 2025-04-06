@@ -8,7 +8,9 @@ export async function getHairdresserBookings(): Promise<Booking[]> {
     const { data: currentUser } = await supabase.auth.getUser();
     if (!currentUser?.user) return [];
 
-    const { data, error } = await supabase
+    // Direct table access using "as any" to bypass type-checking temporarily
+    // This is necessary because the generated types don't know about our new bookings table yet
+    const { data, error } = await (supabase as any)
       .from('bookings')
       .select('*, salon:salon_id(*)')
       .eq('hairdresser_id', currentUser.user.id)
@@ -29,7 +31,8 @@ export async function getHairdresserBookings(): Promise<Booking[]> {
 // Get bookings for a specific salon (salon owner)
 export async function getSalonBookings(salonId: string): Promise<Booking[]> {
   try {
-    const { data, error } = await supabase
+    // Direct table access using "as any" to bypass type-checking temporarily
+    const { data, error } = await (supabase as any)
       .from('bookings')
       .select('*, hairdresser:hairdresser_id(full_name, email)')
       .eq('salon_id', salonId)
@@ -63,7 +66,8 @@ export async function createBooking(
 
     const formattedDate = bookingDate.toISOString().split('T')[0];
 
-    const { data, error } = await supabase
+    // Direct table access using "as any" to bypass type-checking temporarily
+    const { data, error } = await (supabase as any)
       .from('bookings')
       .insert({
         salon_id: salonId,
