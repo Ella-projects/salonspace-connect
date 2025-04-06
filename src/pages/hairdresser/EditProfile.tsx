@@ -21,6 +21,10 @@ export default function EditProfilePage() {
     navigate("/hairdresser");
   };
 
+  const handleCancel = () => {
+    navigate("/hairdresser");
+  };
+
   if (loading) {
     return <LoadingState />;
   }
@@ -42,7 +46,11 @@ export default function EditProfilePage() {
               <CardDescription>Update your personal information</CardDescription>
             </CardHeader>
             <CardContent>
-              <EditProfileForm profile={profile} onSuccess={handleProfileUpdated} />
+              <EditProfileForm 
+                profile={profile} 
+                onSuccess={handleProfileUpdated} 
+                onCancel={handleCancel} 
+              />
             </CardContent>
           </Card>
         </div>

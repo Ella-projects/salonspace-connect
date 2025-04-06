@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -30,9 +31,10 @@ type FormValues = z.infer<typeof formSchema>;
 interface EditProfileFormProps {
   profile: UserProfile;
   onSuccess: () => void;
+  onCancel: () => void;
 }
 
-export default function EditProfileForm({ profile, onSuccess }: EditProfileFormProps) {
+export default function EditProfileForm({ profile, onSuccess, onCancel }: EditProfileFormProps) {
   const { toast } = useToast();
   const [profileImage, setProfileImage] = useState<File | null>(null);
   const [profileImagePreview, setProfileImagePreview] = useState<string | null>(profile.avatar_url || null);
@@ -294,7 +296,10 @@ export default function EditProfileForm({ profile, onSuccess }: EditProfileFormP
           </div>
         </div>
         
-        <div className="flex justify-end">
+        <div className="flex justify-end gap-4">
+          <Button type="button" variant="outline" onClick={onCancel}>
+            Cancel
+          </Button>
           <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? "Updating..." : "Save Changes"}
           </Button>
