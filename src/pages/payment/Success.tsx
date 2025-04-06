@@ -93,8 +93,8 @@ export default function PaymentSuccessPage() {
     } else if (profile?.role === 'hairdresser') {
       navigate('/hairdresser');
     } else {
-      // If role can't be determined, use a general dashboard route
-      navigate('/dashboard');
+      // If role can't be determined, redirect to home page instead of the non-existent dashboard
+      navigate('/');
     }
   };
 
