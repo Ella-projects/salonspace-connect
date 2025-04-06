@@ -78,15 +78,27 @@ export function DateRangePicker({
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0" align="start">
-          <Calendar
-            initialFocus
-            mode={selectionMode}
-            defaultMonth={dateRange?.from}
-            selected={dateRange}
-            onSelect={onDateRangeChange}
-            numberOfMonths={2}
-            className="pointer-events-auto"
-          />
+          {selectionMode === "single" ? (
+            <Calendar
+              initialFocus
+              mode="single"
+              defaultMonth={dateRange?.from}
+              selected={dateRange?.from}
+              onSelect={(date) => onDateRangeChange(date ? { from: date } : undefined)}
+              numberOfMonths={2}
+              className="pointer-events-auto"
+            />
+          ) : (
+            <Calendar
+              initialFocus
+              mode="range"
+              defaultMonth={dateRange?.from}
+              selected={dateRange}
+              onSelect={onDateRangeChange}
+              numberOfMonths={2}
+              className="pointer-events-auto"
+            />
+          )}
         </PopoverContent>
       </Popover>
     </div>
