@@ -9,6 +9,56 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      bookings: {
+        Row: {
+          booking_date: string
+          booking_time: string | null
+          created_at: string | null
+          hairdresser_id: string
+          id: string
+          payment_amount: number
+          payment_status: string
+          reference: string
+          salon_id: string
+          status: string
+          updated_at: string | null
+        }
+        Insert: {
+          booking_date: string
+          booking_time?: string | null
+          created_at?: string | null
+          hairdresser_id: string
+          id?: string
+          payment_amount: number
+          payment_status?: string
+          reference: string
+          salon_id: string
+          status?: string
+          updated_at?: string | null
+        }
+        Update: {
+          booking_date?: string
+          booking_time?: string | null
+          created_at?: string | null
+          hairdresser_id?: string
+          id?: string
+          payment_amount?: number
+          payment_status?: string
+          reference?: string
+          salon_id?: string
+          status?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bookings_salon_id_fkey"
+            columns: ["salon_id"]
+            isOneToOne: false
+            referencedRelation: "salons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       conversations: {
         Row: {
           booking_reference: string | null

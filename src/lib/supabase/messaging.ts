@@ -1,4 +1,3 @@
-
 import { supabase } from '@/integrations/supabase/client';
 import { Conversation, Message } from './types';
 
@@ -173,4 +172,29 @@ export function subscribeToConversations(userId: string, callback: (conversation
   return () => {
     supabase.removeChannel(channel);
   };
+}
+
+// Start conversation and navigate to the chat page
+export async function startConversationAndNavigate(
+  salonId: string,
+  salonOwnerId: string,
+  bookingReference: string,
+  navigate: (path: string) => void
+): Promise<void> {
+  try {
+    const { success, conversation, error } = await createConversation(
+      salonId,
+      salonOwnerId,
+      bookingReference
+    );
+    
+    if (success && conversation) {
+      navigate(`/messages?conversation=${conversation.id}`);
+    } else {
+      throw error || new Error('Failed to create conversation');
+    }
+  } catch (error) {
+    console.error('Error starting conversation:', error);
+    throw error;
+  }
 }

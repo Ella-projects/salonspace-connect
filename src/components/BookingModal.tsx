@@ -8,15 +8,15 @@ import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
-import { getSupabaseConfig, createConversation } from "@/lib/supabase";
+import { getSupabaseConfig, createBooking } from "@/lib/supabase";
 import { usePayment } from "@/contexts/PaymentContext";
 
 interface BookingModalProps {
   isOpen: boolean;
   onClose: () => void;
   salonName: string;
-  salonId: string; // Changed to string to match UUID format from Supabase
-  salonOwnerId: string; // Added salon owner ID
+  salonId: string;
+  salonOwnerId: string;
   price?: number;
 }
 
@@ -25,7 +25,7 @@ export default function BookingModal({
   onClose, 
   salonName, 
   salonId,
-  salonOwnerId, // Added parameter
+  salonOwnerId,
   price 
 }: BookingModalProps) {
   const [date, setDate] = useState<Date | undefined>(undefined);
@@ -74,17 +74,30 @@ export default function BookingModal({
       const description = `Salon Space: ${salonName} - ${formattedDate}`;
       const bookingReference = `${salonName}-${formattedDate}-${Date.now().toString().substr(-6)}`;
       
-      // Create a conversation for the booking if user is a hairdresser
+      // Create the booking in the database
       if (profile?.role === "hairdresser") {
-        const { success, error } = await createConversation(salonId, salonOwnerId, bookingReference);
+        const { success, error } = await createBooking(
+          salonId,
+          date,
+          null, // No specific time for now
+          amount,
+          bookingReference
+        );
         
         if (success) {
           toast({
-            title: "Message channel created",
-            description: "You can now message the salon owner about your booking",
+            title: "Booking created",
+            description: "Your booking has been successfully created",
           });
         } else if (error) {
-          console.error("Failed to create conversation:", error);
+          console.error("Failed to create booking:", error);
+          toast({
+            title: "Booking Error",
+            description: "Failed to create your booking. Please try again.",
+            variant: "destructive",
+          });
+          setIsSubmitting(false);
+          return;
         }
       }
       

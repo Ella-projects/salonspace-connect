@@ -41,6 +41,26 @@ export interface SalonPhoto {
   created_at?: string;
 }
 
+// Booking type definition
+export interface Booking {
+  id: string;
+  hairdresser_id: string;
+  salon_id: string;
+  booking_date: string;
+  booking_time?: string;
+  status: 'confirmed' | 'cancelled' | 'completed';
+  payment_amount: number;
+  payment_status: 'paid' | 'pending' | 'refunded';
+  reference: string;
+  created_at: string;
+  updated_at: string;
+  salon?: Salon;
+  hairdresser?: {
+    full_name: string;
+    email: string;
+  };
+}
+
 // Messaging type definitions
 export interface Conversation {
   id: string;
