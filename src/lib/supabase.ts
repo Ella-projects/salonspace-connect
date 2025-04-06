@@ -158,9 +158,24 @@ export function getSupabaseConfig() {
 // Create a new salon
 export async function createSalon(salonData: Omit<Salon, 'id' | 'owner_id' | 'created_at' | 'updated_at'>): Promise<{ data: Salon | null, error: any }> {
   try {
-    const { data, error } = await supabase
+    // Get the current user's ID
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    
+    if (userError || !userData.user) {
+      console.error('Error getting user:', userError);
+      return { data: null, error: userError || new Error('No authenticated user') };
+    }
+    
+    // Add the owner_id to the salon data
+    const salonWithOwner = {
+      ...salonData,
+      owner_id: userData.user.id
+    };
+    
+    // Use a type assertion to work with the salons table
+    const { data, error } = await (supabase as any)
       .from('salons')
-      .insert([salonData])
+      .insert([salonWithOwner])
       .select('*')
       .single();
     
@@ -186,7 +201,8 @@ export async function getUserSalons(): Promise<{ data: Salon[] | null, error: an
       return { data: null, error: userError || new Error('No authenticated user') };
     }
     
-    const { data, error } = await supabase
+    // Use a type assertion to work with the salons table
+    const { data, error } = await (supabase as any)
       .from('salons')
       .select('*, salon_photos(*)')
       .eq('owner_id', userData.user.id)
@@ -207,7 +223,8 @@ export async function getUserSalons(): Promise<{ data: Salon[] | null, error: an
 // Get all salons (for search page)
 export async function getAllSalons(): Promise<{ data: Salon[] | null, error: any }> {
   try {
-    const { data, error } = await supabase
+    // Use a type assertion to work with the salons table
+    const { data, error } = await (supabase as any)
       .from('salons')
       .select('*, salon_photos(*)')
       .order('created_at', { ascending: false });
@@ -227,7 +244,8 @@ export async function getAllSalons(): Promise<{ data: Salon[] | null, error: any
 // Get a specific salon by ID
 export async function getSalonById(salonId: string): Promise<{ data: Salon | null, error: any }> {
   try {
-    const { data, error } = await supabase
+    // Use a type assertion to work with the salons table
+    const { data, error } = await (supabase as any)
       .from('salons')
       .select('*, salon_photos(*)')
       .eq('id', salonId)
@@ -248,7 +266,8 @@ export async function getSalonById(salonId: string): Promise<{ data: Salon | nul
 // Update an existing salon
 export async function updateSalon(salonId: string, updates: Partial<Salon>): Promise<{ data: Salon | null, error: any }> {
   try {
-    const { data, error } = await supabase
+    // Use a type assertion to work with the salons table
+    const { data, error } = await (supabase as any)
       .from('salons')
       .update(updates)
       .eq('id', salonId)
@@ -270,7 +289,8 @@ export async function updateSalon(salonId: string, updates: Partial<Salon>): Pro
 // Delete a salon
 export async function deleteSalon(salonId: string): Promise<{ error: any }> {
   try {
-    const { error } = await supabase
+    // Use a type assertion to work with the salons table
+    const { error } = await (supabase as any)
       .from('salons')
       .delete()
       .eq('id', salonId);
@@ -290,7 +310,8 @@ export async function deleteSalon(salonId: string): Promise<{ error: any }> {
 // Add a photo to a salon
 export async function addSalonPhoto(salonId: string, photoUrl: string): Promise<{ data: SalonPhoto | null, error: any }> {
   try {
-    const { data, error } = await supabase
+    // Use a type assertion to work with the salon_photos table
+    const { data, error } = await (supabase as any)
       .from('salon_photos')
       .insert([{ salon_id: salonId, url: photoUrl }])
       .select('*')
@@ -311,7 +332,8 @@ export async function addSalonPhoto(salonId: string, photoUrl: string): Promise<
 // Delete a salon photo
 export async function deleteSalonPhoto(photoId: string): Promise<{ error: any }> {
   try {
-    const { error } = await supabase
+    // Use a type assertion to work with the salon_photos table
+    const { error } = await (supabase as any)
       .from('salon_photos')
       .delete()
       .eq('id', photoId);
