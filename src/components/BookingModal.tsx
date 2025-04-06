@@ -72,7 +72,7 @@ export default function BookingModal({
       const amount = price ?? 3500;
       const formattedDate = format(date, "MMM dd, yyyy");
       const description = `Salon Space: ${salonName} - ${formattedDate}`;
-      const bookingReference = `${salonName}-${formattedDate}-${Date.now().toString().substr(-6)}`;
+      const bookingReference = `${salonName}-${formattedDate}-${Date.now().toString().substring(-6)}`;
       
       console.log("Attempting to create booking with:", {
         salonId,
@@ -83,7 +83,7 @@ export default function BookingModal({
       
       // Create the booking in the database
       if (profile?.role === "hairdresser") {
-        const { success, error } = await createBooking(
+        const { success, error, booking } = await createBooking(
           salonId,
           date,
           null, // No specific time for now

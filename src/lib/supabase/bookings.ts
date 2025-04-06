@@ -90,7 +90,7 @@ export async function createBooking(
       return { success: false, error };
     }
 
-    return { success: true, booking: data as unknown as Booking };
+    return { success: true, booking: data[0] as unknown as Booking };
   } catch (err) {
     console.error('Unexpected error creating booking:', err);
     return { success: false, error: err };

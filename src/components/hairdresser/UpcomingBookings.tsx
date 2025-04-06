@@ -1,11 +1,11 @@
 
 import React, { useState, useEffect } from "react";
 import { Clock, MapPin } from "lucide-react";
-import { getHairdresserBookings, Booking } from "@/lib/supabase";
-import { format, isToday, isTomorrow, addDays, parseISO } from "date-fns";
+import { getHairdresserBookings } from "@/lib/supabase";
+import { format, isToday, isTomorrow, parseISO } from "date-fns";
 
 export default function UpcomingBookings() {
-  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -24,7 +24,7 @@ export default function UpcomingBookings() {
     fetchBookings();
   }, []);
 
-  const formatBookingDate = (dateString: string) => {
+  const formatBookingDate = (dateString) => {
     try {
       const date = parseISO(dateString);
       if (isToday(date)) {
