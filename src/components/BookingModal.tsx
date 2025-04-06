@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { X, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,7 @@ import { format } from "date-fns";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { getSupabaseConfig } from "@/lib/supabase";
+import { usePayment } from "@/contexts/PaymentContext";
 
 interface BookingModalProps {
   isOpen: boolean;
@@ -22,6 +24,7 @@ export default function BookingModal({ isOpen, onClose, salonName, salonId }: Bo
   const { toast } = useToast();
   const { session } = useAuth();
   const navigate = useNavigate();
+  const { initiatePayment } = usePayment();
 
   useEffect(() => {
     // Log Supabase configuration
@@ -55,14 +58,28 @@ export default function BookingModal({ isOpen, onClose, salonName, salonId }: Bo
 
     setIsSubmitting(true);
     
-    // Simulate API call
+    // Simulate API call for booking
     setTimeout(() => {
       setIsSubmitting(false);
       onClose();
       
       toast({
-        title: "Booking successful!",
+        title: "Booking confirmed!",
         description: `You've booked ${salonName} for ${format(date, "EEEE, MMMM do")}`,
+      });
+      
+      // Prepare payment data - we'll use a standard price for salon space booking
+      const amount = 3500; // $35.00 in cents
+      const description = `Salon Space: ${salonName} - ${format(date, "MMM dd, yyyy")}`;
+      
+      // Proceed to payment after booking is confirmed
+      initiatePayment(amount, description).catch(error => {
+        console.error("Payment initiation failed:", error);
+        toast({
+          title: "Payment Error",
+          description: "There was an issue processing your payment. Please try again.",
+          variant: "destructive",
+        });
       });
     }, 1500);
   };
@@ -115,6 +132,11 @@ export default function BookingModal({ isOpen, onClose, salonName, salonId }: Bo
               <p className="mt-1">Please log in or sign up to confirm your booking.</p>
             </div>
           )}
+
+          <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-md text-green-800 text-sm">
+            <p className="font-medium">Booking Fee: $35.00</p>
+            <p className="mt-1">You'll be directed to the payment page after confirming your booking.</p>
+          </div>
         </div>
 
         <DialogFooter>
@@ -130,7 +152,7 @@ export default function BookingModal({ isOpen, onClose, salonName, salonId }: Bo
             disabled={!date || isSubmitting}
             className="min-w-[120px]"
           >
-            {isSubmitting ? "Booking..." : "Confirm Booking"}
+            {isSubmitting ? "Booking..." : "Confirm & Pay"}
           </Button>
         </DialogFooter>
       </DialogContent>
