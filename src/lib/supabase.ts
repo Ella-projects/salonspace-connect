@@ -12,5 +12,7 @@ export {
   deleteSalon
 } from './supabase/salons';
 export * from './supabase/photos';
+// Export messaging functions
+export * from './supabase/messaging';
 // Export utils last to ensure its version of convertDateRangeForStorage is used
 export * from './supabase/utils';

@@ -1,18 +1,21 @@
 
-import React from "react";
+import React, { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import ErrorState from "@/components/shared/ErrorState";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 // Import salon owner components
 import Header from "@/components/salon-owner/Header";
 import ManageSalonCard from "@/components/salon-owner/ManageSalonCard";
+import MessagingPanel from "@/components/messaging/MessagingPanel";
 
 export default function SalonOwnerDashboard() {
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const [activeTab, setActiveTab] = useState("salons");
 
   const handleSignOut = async () => {
     await signOut();
@@ -31,11 +34,25 @@ export default function SalonOwnerDashboard() {
       
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-7xl mx-auto">
-          {/* Main content - only the Manage Salon card */}
+          {/* Main content with tabs */}
           <div className="my-6">
             <h1 className="text-2xl font-bold mb-2">Welcome, {profile?.full_name}</h1>
-            <p className="text-muted-foreground mb-8">Manage your salon listings and bookings</p>
-            <ManageSalonCard />
+            <p className="text-muted-foreground mb-4">Manage your salon listings and bookings</p>
+            
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+              <TabsList className="mb-6">
+                <TabsTrigger value="salons">Salons</TabsTrigger>
+                <TabsTrigger value="messages">Messages</TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="salons" className="mt-0">
+                <ManageSalonCard />
+              </TabsContent>
+              
+              <TabsContent value="messages" className="mt-0">
+                <MessagingPanel />
+              </TabsContent>
+            </Tabs>
           </div>
         </div>
       </div>

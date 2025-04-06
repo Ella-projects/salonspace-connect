@@ -9,6 +9,88 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      conversations: {
+        Row: {
+          booking_reference: string | null
+          created_at: string | null
+          hairdresser_id: string
+          hairdresser_unread: number | null
+          id: string
+          last_message_at: string | null
+          salon_id: string
+          salon_owner_id: string
+          salon_owner_unread: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          booking_reference?: string | null
+          created_at?: string | null
+          hairdresser_id: string
+          hairdresser_unread?: number | null
+          id?: string
+          last_message_at?: string | null
+          salon_id: string
+          salon_owner_id: string
+          salon_owner_unread?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          booking_reference?: string | null
+          created_at?: string | null
+          hairdresser_id?: string
+          hairdresser_unread?: number | null
+          id?: string
+          last_message_at?: string | null
+          salon_id?: string
+          salon_owner_id?: string
+          salon_owner_unread?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversations_salon_id_fkey"
+            columns: ["salon_id"]
+            isOneToOne: false
+            referencedRelation: "salons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      messages: {
+        Row: {
+          content: string
+          conversation_id: string
+          created_at: string | null
+          id: string
+          read_at: string | null
+          sender_id: string
+        }
+        Insert: {
+          content: string
+          conversation_id: string
+          created_at?: string | null
+          id?: string
+          read_at?: string | null
+          sender_id: string
+        }
+        Update: {
+          content?: string
+          conversation_id?: string
+          created_at?: string | null
+          id?: string
+          read_at?: string | null
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -132,7 +214,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      reset_unread_count: {
+        Args: {
+          _conversation_id: string
+          _user_id: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

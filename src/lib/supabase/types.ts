@@ -40,3 +40,27 @@ export interface SalonPhoto {
   url: string;
   created_at?: string;
 }
+
+// Messaging type definitions
+export interface Conversation {
+  id: string;
+  salon_id: string;
+  hairdresser_id: string;
+  salon_owner_id: string;
+  booking_reference?: string;
+  created_at: string;
+  updated_at: string;
+  last_message_at: string;
+  hairdresser_unread: number;
+  salon_owner_unread: number;
+  salon?: Salon;
+}
+
+export interface Message {
+  id: string;
+  conversation_id: string;
+  sender_id: string;
+  content: string;
+  created_at: string;
+  read_at?: string;
+}
