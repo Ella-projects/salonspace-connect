@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, MapPin, Calendar, Filter, Eye } from "lucide-react";
@@ -15,7 +14,7 @@ import { getAllSalons, Salon } from "@/lib/supabase";
 
 export default function SearchPage() {
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedSalon, setSelectedSalon] = useState<{id: number, name: string, price?: number} | null>(null);
+  const [selectedSalon, setSelectedSalon] = useState<{id: string, name: string, ownerId: string, price?: number} | null>(null);
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [detailsSalon, setDetailsSalon] = useState<any>(null);
@@ -25,7 +24,6 @@ export default function SearchPage() {
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  // Fetch all salons
   useEffect(() => {
     const fetchSalons = async () => {
       try {
@@ -55,7 +53,6 @@ export default function SearchPage() {
     fetchSalons();
   }, [toast]);
 
-  // Filter salons based on search term
   useEffect(() => {
     if (!searchTerm) {
       setFilteredSalons(salonSpaces);
@@ -71,13 +68,13 @@ export default function SearchPage() {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    // Search already happens in real-time via the useEffect above
   };
 
   const handleBookClick = (salon: Salon) => {
     setSelectedSalon({
-      id: parseInt(salon.id), // Converting UUID to number for compatibility
+      id: salon.id,
       name: salon.name,
+      ownerId: salon.owner_id,
       price: salon.daily_rate
     });
     setIsBookingModalOpen(true);
@@ -89,14 +86,13 @@ export default function SearchPage() {
   };
 
   const handleViewDetails = (salon: Salon) => {
-    // Convert the Salon object to match SalonDetailsDialog expected format
     const formattedSalon = {
-      id: parseInt(salon.id), // Converting UUID to number for compatibility
+      id: salon.id,
       name: salon.name,
       location: `${salon.address}, ${salon.city}`,
       price: salon.daily_rate,
       displayPrice: `$${(salon.daily_rate / 100).toFixed(2)}/day`,
-      rating: 4.7, // Placeholder rating
+      rating: 4.7,
       image: salon.photos?.length ? salon.photos[0].url : "https://placehold.co/600x400/e9ecef/495057?text=Salon+Space",
       description: salon.description || "No description available.",
       spaces: salon.spaces
@@ -208,7 +204,6 @@ export default function SearchPage() {
                       </div>
                     </div>
 
-                    {/* Action buttons - View Details and Book */}
                     <div className="grid grid-cols-2 gap-2 mt-4">
                       <Button 
                         variant="outline" 
@@ -238,18 +233,17 @@ export default function SearchPage() {
       </main>
       <Footer />
       
-      {/* Booking Modal */}
       {selectedSalon && (
         <BookingModal
           isOpen={isBookingModalOpen}
           onClose={closeBookingModal}
           salonName={selectedSalon.name}
           salonId={selectedSalon.id}
+          salonOwnerId={selectedSalon.ownerId}
           price={selectedSalon.price}
         />
       )}
       
-      {/* Salon Details Dialog */}
       <SalonDetailsDialog 
         open={isDetailsDialogOpen}
         onOpenChange={setIsDetailsDialogOpen}

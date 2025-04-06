@@ -8,15 +8,16 @@ import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
-import { getSupabaseConfig } from "@/lib/supabase";
+import { getSupabaseConfig, createConversation } from "@/lib/supabase";
 import { usePayment } from "@/contexts/PaymentContext";
 
 interface BookingModalProps {
   isOpen: boolean;
   onClose: () => void;
   salonName: string;
-  salonId: number;
-  price?: number; // Optional price prop with default in handleBooking
+  salonId: string; // Changed to string to match UUID format from Supabase
+  salonOwnerId: string; // Added salon owner ID
+  price?: number;
 }
 
 export default function BookingModal({ 
@@ -24,12 +25,13 @@ export default function BookingModal({
   onClose, 
   salonName, 
   salonId,
+  salonOwnerId, // Added parameter
   price 
 }: BookingModalProps) {
   const [date, setDate] = useState<Date | undefined>(undefined);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
   const navigate = useNavigate();
   const { initiatePayment, isProcessing } = usePayment();
 
@@ -68,7 +70,23 @@ export default function BookingModal({
     try {
       // Use the provided price or default to 3500 cents ($35.00)
       const amount = price ?? 3500;
-      const description = `Salon Space: ${salonName} - ${format(date, "MMM dd, yyyy")}`;
+      const formattedDate = format(date, "MMM dd, yyyy");
+      const description = `Salon Space: ${salonName} - ${formattedDate}`;
+      const bookingReference = `${salonName}-${formattedDate}-${Date.now().toString().substr(-6)}`;
+      
+      // Create a conversation for the booking if user is a hairdresser
+      if (profile?.role === "hairdresser") {
+        const { success, error } = await createConversation(salonId, salonOwnerId, bookingReference);
+        
+        if (success) {
+          toast({
+            title: "Message channel created",
+            description: "You can now message the salon owner about your booking",
+          });
+        } else if (error) {
+          console.error("Failed to create conversation:", error);
+        }
+      }
       
       // Notify user about the booking
       toast({
