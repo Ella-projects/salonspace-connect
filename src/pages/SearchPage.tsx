@@ -1,7 +1,7 @@
 
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, MapPin, Calendar, Filter } from "lucide-react";
+import { Search, MapPin, Calendar, Filter, Eye } from "lucide-react";
 import NavBar from "@/components/NavBar";
 import Footer from "@/components/Footer";
 import { Card, CardContent } from "@/components/ui/card";
@@ -27,6 +27,7 @@ export default function SearchPage() {
       price: "$35/day",
       rating: 4.8,
       image: "https://placehold.co/600x400/e9ecef/495057?text=Salon+Space",
+      description: "A luxurious salon space perfect for stylists looking for an upscale environment."
     },
     {
       id: 2,
@@ -35,6 +36,7 @@ export default function SearchPage() {
       price: "$40/day",
       rating: 4.6,
       image: "https://placehold.co/600x400/e9ecef/495057?text=Salon+Space",
+      description: "Contemporary space with state-of-the-art equipment in a bustling neighborhood."
     },
     {
       id: 3,
@@ -43,6 +45,7 @@ export default function SearchPage() {
       price: "$30/day",
       rating: 4.7,
       image: "https://placehold.co/600x400/e9ecef/495057?text=Salon+Space",
+      description: "Cozy and welcoming salon space with affordable rates and loyal clientele."
     },
     {
       id: 4,
@@ -51,6 +54,7 @@ export default function SearchPage() {
       price: "$45/day",
       rating: 4.9,
       image: "https://placehold.co/600x400/e9ecef/495057?text=Salon+Space",
+      description: "Prime location in the heart of Manhattan, ideal for experienced stylists."
     },
   ];
 
@@ -62,6 +66,15 @@ export default function SearchPage() {
   const closeBookingModal = () => {
     setIsBookingModalOpen(false);
     setSelectedSalon(null);
+  };
+
+  const handleViewDetails = (salonId: number) => {
+    toast({
+      title: "Details View",
+      description: "Salon details feature coming soon!",
+    });
+    // This would navigate to a salon details page in a real implementation
+    // For example: navigate(`/salons/${salonId}`);
   };
 
   return (
@@ -133,9 +146,23 @@ export default function SearchPage() {
                       </div>
                       <span className="ml-1 text-sm font-medium">{salon.rating}</span>
                     </div>
+                  </div>
+
+                  {/* Action buttons - View Details and Book */}
+                  <div className="grid grid-cols-2 gap-2 mt-4">
                     <Button 
                       variant="outline" 
                       size="sm" 
+                      className="w-full"
+                      onClick={() => handleViewDetails(salon.id)}
+                    >
+                      <Eye className="mr-2 h-3.5 w-3.5" />
+                      View Details
+                    </Button>
+                    <Button 
+                      variant="default" 
+                      size="sm" 
+                      className="w-full"
                       onClick={() => handleBookClick({id: salon.id, name: salon.name})}
                     >
                       <Calendar className="mr-2 h-3.5 w-3.5" />
