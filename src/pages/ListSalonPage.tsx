@@ -1,5 +1,6 @@
 
-import React from "react";
+import React, { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import NavBar from "@/components/NavBar";
 import Footer from "@/components/Footer";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,8 +9,14 @@ import { SalonForm } from "@/components/salon/SalonForm";
 import { PhotoUploader } from "@/components/salon/PhotoUploader";
 import { SalonFormActions } from "@/components/salon/SalonFormActions";
 import { useSalonForm } from "@/hooks/useSalonForm";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
 
 export default function ListSalonPage() {
+  const navigate = useNavigate();
+  const { session, user, profile } = useAuth();
+  const { toast } = useToast();
+  
   const {
     dateRange,
     setDateRange,
@@ -22,12 +29,41 @@ export default function ListSalonPage() {
     formSubmit
   } = useSalonForm();
 
+  // Check if user is authenticated and has the salon_owner role
+  useEffect(() => {
+    if (!session || !user) {
+      toast({
+        title: "Authentication required",
+        description: "Please log in to list your salon space.",
+        variant: "destructive",
+      });
+      navigate('/auth/login');
+      return;
+    }
+
+    // Check if user is a salon owner
+    if (profile && profile.role !== 'salon_owner') {
+      toast({
+        title: "Access restricted",
+        description: "Only salon owners can list salon spaces.",
+        variant: "destructive",
+      });
+      navigate('/');
+      return;
+    }
+  }, [session, user, profile, navigate, toast]);
+
   const handleFormSubmit = () => {
     const formElement = document.querySelector('form');
     if (formElement) {
       formElement.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
     }
   };
+
+  // Show loading state while checking authentication
+  if (!session || !user) {
+    return null; // Return nothing while redirecting
+  }
 
   return (
     <div className="min-h-screen bg-background flex flex-col">

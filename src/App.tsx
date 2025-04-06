@@ -136,7 +136,12 @@ const App = () => (
               <Route path="/payment/success" element={<PaymentSuccessPage />} />
               <Route path="/payment/cancel" element={<PaymentCancelPage />} />
               <Route path="/search" element={<SearchPage />} />
-              <Route path="/list-salon" element={<ListSalonPage />} />
+              
+              <Route path="/list-salon" element={
+                <ProtectedRoute allowedRoles={["salon_owner"]}>
+                  <ListSalonPage />
+                </ProtectedRoute>
+              } />
               
               <Route path="*" element={<NotFound />} />
             </Routes>
