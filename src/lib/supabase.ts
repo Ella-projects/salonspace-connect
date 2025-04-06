@@ -13,6 +13,7 @@ export interface UserProfile {
   created_at: string;
   avatar_url?: string;
   phone?: string;
+  bio?: string;
 }
 
 // Database helper functions
@@ -35,6 +36,26 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
   } catch (err) {
     console.error('Unexpected error fetching user profile:', err);
     return null;
+  }
+}
+
+// Function to update user profile
+export async function updateUserProfile(userId: string, updates: Partial<UserProfile>): Promise<{data: UserProfile | null, error: any}> {
+  try {
+    const { data, error } = await supabase
+      .from('profiles')
+      .update(updates)
+      .eq('id', userId)
+      .select('*')
+      .maybeSingle();
+    
+    return { 
+      data: data as UserProfile | null, 
+      error 
+    };
+  } catch (err) {
+    console.error('Unexpected error updating user profile:', err);
+    return { data: null, error: err };
   }
 }
 

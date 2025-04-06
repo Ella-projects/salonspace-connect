@@ -11,6 +11,7 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Link, useNavigate } from "react-router-dom";
 
 interface HeaderProps {
   handleSignOut: () => Promise<void>;
@@ -18,6 +19,8 @@ interface HeaderProps {
 }
 
 export default function Header({ handleSignOut, fullName }: HeaderProps) {
+  const navigate = useNavigate();
+  
   // Function to get user initials for avatar
   const getInitials = () => {
     if (fullName) {
@@ -29,6 +32,10 @@ export default function Header({ handleSignOut, fullName }: HeaderProps) {
         .substring(0, 2);
     }
     return 'HD'; // Default for Hairdresser
+  };
+
+  const handleEditProfile = () => {
+    navigate("/hairdresser/edit-profile");
   };
   
   return (
@@ -56,7 +63,7 @@ export default function Header({ handleSignOut, fullName }: HeaderProps) {
                   </SheetDescription>
                 </SheetHeader>
                 <div className="mt-6 space-y-1">
-                  <Button variant="ghost" className="w-full justify-start">
+                  <Button variant="ghost" className="w-full justify-start" onClick={handleEditProfile}>
                     <UserRound className="mr-2 h-4 w-4" />
                     Edit Profile
                   </Button>
@@ -86,7 +93,7 @@ export default function Header({ handleSignOut, fullName }: HeaderProps) {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleEditProfile}>
                     <UserRound className="mr-2 h-4 w-4" />
                     Edit Profile
                   </DropdownMenuItem>
