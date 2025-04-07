@@ -72,7 +72,8 @@ export default function BookingModal({
       const amount = price ?? 3500;
       const formattedDate = format(date, "MMM dd, yyyy");
       const description = `Salon Space: ${salonName} - ${formattedDate}`;
-      // Fix the reference generation to use slice(-6) instead of substring
+      
+      // Generate a unique booking reference with slice(-6)
       const bookingReference = `${salonName}-${formattedDate}-${Date.now().toString().slice(-6)}`;
       
       console.log("Attempting to create booking with:", {
@@ -95,7 +96,7 @@ export default function BookingModal({
         if (success) {
           toast({
             title: "Booking created",
-            description: "Your booking has been successfully created",
+            description: "Your booking has been successfully created and a conversation with the salon owner has been initialized.",
           });
           
           // Close modal before payment to avoid UI confusion

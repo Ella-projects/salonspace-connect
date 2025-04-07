@@ -1,3 +1,4 @@
+
 import { supabase } from '@/integrations/supabase/client';
 import { Booking } from './types';
 
@@ -73,7 +74,7 @@ export async function createBooking(
       reference
     });
 
-    // Explicitly cast UUID strings to ensure PostgreSQL recognizes them as UUIDs
+    // Call the create_booking RPC function
     const { data, error } = await supabase.rpc('create_booking', {
       p_salon_id: salonId,
       p_hairdresser_id: currentUser.user.id,
@@ -88,6 +89,8 @@ export async function createBooking(
       return { success: false, error };
     }
 
+    // The booking creation was successful
+    // The create_conversation_on_booking trigger will automatically create a conversation
     return { success: true, booking: data[0] as unknown as Booking };
   } catch (err) {
     console.error('Unexpected error creating booking:', err);

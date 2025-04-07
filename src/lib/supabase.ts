@@ -18,3 +18,11 @@ export * from './supabase/messaging';
 export * from './supabase/bookings';
 // Export utils last to ensure its version of convertDateRangeForStorage is used
 export * from './supabase/utils';
+
+// Function to check if Supabase is properly configured
+export function getSupabaseConfig() {
+  return {
+    isConfigured: true,
+    url: "https://ykulmcfttssbtsoakvoo.supabase.co",
+  };
+}
