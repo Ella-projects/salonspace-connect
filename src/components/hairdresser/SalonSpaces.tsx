@@ -3,77 +3,77 @@ import React, { useState } from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Search, Calendar, MapPin, ChevronRight, Scissors } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import UpcomingBookings from "./UpcomingBookings";
 
 export default function SalonSpaces() {
-  const [activeView, setActiveView] = useState<"spaces" | "bookings">("spaces");
-  const navigate = useNavigate();
+  const [showBookings, setShowBookings] = useState(false);
+
+  const toggleBookings = () => {
+    setShowBookings(prev => !prev);
+  };
 
   return (
     <Card className="col-span-1 lg:col-span-2 lg:row-span-2 animate-fade-in overflow-hidden">
       <CardHeader className="bg-accent/5 pb-6">
         <CardTitle className="flex items-center gap-2">
-          {activeView === "spaces" && <MapPin className="h-5 w-5" />}
-          {activeView === "bookings" && <Calendar className="h-5 w-5" />}
-          
-          {activeView === "spaces" && "Available Salon Spaces"}
-          {activeView === "bookings" && "My Bookings"}
+          <MapPin className="h-5 w-5" />
+          {showBookings ? "My Bookings" : "Available Salon Spaces"}
         </CardTitle>
         <CardDescription>
-          {activeView === "spaces" && "Find and book spaces that match your style and budget"}
-          {activeView === "bookings" && "Manage your upcoming salon space bookings"}
+          {showBookings 
+            ? "Manage your upcoming salon space bookings"
+            : "Find and book spaces that match your style and budget"
+          }
         </CardDescription>
       </CardHeader>
       <CardContent className="pt-6">
         <div className="space-y-4">
           {/* Action buttons */}
-          <ActionButtons activeView={activeView} setActiveView={setActiveView} navigate={navigate} />
+          <ActionButtons toggleBookings={toggleBookings} showBookings={showBookings} />
           
           {/* Content based on selected view */}
-          {activeView === "spaces" && <FeaturedSpaces />}
-          {activeView === "bookings" && <UpcomingBookings />}
+          {showBookings ? (
+            <div className="mt-6">
+              <UpcomingBookings />
+            </div>
+          ) : (
+            <FeaturedSpaces />
+          )}
         </div>
       </CardContent>
+      {/* The CardFooter section is removed completely */}
     </Card>
   );
 }
 
-interface ActionButtonsProps {
-  activeView: "spaces" | "bookings";
-  setActiveView: (view: "spaces" | "bookings") => void;
-  navigate: (path: string) => void;
-}
-
-function ActionButtons({ activeView, setActiveView, navigate }: ActionButtonsProps) {
-  const handleMessagesClick = () => {
-    navigate("/hairdresser?tab=messages");
-  };
-
+function ActionButtons({ toggleBookings, showBookings }) {
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <Button 
-        className={`h-10 ${activeView === "spaces" ? "bg-accent hover:bg-accent/90" : "bg-secondary hover:bg-secondary/90"}`}
-        onClick={() => setActiveView("spaces")}
+        className={`h-10 ${showBookings ? "bg-secondary hover:bg-secondary/90" : "bg-accent hover:bg-accent/90"}`}
+        asChild={!showBookings}
+        onClick={showBookings ? toggleBookings : undefined}
       >
-        <Search className="mr-2 h-4 w-4" />
-        Find Spaces
+        {!showBookings ? (
+          <Link to="/search">
+            <Search className="mr-2 h-4 w-4" />
+            Find Spaces
+          </Link>
+        ) : (
+          <>
+            <Search className="mr-2 h-4 w-4" />
+            Find Spaces
+          </>
+        )}
       </Button>
       <Button 
-        variant={activeView === "bookings" ? "default" : "outline"}
-        className={`h-10 ${activeView === "bookings" ? "bg-accent hover:bg-accent/90" : ""}`}
-        onClick={() => setActiveView("bookings")}
+        variant={showBookings ? "default" : "outline"}
+        className={`h-10 ${showBookings ? "bg-accent hover:bg-accent/90" : ""}`}
+        onClick={toggleBookings}
       >
         <Calendar className="mr-2 h-4 w-4" />
         My Bookings
-      </Button>
-      <Button 
-        variant="outline"
-        className="h-10"
-        onClick={handleMessagesClick}
-      >
-        <MessageSquare className="mr-2 h-4 w-4" />
-        Messages
       </Button>
     </div>
   );
@@ -112,5 +112,3 @@ function FeaturedSpaces() {
     </div>
   );
 }
-
-import { MessageSquare } from "lucide-react";
