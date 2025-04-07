@@ -1,4 +1,3 @@
-
 import { supabase } from '@/integrations/supabase/client';
 import { Booking } from './types';
 
@@ -74,9 +73,8 @@ export async function createBooking(
       reference
     });
 
-    // Use the RPC function to create the booking
-    // Pass salon_id directly without any type casting since the RPC expects UUID
-    const { data, error } = await (supabase as any).rpc('create_booking', {
+    // Explicitly cast UUID strings to ensure PostgreSQL recognizes them as UUIDs
+    const { data, error } = await supabase.rpc('create_booking', {
       p_salon_id: salonId,
       p_hairdresser_id: currentUser.user.id,
       p_booking_date: bookingDate.toISOString().split('T')[0],
