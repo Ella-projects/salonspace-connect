@@ -4,6 +4,7 @@ import { Elements } from '@stripe/react-stripe-js';
 import { stripePromise } from '@/lib/stripe';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from "@/integrations/supabase/client";
+import { createBooking } from "@/lib/supabase";
 
 interface PaymentContextProps {
   initiatePayment: (amount: number, description: string) => Promise<void>;

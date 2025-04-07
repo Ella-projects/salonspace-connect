@@ -8,7 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
-import { getSupabaseConfig, createBooking } from "@/lib/supabase";
+import { getSupabaseConfig } from "@/lib/supabase";
 import { usePayment } from "@/contexts/PaymentContext";
 
 interface BookingModalProps {
@@ -76,44 +76,28 @@ export default function BookingModal({
       // Generate a unique booking reference with slice(-6)
       const bookingReference = `${salonName}-${formattedDate}-${Date.now().toString().slice(-6)}`;
       
-      console.log("Attempting to create booking with:", {
+      console.log("Preparing booking data:", {
         salonId,
         date,
         amount,
         bookingReference
       });
       
-      // Create the booking in the database
+      // Check if user is a hairdresser
       if (profile?.role === "hairdresser") {
-        const { success, error, booking } = await createBooking(
+        // Close modal before payment to avoid UI confusion
+        onClose();
+        
+        // Store booking details in session storage for access after successful payment
+        sessionStorage.setItem('pendingBooking', JSON.stringify({
           salonId,
-          date,
-          null, // No specific time for now
+          date: date.toISOString(),
           amount,
           bookingReference
-        );
+        }));
         
-        if (success) {
-          toast({
-            title: "Booking created",
-            description: "Your booking has been successfully created and a conversation with the salon owner has been initialized.",
-          });
-          
-          // Close modal before payment to avoid UI confusion
-          onClose();
-          
-          // Proceed to payment after booking is confirmed
-          await initiatePayment(amount, description);
-        } else {
-          console.error("Failed to create booking:", error);
-          toast({
-            title: "Booking Error",
-            description: "Failed to create your booking. Please try again.",
-            variant: "destructive",
-          });
-          setIsSubmitting(false);
-          return;
-        }
+        // Proceed to payment
+        await initiatePayment(amount, description);
       } else {
         toast({
           title: "Role Error",

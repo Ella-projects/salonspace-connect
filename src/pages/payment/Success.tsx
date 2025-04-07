@@ -7,6 +7,14 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from "@/integrations/supabase/client";
+import { createBooking } from "@/lib/supabase";
+
+interface PendingBooking {
+  salonId: string;
+  date: string;
+  amount: number;
+  bookingReference: string;
+}
 
 export default function PaymentSuccessPage() {
   const navigate = useNavigate();
@@ -14,10 +22,60 @@ export default function PaymentSuccessPage() {
   const { profile, loading } = useAuth();
   const { toast } = useToast();
   const [emailSent, setEmailSent] = useState(false);
+  const [bookingCreated, setBookingCreated] = useState(false);
   
   // Parse URL query parameters
   const queryParams = new URLSearchParams(location.search);
   const paymentId = queryParams.get('payment_intent') || 'unknown';
+
+  // Create booking after successful payment
+  useEffect(() => {
+    const createBookingAfterPayment = async () => {
+      if (!profile || loading || bookingCreated) return;
+      
+      try {
+        // Check for pending booking data in session storage
+        const pendingBookingJson = sessionStorage.getItem('pendingBooking');
+        if (!pendingBookingJson) return;
+        
+        const pendingBooking: PendingBooking = JSON.parse(pendingBookingJson);
+        
+        console.log('Creating booking with data:', pendingBooking);
+        
+        // Create the booking in the database
+        const { success, error } = await createBooking(
+          pendingBooking.salonId,
+          new Date(pendingBooking.date),
+          null, // No specific time for now
+          pendingBooking.amount,
+          pendingBooking.bookingReference
+        );
+        
+        if (success) {
+          setBookingCreated(true);
+          
+          toast({
+            title: "Booking Confirmed",
+            description: "Your booking has been successfully created and a conversation with the salon owner has been initialized.",
+          });
+          
+          // Clear the pending booking data
+          sessionStorage.removeItem('pendingBooking');
+        } else {
+          console.error("Failed to create booking:", error);
+          toast({
+            title: "Booking Error",
+            description: "Your payment was successful, but we encountered an issue confirming your booking. Our team will contact you shortly.",
+            variant: "destructive",
+          });
+        }
+      } catch (err) {
+        console.error("Error creating booking after payment:", err);
+      }
+    };
+    
+    createBookingAfterPayment();
+  }, [profile, loading, toast, bookingCreated]);
 
   useEffect(() => {
     // Show success toast when the page loads
@@ -111,6 +169,11 @@ export default function PaymentSuccessPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          <p className="text-center mb-4">
+            {bookingCreated 
+              ? "Your booking has been confirmed."
+              : "Finalizing your booking..."}
+          </p>
           <p className="text-center mb-4">
             {emailSent 
               ? "A confirmation email has been sent to your registered email address."
