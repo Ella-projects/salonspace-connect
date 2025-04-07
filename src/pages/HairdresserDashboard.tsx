@@ -23,6 +23,16 @@ export default function HairdresserDashboard() {
   
   const [activeTab, setActiveTab] = useState(tabParam === "messages" ? "messages" : "spaces");
 
+  // Update active tab when URL query params change
+  useEffect(() => {
+    const newTabParam = new URLSearchParams(location.search).get("tab");
+    if (newTabParam === "messages") {
+      setActiveTab("messages");
+    } else {
+      setActiveTab("spaces");
+    }
+  }, [location.search]);
+
   const handleSignOut = async () => {
     await signOut();
     navigate("/");

@@ -2,17 +2,13 @@
 import React, { useState } from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Search, Calendar, MapPin, ChevronRight, Scissors, MessageSquare } from "lucide-react";
+import { Search, Calendar, MapPin, ChevronRight, Scissors } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import UpcomingBookings from "./UpcomingBookings";
 
 export default function SalonSpaces() {
-  const [activeView, setActiveView] = useState<"spaces" | "bookings" | "messages">("spaces");
+  const [activeView, setActiveView] = useState<"spaces" | "bookings">("spaces");
   const navigate = useNavigate();
-
-  const switchToMessages = () => {
-    navigate("/hairdresser?tab=messages");
-  };
 
   return (
     <Card className="col-span-1 lg:col-span-2 lg:row-span-2 animate-fade-in overflow-hidden">
@@ -20,22 +16,19 @@ export default function SalonSpaces() {
         <CardTitle className="flex items-center gap-2">
           {activeView === "spaces" && <MapPin className="h-5 w-5" />}
           {activeView === "bookings" && <Calendar className="h-5 w-5" />}
-          {activeView === "messages" && <MessageSquare className="h-5 w-5" />}
           
           {activeView === "spaces" && "Available Salon Spaces"}
           {activeView === "bookings" && "My Bookings"}
-          {activeView === "messages" && "Messages"}
         </CardTitle>
         <CardDescription>
           {activeView === "spaces" && "Find and book spaces that match your style and budget"}
           {activeView === "bookings" && "Manage your upcoming salon space bookings"}
-          {activeView === "messages" && "Chat with salon owners about your bookings"}
         </CardDescription>
       </CardHeader>
       <CardContent className="pt-6">
         <div className="space-y-4">
           {/* Action buttons */}
-          <ActionButtons activeView={activeView} setActiveView={setActiveView} switchToMessages={switchToMessages} />
+          <ActionButtons activeView={activeView} setActiveView={setActiveView} navigate={navigate} />
           
           {/* Content based on selected view */}
           {activeView === "spaces" && <FeaturedSpaces />}
@@ -47,12 +40,16 @@ export default function SalonSpaces() {
 }
 
 interface ActionButtonsProps {
-  activeView: "spaces" | "bookings" | "messages";
-  setActiveView: (view: "spaces" | "bookings" | "messages") => void;
-  switchToMessages: () => void;
+  activeView: "spaces" | "bookings";
+  setActiveView: (view: "spaces" | "bookings") => void;
+  navigate: (path: string) => void;
 }
 
-function ActionButtons({ activeView, setActiveView, switchToMessages }: ActionButtonsProps) {
+function ActionButtons({ activeView, setActiveView, navigate }: ActionButtonsProps) {
+  const handleMessagesClick = () => {
+    navigate("/hairdresser?tab=messages");
+  };
+
   return (
     <div className="grid grid-cols-3 gap-2">
       <Button 
@@ -71,9 +68,9 @@ function ActionButtons({ activeView, setActiveView, switchToMessages }: ActionBu
         My Bookings
       </Button>
       <Button 
-        variant={activeView === "messages" ? "default" : "outline"}
-        className={`h-10 ${activeView === "messages" ? "bg-accent hover:bg-accent/90" : ""}`}
-        onClick={switchToMessages}
+        variant="outline"
+        className="h-10"
+        onClick={handleMessagesClick}
       >
         <MessageSquare className="mr-2 h-4 w-4" />
         Messages
@@ -115,3 +112,5 @@ function FeaturedSpaces() {
     </div>
   );
 }
+
+import { MessageSquare } from "lucide-react";
