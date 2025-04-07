@@ -9,7 +9,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 // Import hairdresser components
 import Header from "@/components/hairdresser/Header";
 import SalonSpaces from "@/components/hairdresser/SalonSpaces";
-import MessagingPanel from "@/components/messaging/MessagingPanel";
 
 export default function HairdresserDashboard() {
   const { profile, signOut } = useAuth();
@@ -63,15 +62,10 @@ export default function HairdresserDashboard() {
             <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
               <TabsList className="mb-6">
                 <TabsTrigger value="spaces">Salon Spaces</TabsTrigger>
-                <TabsTrigger value="messages">Messages</TabsTrigger>
               </TabsList>
               
               <TabsContent value="spaces" className="mt-0">
                 <SalonSpaces />
-              </TabsContent>
-              
-              <TabsContent value="messages" className="mt-0">
-                <MessagingPanel />
               </TabsContent>
             </Tabs>
           </div>
