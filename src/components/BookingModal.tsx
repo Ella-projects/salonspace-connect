@@ -72,7 +72,7 @@ export default function BookingModal({
       const amount = price ?? 3500;
       const formattedDate = format(date, "MMM dd, yyyy");
       const description = `Salon Space: ${salonName} - ${formattedDate}`;
-      // Fix the reference generation to use slice(-6) instead of substring(-6)
+      // Fix the reference generation to use slice(-6) instead of substring
       const bookingReference = `${salonName}-${formattedDate}-${Date.now().toString().slice(-6)}`;
       
       console.log("Attempting to create booking with:", {
