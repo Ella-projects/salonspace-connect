@@ -1,11 +1,44 @@
 
 project_id = "ykulmcfttssbtsoakvoo"
 
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "storage", "graphql_public"]
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 15
+
+[realtime]
+enabled = true
+
+[studio]
+enabled = true
+port = 54323
+api_url = "http://localhost"
+
+[inbucket]
+enabled = true
+port = 54324
+
+[storage]
+enabled = true
+
+[auth]
+enabled = true
+
+[auth.email]
+enabled = true
+
+[analytics]
+enabled = false
+
+# Edge Functions configuration
 [functions]
+[functions.send-payment-confirmation]
+verify_jwt = false
 
-[storage.profile-images]
-
-[storage.hairstyle-images]
-
-[storage.salon-photos]
-
+[functions.process-salon-payment]
+verify_jwt = true

@@ -10,6 +10,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import Header from "@/components/salon-owner/Header";
 import ManageSalonCard from "@/components/salon-owner/ManageSalonCard";
 import MessagingPanel from "@/components/messaging/MessagingPanel";
+import PaymentDetailsCard from "@/components/salon-owner/PaymentDetailsCard";
+import StatisticsCards from "@/components/salon-owner/StatisticsCards";
 
 export default function SalonOwnerDashboard() {
   const { profile, signOut } = useAuth();
@@ -42,11 +44,19 @@ export default function SalonOwnerDashboard() {
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
               <TabsList className="mb-6">
                 <TabsTrigger value="salons">Salons</TabsTrigger>
+                <TabsTrigger value="payments">Payments</TabsTrigger>
                 <TabsTrigger value="messages">Messages</TabsTrigger>
               </TabsList>
               
               <TabsContent value="salons" className="mt-0">
+                <StatisticsCards />
                 <ManageSalonCard />
+              </TabsContent>
+              
+              <TabsContent value="payments" className="mt-0">
+                <div className="grid grid-cols-1 gap-6">
+                  <PaymentDetailsCard />
+                </div>
               </TabsContent>
               
               <TabsContent value="messages" className="mt-0">

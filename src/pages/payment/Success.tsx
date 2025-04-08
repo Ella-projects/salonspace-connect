@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from "@/integrations/supabase/client";
-import { createBooking, getSalonOwnerDetails } from "@/lib/supabase";
+import { createBooking, getSalonOwnerDetails, getSalonOwnerPaymentDetails } from "@/lib/supabase";
 
 interface PendingBooking {
   salonId: string;
@@ -24,6 +24,7 @@ export default function PaymentSuccessPage() {
   const { toast } = useToast();
   const [emailSent, setEmailSent] = useState(false);
   const [bookingCreated, setBookingCreated] = useState(false);
+  const [paymentProcessed, setPaymentProcessed] = useState(false);
   
   // Parse URL query parameters
   const queryParams = new URLSearchParams(location.search);
@@ -44,7 +45,7 @@ export default function PaymentSuccessPage() {
         console.log('Creating booking with data:', pendingBooking);
         
         // Create the booking in the database
-        const { success, error } = await createBooking(
+        const { success, booking, error } = await createBooking(
           pendingBooking.salonId,
           new Date(pendingBooking.date),
           null, // No specific time for now
@@ -52,13 +53,16 @@ export default function PaymentSuccessPage() {
           pendingBooking.bookingReference
         );
         
-        if (success) {
+        if (success && booking) {
           setBookingCreated(true);
           
           toast({
             title: "Booking Confirmed",
             description: "Your booking has been successfully created and a conversation with the salon owner has been initialized.",
           });
+          
+          // After booking is created, process payment to salon owner
+          await processPaymentToSalonOwner(pendingBooking);
           
           // Clear the pending booking data
           sessionStorage.removeItem('pendingBooking');
@@ -77,6 +81,48 @@ export default function PaymentSuccessPage() {
     
     createBookingAfterPayment();
   }, [profile, loading, toast, bookingCreated]);
+
+  // Process payment to salon owner
+  const processPaymentToSalonOwner = async (pendingBooking: PendingBooking) => {
+    try {
+      // Check if the salon owner has payment details set up
+      const paymentDetails = await getSalonOwnerPaymentDetails(pendingBooking.salonId);
+      
+      if (!paymentDetails) {
+        console.log("Salon owner has not set up payment details yet");
+        return;
+      }
+      
+      // In a real implementation, this would call Stripe to transfer funds
+      // For now, we'll just simulate a successful payment
+      console.log("Processing payment to salon owner:", {
+        salonId: pendingBooking.salonId,
+        amount: pendingBooking.amount,
+        accountName: paymentDetails.account_name,
+        bankName: paymentDetails.bank_name,
+      });
+      
+      // Call Edge Function to process the payment (in a real implementation)
+      const { error } = await supabase.functions.invoke("process-salon-payment", {
+        body: {
+          salonId: pendingBooking.salonId,
+          amount: pendingBooking.amount,
+          bookingReference: pendingBooking.bookingReference,
+        },
+      });
+      
+      if (error) {
+        console.error("Error processing payment to salon owner:", error);
+        return;
+      }
+      
+      setPaymentProcessed(true);
+      console.log("Payment to salon owner processed successfully");
+      
+    } catch (err) {
+      console.error("Error processing payment to salon owner:", err);
+    }
+  };
 
   useEffect(() => {
     // Show success toast when the page loads

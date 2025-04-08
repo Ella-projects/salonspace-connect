@@ -87,6 +87,40 @@ export async function getSalonOwnerDetails(salonId: string): Promise<{ email?: s
   }
 }
 
+// Get salon owner payment details
+export async function getSalonOwnerPaymentDetails(salonId: string): Promise<any> {
+  try {
+    // First get the salon owner ID
+    const { data: salonData, error: salonError } = await supabase
+      .from('salons')
+      .select('owner_id')
+      .eq('id', salonId)
+      .single();
+    
+    if (salonError || !salonData) {
+      console.error('Error fetching salon owner ID:', salonError);
+      return null;
+    }
+    
+    // Then get their payment details
+    const { data: paymentData, error: paymentError } = await supabase
+      .from('salon_payment_details')
+      .select('*')
+      .eq('user_id', salonData.owner_id)
+      .single();
+    
+    if (paymentError) {
+      console.error('Error fetching salon owner payment details:', paymentError);
+      return null;
+    }
+    
+    return paymentData;
+  } catch (err) {
+    console.error('Unexpected error fetching salon owner payment details:', err);
+    return null;
+  }
+}
+
 // Create a new booking
 export async function createBooking(
   salonId: string,
@@ -132,5 +166,27 @@ export async function createBooking(
   } catch (err) {
     console.error('Unexpected error creating booking:', err);
     return { success: false, error: err };
+  }
+}
+
+// Transfer payment to salon owner (this would be called from edge function in a real implementation)
+export async function processSalonOwnerPayment(bookingId: string): Promise<boolean> {
+  try {
+    // This is a placeholder for the actual payment processing logic
+    // In a real implementation, this would make a call to Stripe or another payment processor
+    // to transfer the funds to the salon owner's account
+    
+    console.log(`Processing payment transfer for booking: ${bookingId}`);
+    
+    // In a real implementation, you would:
+    // 1. Get the booking details
+    // 2. Get the salon owner's payment details
+    // 3. Transfer the funds minus any platform fees
+    // 4. Update the booking payment status
+    
+    return true;
+  } catch (err) {
+    console.error('Error processing payment to salon owner:', err);
+    return false;
   }
 }
