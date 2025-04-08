@@ -102,8 +102,9 @@ export async function getSalonOwnerPaymentDetails(salonId: string): Promise<any>
       return null;
     }
     
-    // Then get their payment details
-    const { data: paymentData, error: paymentError } = await supabase
+    // Then get their payment details using custom type assertion to bypass type checking
+    // This is a temporary solution until the generated types are updated
+    const { data: paymentData, error: paymentError } = await (supabase as any)
       .from('salon_payment_details')
       .select('*')
       .eq('user_id', salonData.owner_id)
