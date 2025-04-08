@@ -80,9 +80,10 @@ const handler = async (req: Request): Promise<Response> => {
     
     console.log("Payment confirmation email sent to hairdresser:", hairdresserEmailResponse);
     
-    // Send email to salon owner if provided
+    // Send email to salon owner if provided - improved check for email existence
     let salonOwnerEmailResponse = null;
-    if (salonOwnerEmail) {
+    if (salonOwnerEmail && salonOwnerEmail.includes('@')) {
+      console.log("Attempting to send email to salon owner:", salonOwnerEmail);
       salonOwnerEmailResponse = await resend.emails.send({
         from: "HairSalon <onboarding@resend.dev>",
         to: [salonOwnerEmail],
@@ -110,6 +111,8 @@ const handler = async (req: Request): Promise<Response> => {
       });
       
       console.log("Booking notification email sent to salon owner:", salonOwnerEmailResponse);
+    } else {
+      console.warn("No valid salon owner email provided, skipping notification email:", salonOwnerEmail);
     }
 
     return new Response(JSON.stringify({ 

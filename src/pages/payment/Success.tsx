@@ -103,7 +103,7 @@ export default function PaymentSuccessPage() {
           
           const pendingBooking: PendingBooking = JSON.parse(pendingBookingJson);
           
-          // Get salon owner details
+          // Get salon owner details - this is the updated part
           const salonOwnerDetails = await getSalonOwnerDetails(pendingBooking.salonId);
           
           console.log('Sending confirmation email with data:', {
@@ -112,8 +112,8 @@ export default function PaymentSuccessPage() {
             amount: paymentInfo.amount,
             description: paymentInfo.description,
             paymentDate,
-            salonOwnerEmail: salonOwnerDetails?.email,
-            salonOwnerName: salonOwnerDetails?.full_name,
+            salonOwnerEmail: salonOwnerDetails?.email || 'No email found',
+            salonOwnerName: salonOwnerDetails?.full_name || 'Salon Owner',
             salonName: pendingBooking.salonName
           });
 

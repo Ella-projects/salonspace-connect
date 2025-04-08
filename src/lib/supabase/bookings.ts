@@ -53,29 +53,34 @@ export async function getSalonBookings(salonId: string): Promise<Booking[]> {
 // Get salon owner details by salon ID
 export async function getSalonOwnerDetails(salonId: string): Promise<{ email?: string; full_name?: string } | null> {
   try {
-    const { data, error } = await supabase
+    // Get the salon owner ID first
+    const { data: salonData, error: salonError } = await supabase
       .from('salons')
       .select('owner_id')
       .eq('id', salonId)
       .single();
     
-    if (error || !data) {
-      console.error('Error fetching salon owner ID:', error);
+    if (salonError || !salonData) {
+      console.error('Error fetching salon owner ID:', salonError);
       return null;
     }
     
+    // Get owner details directly from profiles table
     const { data: ownerData, error: ownerError } = await supabase
       .from('profiles')
       .select('email, full_name')
-      .eq('id', data.owner_id)
+      .eq('id', salonData.owner_id)
       .single();
     
-    if (ownerError || !ownerData) {
+    if (ownerError) {
       console.error('Error fetching salon owner details:', ownerError);
       return null;
     }
     
-    return ownerData;
+    // Log the owner details for debugging
+    console.log('Found salon owner details:', ownerData);
+    
+    return ownerData || null;
   } catch (err) {
     console.error('Unexpected error fetching salon owner details:', err);
     return null;
