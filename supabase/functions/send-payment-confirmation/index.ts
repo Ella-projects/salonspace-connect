@@ -1,3 +1,4 @@
+
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { Resend } from "npm:resend@2.0.0";
 
@@ -16,6 +17,9 @@ interface PaymentEmailRequest {
   description: string;
   paymentId: string;
   paymentDate: string;
+  salonOwnerEmail?: string; // New field for salon owner email
+  salonOwnerName?: string; // New field for salon owner name
+  salonName?: string; // New field for salon name
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -25,7 +29,17 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    const { email, name, amount, description, paymentId, paymentDate }: PaymentEmailRequest = await req.json();
+    const { 
+      email, 
+      name, 
+      amount, 
+      description, 
+      paymentId, 
+      paymentDate,
+      salonOwnerEmail,
+      salonOwnerName,
+      salonName
+    }: PaymentEmailRequest = await req.json();
 
     if (!email) {
       throw new Error("Email is required");
@@ -38,7 +52,8 @@ const handler = async (req: Request): Promise<Response> => {
       day: 'numeric'
     });
 
-    const emailResponse = await resend.emails.send({
+    // Send email to hairdresser
+    const hairdresserEmailResponse = await resend.emails.send({
       from: "HairSalon <onboarding@resend.dev>",
       to: [email],
       subject: "Payment Confirmation - HairSalon",
@@ -62,10 +77,45 @@ const handler = async (req: Request): Promise<Response> => {
         </div>
       `,
     });
+    
+    console.log("Payment confirmation email sent to hairdresser:", hairdresserEmailResponse);
+    
+    // Send email to salon owner if provided
+    let salonOwnerEmailResponse = null;
+    if (salonOwnerEmail) {
+      salonOwnerEmailResponse = await resend.emails.send({
+        from: "HairSalon <onboarding@resend.dev>",
+        to: [salonOwnerEmail],
+        subject: `New Booking: ${salonName || 'Your Salon'} - HairSalon`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <h2 style="color: #4CAF50;">New Booking Notification</h2>
+            <p>Hello ${salonOwnerName || 'Salon Owner'},</p>
+            <p>Great news! A hairdresser has just booked your salon space.</p>
+            
+            <div style="background-color: #f9f9f9; padding: 15px; border-radius: 5px; margin: 20px 0;">
+              <h3 style="margin-top: 0;">Booking Details</h3>
+              <p><strong>Salon:</strong> ${salonName || 'Your Salon'}</p>
+              <p><strong>Hairdresser:</strong> ${name}</p>
+              <p><strong>Amount:</strong> $${formattedAmount}</p>
+              <p><strong>Date:</strong> ${formattedDate}</p>
+              <p><strong>Reference ID:</strong> ${paymentId}</p>
+            </div>
+            
+            <p>You can view this booking in your dashboard and communicate with the hairdresser there.</p>
+            <p>Thank you for using our platform!</p>
+            <p>Best regards,<br>The HairSalon Team</p>
+          </div>
+        `,
+      });
+      
+      console.log("Booking notification email sent to salon owner:", salonOwnerEmailResponse);
+    }
 
-    console.log("Payment confirmation email sent successfully:", emailResponse);
-
-    return new Response(JSON.stringify(emailResponse), {
+    return new Response(JSON.stringify({ 
+      hairdresserEmail: hairdresserEmailResponse, 
+      salonOwnerEmail: salonOwnerEmailResponse 
+    }), {
       status: 200,
       headers: {
         "Content-Type": "application/json",

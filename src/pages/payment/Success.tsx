@@ -7,13 +7,14 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from "@/integrations/supabase/client";
-import { createBooking } from "@/lib/supabase";
+import { createBooking, getSalonOwnerDetails } from "@/lib/supabase";
 
 interface PendingBooking {
   salonId: string;
   date: string;
   amount: number;
   bookingReference: string;
+  salonName?: string;
 }
 
 export default function PaymentSuccessPage() {
@@ -93,12 +94,27 @@ export default function PaymentSuccessPage() {
           const paymentInfo = JSON.parse(sessionStorage.getItem('lastPayment') || '{"amount": 0, "description": "Salon booking"}');
           const paymentDate = paymentInfo.createdAt || new Date().toISOString();
           
+          // Get pending booking data to extract salon ID
+          const pendingBookingJson = sessionStorage.getItem('pendingBooking');
+          if (!pendingBookingJson) {
+            console.error("No pending booking data found");
+            return;
+          }
+          
+          const pendingBooking: PendingBooking = JSON.parse(pendingBookingJson);
+          
+          // Get salon owner details
+          const salonOwnerDetails = await getSalonOwnerDetails(pendingBooking.salonId);
+          
           console.log('Sending confirmation email with data:', {
             email: profile.email,
             name: profile.full_name,
             amount: paymentInfo.amount,
             description: paymentInfo.description,
-            paymentDate
+            paymentDate,
+            salonOwnerEmail: salonOwnerDetails?.email,
+            salonOwnerName: salonOwnerDetails?.full_name,
+            salonName: pendingBooking.salonName
           });
 
           const { error } = await supabase.functions.invoke("send-payment-confirmation", {
@@ -108,7 +124,10 @@ export default function PaymentSuccessPage() {
               amount: paymentInfo.amount,
               description: paymentInfo.description,
               paymentId,
-              paymentDate
+              paymentDate,
+              salonOwnerEmail: salonOwnerDetails?.email,
+              salonOwnerName: salonOwnerDetails?.full_name,
+              salonName: pendingBooking.salonName
             },
           });
 
@@ -121,7 +140,7 @@ export default function PaymentSuccessPage() {
             });
           } else {
             setEmailSent(true);
-            console.log("Confirmation email sent successfully");
+            console.log("Confirmation emails sent successfully");
           }
         } catch (err) {
           console.error("Error sending confirmation email:", err);
@@ -176,8 +195,8 @@ export default function PaymentSuccessPage() {
           </p>
           <p className="text-center mb-4">
             {emailSent 
-              ? "A confirmation email has been sent to your registered email address."
-              : "We're preparing your confirmation email..."}
+              ? "Confirmation emails have been sent to you and the salon owner."
+              : "We're preparing your confirmation emails..."}
           </p>
           <p className="text-center text-sm text-muted-foreground">
             You will be automatically redirected to your dashboard in a few seconds.

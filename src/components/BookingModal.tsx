@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { X, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -80,7 +79,8 @@ export default function BookingModal({
         salonId,
         date,
         amount,
-        bookingReference
+        bookingReference,
+        salonName
       });
       
       // Check if user is a hairdresser
@@ -93,7 +93,8 @@ export default function BookingModal({
           salonId,
           date: date.toISOString(),
           amount,
-          bookingReference
+          bookingReference,
+          salonName
         }));
         
         // Proceed to payment
