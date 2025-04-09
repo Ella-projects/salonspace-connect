@@ -3,7 +3,6 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.43.1';
 
 // Define the Supabase client
 const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
-const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') || '';
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 
 // CORS headers
@@ -52,34 +51,8 @@ Deno.serve(async (req) => {
     
     console.log(`Processing photo upload for salon: ${salonId}`);
     
-    // Get authorization token from request headers
-    const authHeader = req.headers.get('Authorization');
-    const token = authHeader ? authHeader.replace('Bearer ', '') : null;
-    
     // Create a supabase client with service role for file operations
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
-    
-    // Check if we have a token to validate
-    let userId = null;
-    if (token) {
-      try {
-        // Create client with anon key to verify the token
-        const authClient = createClient(supabaseUrl, supabaseAnonKey);
-        const { data: { user }, error: authError } = await authClient.auth.getUser(token);
-        
-        if (authError || !user) {
-          console.error('Invalid token provided:', authError);
-          // Continue with the request even if token is invalid
-          // This is just to get user ID if available, but we'll proceed anyway
-        } else {
-          userId = user.id;
-          console.log('User authenticated:', userId);
-        }
-      } catch (authError) {
-        console.error('Error validating token:', authError);
-        // Continue without authentication
-      }
-    }
     
     // Extract the base64 data from the data URL
     const base64Data = file.split(',')[1];
