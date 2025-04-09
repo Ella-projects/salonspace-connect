@@ -1,3 +1,4 @@
+
 import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
 import './index.css'
@@ -27,30 +28,11 @@ const clearStaleCacheData = () => {
   }
 };
 
-// Block unnecessary network requests that cause 404s
-const blockUnnecessaryRequests = () => {
-  // Add a global error handler for failed resource loads
-  window.addEventListener('error', (event) => {
-    if (event.target && 'src' in event.target) {
-      const src = (event.target as HTMLImageElement | HTMLScriptElement).src;
-      if (src && src.includes('prisma-innovation.com/meta.json')) {
-        console.log('Blocked resource error:', src);
-        event.preventDefault();
-        return true;
-      }
-    }
-    return false;
-  }, true);
-};
-
 // Error boundary for the entire application
 const renderApp = () => {
   try {
     // Clear potential stale cache data
     clearStaleCacheData();
-    
-    // Block unnecessary requests
-    blockUnnecessaryRequests();
     
     // Get the root element and render the App
     const rootElement = document.getElementById("root");
