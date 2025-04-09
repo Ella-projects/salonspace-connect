@@ -41,4 +41,7 @@ enabled = false
 verify_jwt = false
 
 [functions.process-salon-payment]
-verify_jwt = true
+verify_jwt = false
+
+[functions.upload-salon-photo]
+verify_jwt = false

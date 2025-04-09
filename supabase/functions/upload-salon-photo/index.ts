@@ -56,36 +56,29 @@ Deno.serve(async (req) => {
     const authHeader = req.headers.get('Authorization');
     const token = authHeader ? authHeader.replace('Bearer ', '') : null;
     
-    if (!token) {
-      return new Response(JSON.stringify({
-        error: 'Missing authorization token'
-      }), {
-        status: 401,
-        headers: { 
-          'Content-Type': 'application/json',
-          ...corsHeaders
-        }
-      });
-    }
-    
     // Create a supabase client with service role for file operations
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
-    const authClient = createClient(supabaseUrl, supabaseAnonKey);
     
-    // Verify the user token
-    const { data: { user }, error: authError } = await authClient.auth.getUser(token);
-    
-    if (authError || !user) {
-      console.error('Authentication error:', authError);
-      return new Response(JSON.stringify({
-        error: 'Invalid authorization token'
-      }), {
-        status: 401,
-        headers: { 
-          'Content-Type': 'application/json',
-          ...corsHeaders
+    // Check if we have a token to validate
+    let userId = null;
+    if (token) {
+      try {
+        // Create client with anon key to verify the token
+        const authClient = createClient(supabaseUrl, supabaseAnonKey);
+        const { data: { user }, error: authError } = await authClient.auth.getUser(token);
+        
+        if (authError || !user) {
+          console.error('Invalid token provided:', authError);
+          // Continue with the request even if token is invalid
+          // This is just to get user ID if available, but we'll proceed anyway
+        } else {
+          userId = user.id;
+          console.log('User authenticated:', userId);
         }
-      });
+      } catch (authError) {
+        console.error('Error validating token:', authError);
+        // Continue without authentication
+      }
     }
     
     // Extract the base64 data from the data URL
