@@ -38,7 +38,10 @@ export default function PaymentSuccessPage() {
       try {
         // Check for pending booking data in session storage
         const pendingBookingJson = sessionStorage.getItem('pendingBooking');
-        if (!pendingBookingJson) return;
+        if (!pendingBookingJson) {
+          console.log('No pending booking data found in session storage');
+          return;
+        }
         
         const pendingBooking: PendingBooking = JSON.parse(pendingBookingJson);
         
@@ -136,46 +139,66 @@ export default function PaymentSuccessPage() {
     const sendConfirmationEmail = async () => {
       if (profile && !emailSent) {
         try {
+          console.log("Starting email confirmation process with profile:", { 
+            email: profile.email, 
+            fullName: profile.full_name 
+          });
+
           // Get payment amount and description from session storage
-          const paymentInfo = JSON.parse(sessionStorage.getItem('lastPayment') || '{"amount": 0, "description": "Salon booking"}');
+          const lastPaymentJson = sessionStorage.getItem('lastPayment');
+          if (!lastPaymentJson) {
+            console.error("No payment info found in session storage");
+            return;
+          }
+          
+          const paymentInfo = JSON.parse(lastPaymentJson);
           const paymentDate = paymentInfo.createdAt || new Date().toISOString();
+          
+          console.log("Payment info retrieved:", paymentInfo);
           
           // Get pending booking data to extract salon ID
           const pendingBookingJson = sessionStorage.getItem('pendingBooking');
           if (!pendingBookingJson) {
-            console.error("No pending booking data found");
+            console.error("No pending booking data found in session storage");
             return;
           }
           
           const pendingBooking: PendingBooking = JSON.parse(pendingBookingJson);
+          console.log("Pending booking data:", pendingBooking);
           
-          // Get salon owner details - this is the updated part
+          // Get salon owner details
+          console.log(`Fetching salon owner details for salon ID: ${pendingBooking.salonId}`);
           const salonOwnerDetails = await getSalonOwnerDetails(pendingBooking.salonId);
           
-          console.log('Sending confirmation email with data:', {
+          console.log('Salon owner details retrieved:', salonOwnerDetails);
+          
+          if (!salonOwnerDetails) {
+            console.error("Failed to retrieve salon owner details");
+          }
+          
+          if (!salonOwnerDetails?.email) {
+            console.error("Salon owner email is missing:", salonOwnerDetails);
+          }
+          
+          const emailPayload = {
             email: profile.email,
             name: profile.full_name,
             amount: paymentInfo.amount,
             description: paymentInfo.description,
+            paymentId,
             paymentDate,
-            salonOwnerEmail: salonOwnerDetails?.email || 'No email found',
-            salonOwnerName: salonOwnerDetails?.full_name || 'Salon Owner',
+            salonOwnerEmail: salonOwnerDetails?.email,
+            salonOwnerName: salonOwnerDetails?.full_name,
             salonName: pendingBooking.salonName
+          };
+          
+          console.log('Sending confirmation email with payload:', emailPayload);
+
+          const { data, error } = await supabase.functions.invoke("send-payment-confirmation", {
+            body: emailPayload,
           });
 
-          const { error } = await supabase.functions.invoke("send-payment-confirmation", {
-            body: {
-              email: profile.email,
-              name: profile.full_name,
-              amount: paymentInfo.amount,
-              description: paymentInfo.description,
-              paymentId,
-              paymentDate,
-              salonOwnerEmail: salonOwnerDetails?.email,
-              salonOwnerName: salonOwnerDetails?.full_name,
-              salonName: pendingBooking.salonName
-            },
-          });
+          console.log("Email function response:", { data, error });
 
           if (error) {
             console.error("Failed to send confirmation email:", error);
@@ -186,11 +209,15 @@ export default function PaymentSuccessPage() {
             });
           } else {
             setEmailSent(true);
-            console.log("Confirmation emails sent successfully");
+            console.log("Confirmation emails sent successfully, response:", data);
           }
         } catch (err) {
-          console.error("Error sending confirmation email:", err);
+          console.error("Error in confirmation email process:", err);
         }
+      } else if (!profile) {
+        console.log("No user profile available for email confirmation");
+      } else if (emailSent) {
+        console.log("Email already sent, skipping");
       }
     };
 

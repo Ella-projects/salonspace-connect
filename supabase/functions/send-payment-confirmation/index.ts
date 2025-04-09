@@ -29,6 +29,11 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
+    console.log("[send-payment-confirmation] Function called");
+    
+    const requestBody = await req.text();
+    console.log("[send-payment-confirmation] Request body received:", requestBody);
+    
     const { 
       email, 
       name, 
@@ -39,7 +44,19 @@ const handler = async (req: Request): Promise<Response> => {
       salonOwnerEmail,
       salonOwnerName,
       salonName
-    }: PaymentEmailRequest = await req.json();
+    }: PaymentEmailRequest = JSON.parse(requestBody);
+
+    console.log("[send-payment-confirmation] Parsed request:", { 
+      email, 
+      name, 
+      amount, 
+      description, 
+      paymentId, 
+      paymentDate,
+      salonOwnerEmail,
+      salonOwnerName,
+      salonName
+    });
 
     if (!email) {
       throw new Error("Email is required");
@@ -52,6 +69,8 @@ const handler = async (req: Request): Promise<Response> => {
       day: 'numeric'
     });
 
+    console.log("[send-payment-confirmation] Preparing to send email to hairdresser:", email);
+    
     // Send email to hairdresser
     const hairdresserEmailResponse = await resend.emails.send({
       from: "HairSalon <onboarding@resend.dev>",
@@ -78,12 +97,18 @@ const handler = async (req: Request): Promise<Response> => {
       `,
     });
     
-    console.log("Payment confirmation email sent to hairdresser:", hairdresserEmailResponse);
+    console.log("[send-payment-confirmation] Hairdresser email response:", hairdresserEmailResponse);
     
     // Send email to salon owner if provided - improved check for email existence
     let salonOwnerEmailResponse = null;
-    if (salonOwnerEmail && salonOwnerEmail.includes('@')) {
-      console.log("Attempting to send email to salon owner:", salonOwnerEmail);
+    console.log("[send-payment-confirmation] Checking salon owner email:", { 
+      salonOwnerEmail, 
+      isString: typeof salonOwnerEmail === 'string',
+      hasAtSign: salonOwnerEmail?.includes('@')
+    });
+    
+    if (salonOwnerEmail && typeof salonOwnerEmail === 'string' && salonOwnerEmail.includes('@')) {
+      console.log("[send-payment-confirmation] Attempting to send email to salon owner:", salonOwnerEmail);
       salonOwnerEmailResponse = await resend.emails.send({
         from: "HairSalon <onboarding@resend.dev>",
         to: [salonOwnerEmail],
@@ -110,12 +135,13 @@ const handler = async (req: Request): Promise<Response> => {
         `,
       });
       
-      console.log("Booking notification email sent to salon owner:", salonOwnerEmailResponse);
+      console.log("[send-payment-confirmation] Salon owner email response:", salonOwnerEmailResponse);
     } else {
-      console.warn("No valid salon owner email provided, skipping notification email:", salonOwnerEmail);
+      console.warn("[send-payment-confirmation] No valid salon owner email provided, skipping notification email:", salonOwnerEmail);
     }
 
     return new Response(JSON.stringify({ 
+      success: true,
       hairdresserEmail: hairdresserEmailResponse, 
       salonOwnerEmail: salonOwnerEmailResponse 
     }), {
@@ -126,9 +152,9 @@ const handler = async (req: Request): Promise<Response> => {
       },
     });
   } catch (error: any) {
-    console.error("Error in send-payment-confirmation function:", error);
+    console.error("[send-payment-confirmation] Error in function:", error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ success: false, error: error.message }),
       {
         status: 500,
         headers: { "Content-Type": "application/json", ...corsHeaders },

@@ -53,6 +53,8 @@ export async function getSalonBookings(salonId: string): Promise<Booking[]> {
 // Get salon owner details by salon ID
 export async function getSalonOwnerDetails(salonId: string): Promise<{ email?: string; full_name?: string } | null> {
   try {
+    console.log(`[getSalonOwnerDetails] Starting retrieval for salon ID: ${salonId}`);
+    
     // Get the salon owner ID first
     const { data: salonData, error: salonError } = await supabase
       .from('salons')
@@ -61,9 +63,12 @@ export async function getSalonOwnerDetails(salonId: string): Promise<{ email?: s
       .single();
     
     if (salonError || !salonData) {
-      console.error('Error fetching salon owner ID:', salonError);
+      console.error('[getSalonOwnerDetails] Error fetching salon owner ID:', salonError);
+      console.log('[getSalonOwnerDetails] Salon data retrieved:', salonData);
       return null;
     }
+    
+    console.log('[getSalonOwnerDetails] Found salon with owner_id:', salonData.owner_id);
     
     // Get owner details directly from profiles table
     const { data: ownerData, error: ownerError } = await supabase
@@ -73,16 +78,25 @@ export async function getSalonOwnerDetails(salonId: string): Promise<{ email?: s
       .single();
     
     if (ownerError) {
-      console.error('Error fetching salon owner details:', ownerError);
+      console.error('[getSalonOwnerDetails] Error fetching salon owner details:', ownerError);
       return null;
     }
     
     // Log the owner details for debugging
-    console.log('Found salon owner details:', ownerData);
+    console.log('[getSalonOwnerDetails] Retrieved salon owner details:', ownerData);
     
-    return ownerData || null;
+    if (!ownerData) {
+      console.error('[getSalonOwnerDetails] No owner data found for ID:', salonData.owner_id);
+      return null;
+    }
+    
+    if (!ownerData.email) {
+      console.warn('[getSalonOwnerDetails] Owner email is missing for ID:', salonData.owner_id);
+    }
+    
+    return ownerData;
   } catch (err) {
-    console.error('Unexpected error fetching salon owner details:', err);
+    console.error('[getSalonOwnerDetails] Unexpected error:', err);
     return null;
   }
 }
