@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { PaymentProvider } from "@/contexts/PaymentContext";
+import NavigationCacheManager from "@/components/shared/NavigationCacheManager";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import LoginPage from "./pages/auth/Login";
@@ -125,52 +126,54 @@ const App = () => (
           <Sonner />
           <Suspense fallback={<LoadingFallback />}>
             <BrowserRouter>
-              <Routes>
-                <Route path="/" element={
-                  <HomeRoute>
-                    <Index />
-                  </HomeRoute>
-                } />
-                <Route path="/auth/login" element={<LoginPage />} />
-                <Route path="/auth/signup" element={<SignupPage />} />
-                <Route path="/auth/confirm-signup" element={<ConfirmSignupPage />} />
-                
-                <Route path="/salon-owner" element={
-                  <ProtectedRoute allowedRoles={["salon_owner"]}>
-                    <SalonOwnerDashboard />
-                  </ProtectedRoute>
-                } />
-                
-                <Route path="/salon-listings" element={
-                  <ProtectedRoute allowedRoles={["salon_owner"]}>
-                    <SalonListingsPage />
-                  </ProtectedRoute>
-                } />
-                
-                <Route path="/hairdresser" element={
-                  <ProtectedRoute allowedRoles={["hairdresser"]}>
-                    <HairdresserDashboard />
-                  </ProtectedRoute>
-                } />
-                
-                <Route path="/hairdresser/edit-profile" element={
-                  <ProtectedRoute allowedRoles={["hairdresser"]}>
-                    <HairdresserEditProfile />
-                  </ProtectedRoute>
-                } />
-                
-                <Route path="/payment/success" element={<PaymentSuccessPage />} />
-                <Route path="/payment/cancel" element={<PaymentCancelPage />} />
-                <Route path="/search" element={<SearchPage />} />
-                
-                <Route path="/list-salon" element={
-                  <ProtectedRoute allowedRoles={["salon_owner"]}>
-                    <ListSalonPage />
-                  </ProtectedRoute>
-                } />
-                
-                <Route path="*" element={<NotFound />} />
-              </Routes>
+              <NavigationCacheManager>
+                <Routes>
+                  <Route path="/" element={
+                    <HomeRoute>
+                      <Index />
+                    </HomeRoute>
+                  } />
+                  <Route path="/auth/login" element={<LoginPage />} />
+                  <Route path="/auth/signup" element={<SignupPage />} />
+                  <Route path="/auth/confirm-signup" element={<ConfirmSignupPage />} />
+                  
+                  <Route path="/salon-owner" element={
+                    <ProtectedRoute allowedRoles={["salon_owner"]}>
+                      <SalonOwnerDashboard />
+                    </ProtectedRoute>
+                  } />
+                  
+                  <Route path="/salon-listings" element={
+                    <ProtectedRoute allowedRoles={["salon_owner"]}>
+                      <SalonListingsPage />
+                    </ProtectedRoute>
+                  } />
+                  
+                  <Route path="/hairdresser" element={
+                    <ProtectedRoute allowedRoles={["hairdresser"]}>
+                      <HairdresserDashboard />
+                    </ProtectedRoute>
+                  } />
+                  
+                  <Route path="/hairdresser/edit-profile" element={
+                    <ProtectedRoute allowedRoles={["hairdresser"]}>
+                      <HairdresserEditProfile />
+                    </ProtectedRoute>
+                  } />
+                  
+                  <Route path="/payment/success" element={<PaymentSuccessPage />} />
+                  <Route path="/payment/cancel" element={<PaymentCancelPage />} />
+                  <Route path="/search" element={<SearchPage />} />
+                  
+                  <Route path="/list-salon" element={
+                    <ProtectedRoute allowedRoles={["salon_owner"]}>
+                      <ListSalonPage />
+                    </ProtectedRoute>
+                  } />
+                  
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
+              </NavigationCacheManager>
             </BrowserRouter>
           </Suspense>
         </TooltipProvider>
