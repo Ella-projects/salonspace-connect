@@ -10,12 +10,17 @@ export async function getSalonOwnerDetails(salonId: string): Promise<UserProfile
     // First, get the salon to find the owner_id
     const { data: salon, error: salonError } = await supabase
       .from('salons')
-      .select('owner_id')
+      .select('owner_id, name')
       .eq('id', salonId)
       .single();
     
-    if (salonError || !salon) {
+    if (salonError) {
       console.error('[getSalonOwnerDetails] Error fetching salon:', salonError);
+      return null;
+    }
+    
+    if (!salon) {
+      console.error(`[getSalonOwnerDetails] No salon found with ID: ${salonId}`);
       return null;
     }
     
@@ -24,7 +29,7 @@ export async function getSalonOwnerDetails(salonId: string): Promise<UserProfile
     // Then, get the owner's profile
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
-      .select('email, full_name')
+      .select('id, email, full_name')
       .eq('id', salon.owner_id)
       .single();
     
@@ -33,7 +38,15 @@ export async function getSalonOwnerDetails(salonId: string): Promise<UserProfile
       return null;
     }
     
-    return profile as UserProfile;
+    if (!profile) {
+      console.error(`[getSalonOwnerDetails] No profile found for owner ID: ${salon.owner_id}`);
+      return null;
+    }
+    
+    return {
+      ...profile,
+      role: 'salon_owner' // Assuming the owner's role is 'salon_owner'
+    } as UserProfile;
   } catch (err) {
     console.error('[getSalonOwnerDetails] Error fetching salon owner details:', err);
     return null;
@@ -83,9 +96,17 @@ export async function createBooking(
   reference: string
 ) {
   try {
+    console.log(`[createBooking] Creating booking with reference: ${reference}`);
+    
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
     
-    if (sessionError || !sessionData.session) {
+    if (sessionError) {
+      console.error('[createBooking] Session error:', sessionError);
+      return { success: false, error: "User not authenticated", booking: null };
+    }
+    
+    if (!sessionData.session) {
+      console.error('[createBooking] No active session found');
       return { success: false, error: "User not authenticated", booking: null };
     }
     
@@ -94,7 +115,7 @@ export async function createBooking(
       ? new Date(bookingTime).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' })
       : null;
     
-    console.log("Creating booking with params:", {
+    console.log("[createBooking] Creating booking with params:", {
       salonId,
       hairdresserId: sessionData.session.user.id,
       bookingDate: bookingDate.toISOString().split('T')[0],
@@ -115,25 +136,35 @@ export async function createBooking(
       });
     
     if (error) {
-      console.error("Error creating booking:", error);
+      console.error("[createBooking] Error creating booking:", error);
       return { success: false, error: error.message, booking: null };
     }
     
-    console.log("Booking created successfully:", data);
+    if (!data || data.length === 0) {
+      console.error("[createBooking] No booking data returned");
+      return { success: false, error: "No booking data returned", booking: null };
+    }
+    
+    console.log("[createBooking] Booking created successfully:", data[0]);
     return { success: true, error: null, booking: data[0] };
   } catch (err: any) {
-    console.error("Unexpected error creating booking:", err);
+    console.error("[createBooking] Unexpected error creating booking:", err);
     return { success: false, error: err.message || "Unknown error", booking: null };
   }
 }
 
-// Implement getHairdresserBookings function
+// Implementation of getHairdresserBookings function
 export async function getHairdresserBookings(): Promise<Booking[]> {
   try {
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
     
-    if (sessionError || !sessionData.session) {
-      console.error("Error getting hairdresser bookings: User not authenticated");
+    if (sessionError) {
+      console.error("[getHairdresserBookings] Session error:", sessionError);
+      return [];
+    }
+    
+    if (!sessionData.session) {
+      console.error("[getHairdresserBookings] No active session found");
       return [];
     }
 
@@ -152,18 +183,18 @@ export async function getHairdresserBookings(): Promise<Booking[]> {
       .order('booking_date', { ascending: true });
     
     if (error) {
-      console.error("Error fetching hairdresser bookings:", error);
+      console.error("[getHairdresserBookings] Error fetching bookings:", error);
       return [];
     }
     
     return data as unknown as Booking[];
   } catch (err) {
-    console.error("Unexpected error fetching hairdresser bookings:", err);
+    console.error("[getHairdresserBookings] Unexpected error:", err);
     return [];
   }
 }
 
-// Implement getSalonBookings function
+// Implementation of getSalonBookings function
 export async function getSalonBookings(salonId: string): Promise<Booking[]> {
   try {
     const { data, error } = await supabase
@@ -179,13 +210,13 @@ export async function getSalonBookings(salonId: string): Promise<Booking[]> {
       .order('booking_date', { ascending: true });
     
     if (error) {
-      console.error("Error fetching salon bookings:", error);
+      console.error("[getSalonBookings] Error fetching bookings:", error);
       return [];
     }
     
     return data as unknown as Booking[];
   } catch (err) {
-    console.error("Unexpected error fetching salon bookings:", err);
+    console.error("[getSalonBookings] Unexpected error:", err);
     return [];
   }
 }

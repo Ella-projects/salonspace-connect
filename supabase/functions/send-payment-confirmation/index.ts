@@ -51,55 +51,60 @@ const handler = async (req: Request): Promise<Response> => {
     // Format amount to dollars
     const formattedAmount = (payload.amount / 100).toFixed(2);
     
-    // Send confirmation email to hairdresser
-    const hairdresserEmailResult = await resend.emails.send({
-      from: "Bookings <bookings@yourdomain.com>", // Update with your verified domain
-      to: [payload.email],
-      subject: `Booking Confirmation - ${payload.salonName}`,
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h1 style="color: #333;">Booking Confirmed!</h1>
-          <p>Dear ${payload.name},</p>
-          <p>Thank you for your payment of $${formattedAmount}. Your booking at <strong>${payload.salonName}</strong> has been confirmed.</p>
-          <p><strong>Booking Details:</strong></p>
-          <ul>
-            <li>Description: ${payload.description}</li>
-            <li>Payment ID: ${payload.paymentId}</li>
-            <li>Date: ${new Date(payload.paymentDate).toLocaleDateString()}</li>
-          </ul>
-          <p>A salon owner will be in touch with you soon to discuss any additional details.</p>
-          <p>Thank you for using our service!</p>
-          <p>Best regards,<br>The Team</p>
-        </div>
-      `,
-    });
-    
-    console.log("Hairdresser email result:", hairdresserEmailResult);
-    
-    // Send notification to salon owner
-    const salonOwnerEmailResult = await resend.emails.send({
-      from: "Bookings <bookings@yourdomain.com>", // Update with your verified domain
-      to: [payload.salonOwnerEmail],
-      subject: `New Booking Notification - ${payload.salonName}`,
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h1 style="color: #333;">New Booking Notification</h1>
-          <p>Dear ${payload.salonOwnerName},</p>
-          <p>A new booking has been confirmed for your salon <strong>${payload.salonName}</strong>.</p>
-          <p><strong>Booking Details:</strong></p>
-          <ul>
-            <li>Hairdresser: ${payload.name} (${payload.email})</li>
-            <li>Description: ${payload.description}</li>
-            <li>Amount: $${formattedAmount}</li>
-            <li>Date: ${new Date(payload.paymentDate).toLocaleDateString()}</li>
-          </ul>
-          <p>You can view this booking in your dashboard and contact the hairdresser directly.</p>
-          <p>Best regards,<br>The Team</p>
-        </div>
-      `,
-    });
-    
-    console.log("Salon owner email result:", salonOwnerEmailResult);
+    try {
+      // Send confirmation email to customer
+      const hairdresserEmailResult = await resend.emails.send({
+        from: "Bookings <onboarding@resend.dev>", // Using Resend default domain until verified domain is set up
+        to: [payload.email],
+        subject: `Booking Confirmation - ${payload.salonName}`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <h1 style="color: #333;">Booking Confirmed!</h1>
+            <p>Dear ${payload.name},</p>
+            <p>Thank you for your payment of $${formattedAmount}. Your booking at <strong>${payload.salonName}</strong> has been confirmed.</p>
+            <p><strong>Booking Details:</strong></p>
+            <ul>
+              <li>Description: ${payload.description}</li>
+              <li>Payment ID: ${payload.paymentId}</li>
+              <li>Date: ${new Date(payload.paymentDate).toLocaleDateString()}</li>
+            </ul>
+            <p>A salon owner will be in touch with you soon to discuss any additional details.</p>
+            <p>Thank you for using our service!</p>
+            <p>Best regards,<br>The Team</p>
+          </div>
+        `,
+      });
+      
+      console.log("Hairdresser email result:", hairdresserEmailResult);
+      
+      // Send notification to salon owner
+      const salonOwnerEmailResult = await resend.emails.send({
+        from: "Bookings <onboarding@resend.dev>", // Using Resend default domain until verified domain is set up
+        to: [payload.salonOwnerEmail],
+        subject: `New Booking Notification - ${payload.salonName}`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <h1 style="color: #333;">New Booking Notification</h1>
+            <p>Dear ${payload.salonOwnerName},</p>
+            <p>A new booking has been confirmed for your salon <strong>${payload.salonName}</strong>.</p>
+            <p><strong>Booking Details:</strong></p>
+            <ul>
+              <li>Hairdresser: ${payload.name} (${payload.email})</li>
+              <li>Description: ${payload.description}</li>
+              <li>Amount: $${formattedAmount}</li>
+              <li>Date: ${new Date(payload.paymentDate).toLocaleDateString()}</li>
+            </ul>
+            <p>You can view this booking in your dashboard and contact the hairdresser directly.</p>
+            <p>Best regards,<br>The Team</p>
+          </div>
+        `,
+      });
+      
+      console.log("Salon owner email result:", salonOwnerEmailResult);
+    } catch (emailError: any) {
+      console.error("Error sending emails:", emailError);
+      // Continue execution even if emails fail - don't break the payment flow
+    }
     
     // Return success response
     return new Response(
