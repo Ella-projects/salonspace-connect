@@ -1,78 +1,127 @@
 
 import { supabase } from '@/integrations/supabase/client';
-import { UserProfile, Booking } from './types';
+import { Booking } from './types';
 
-// Function to get salon owner details by salon ID
-export async function getSalonOwnerDetails(salonId: string): Promise<UserProfile | null> {
+// Get bookings for the current user (hairdresser)
+export async function getHairdresserBookings(): Promise<Booking[]> {
   try {
-    console.log(`[getSalonOwnerDetails] Fetching owner details for salon: ${salonId}`);
-    
-    // First, get the salon to find the owner_id
-    const { data: salon, error: salonError } = await supabase
-      .from('salons')
-      .select('owner_id, name')
-      .eq('id', salonId)
-      .single();
-    
-    if (salonError) {
-      console.error('[getSalonOwnerDetails] Error fetching salon:', salonError);
-      return null;
+    const { data: currentUser } = await supabase.auth.getUser();
+    if (!currentUser?.user) return [];
+
+    // Direct table access using "as any" to bypass type-checking temporarily
+    // This is necessary because the generated types don't know about our new bookings table yet
+    const { data, error } = await (supabase as any)
+      .from('bookings')
+      .select('*, salon:salon_id(*)')
+      .eq('hairdresser_id', currentUser.user.id)
+      .order('booking_date', { ascending: true });
+
+    if (error) {
+      console.error('Error fetching bookings:', error);
+      return [];
     }
-    
-    if (!salon) {
-      console.error(`[getSalonOwnerDetails] No salon found with ID: ${salonId}`);
-      return null;
-    }
-    
-    console.log(`[getSalonOwnerDetails] Found salon with owner ID: ${salon.owner_id}`);
-    
-    // Then, get the owner's profile
-    const { data: profile, error: profileError } = await supabase
-      .from('profiles')
-      .select('id, email, full_name')
-      .eq('id', salon.owner_id)
-      .single();
-    
-    if (profileError) {
-      console.error('[getSalonOwnerDetails] Error fetching salon owner details:', profileError);
-      return null;
-    }
-    
-    if (!profile) {
-      console.error(`[getSalonOwnerDetails] No profile found for owner ID: ${salon.owner_id}`);
-      return null;
-    }
-    
-    return {
-      ...profile,
-      role: 'salon_owner' // Assuming the owner's role is 'salon_owner'
-    } as UserProfile;
+
+    return data as unknown as Booking[];
   } catch (err) {
-    console.error('[getSalonOwnerDetails] Error fetching salon owner details:', err);
-    return null;
+    console.error('Unexpected error fetching bookings:', err);
+    return [];
   }
 }
 
-// Function to get salon owner payment details
-export async function getSalonOwnerPaymentDetails(salonId: string) {
+// Get bookings for a specific salon (salon owner)
+export async function getSalonBookings(salonId: string): Promise<Booking[]> {
   try {
-    // First, get the salon to find the owner_id
-    const { data: salon, error: salonError } = await supabase
+    // Direct table access using "as any" to bypass type-checking temporarily
+    const { data, error } = await (supabase as any)
+      .from('bookings')
+      .select('*, hairdresser:hairdresser_id(full_name, email)')
+      .eq('salon_id', salonId)
+      .order('booking_date', { ascending: true });
+
+    if (error) {
+      console.error('Error fetching salon bookings:', error);
+      return [];
+    }
+
+    return data as unknown as Booking[];
+  } catch (err) {
+    console.error('Unexpected error fetching salon bookings:', err);
+    return [];
+  }
+}
+
+// Get salon owner details by salon ID
+export async function getSalonOwnerDetails(salonId: string): Promise<{ email?: string; full_name?: string } | null> {
+  try {
+    console.log(`[getSalonOwnerDetails] Starting retrieval for salon ID: ${salonId}`);
+    
+    // Get the salon owner ID first
+    const { data: salonData, error: salonError } = await supabase
       .from('salons')
       .select('owner_id')
       .eq('id', salonId)
       .single();
     
-    if (salonError || !salon) {
-      console.error('Error fetching salon:', salonError);
+    if (salonError || !salonData) {
+      console.error('[getSalonOwnerDetails] Error fetching salon owner ID:', salonError);
+      console.log('[getSalonOwnerDetails] Salon data retrieved:', salonData);
       return null;
     }
     
-    // Then, get the owner's payment details
-    const { data: paymentDetails, error: paymentError } = await supabase
+    console.log('[getSalonOwnerDetails] Found salon with owner_id:', salonData.owner_id);
+    
+    // Get owner details directly from profiles table
+    const { data: ownerData, error: ownerError } = await supabase
+      .from('profiles')
+      .select('email, full_name')
+      .eq('id', salonData.owner_id)
+      .single();
+    
+    if (ownerError) {
+      console.error('[getSalonOwnerDetails] Error fetching salon owner details:', ownerError);
+      return null;
+    }
+    
+    // Log the owner details for debugging
+    console.log('[getSalonOwnerDetails] Retrieved salon owner details:', ownerData);
+    
+    if (!ownerData) {
+      console.error('[getSalonOwnerDetails] No owner data found for ID:', salonData.owner_id);
+      return null;
+    }
+    
+    if (!ownerData.email) {
+      console.warn('[getSalonOwnerDetails] Owner email is missing for ID:', salonData.owner_id);
+    }
+    
+    return ownerData;
+  } catch (err) {
+    console.error('[getSalonOwnerDetails] Unexpected error:', err);
+    return null;
+  }
+}
+
+// Get salon owner payment details
+export async function getSalonOwnerPaymentDetails(salonId: string): Promise<any> {
+  try {
+    // First get the salon owner ID
+    const { data: salonData, error: salonError } = await supabase
+      .from('salons')
+      .select('owner_id')
+      .eq('id', salonId)
+      .single();
+    
+    if (salonError || !salonData) {
+      console.error('Error fetching salon owner ID:', salonError);
+      return null;
+    }
+    
+    // Then get their payment details using custom type assertion to bypass type checking
+    // This is a temporary solution until the generated types are updated
+    const { data: paymentData, error: paymentError } = await (supabase as any)
       .from('salon_payment_details')
       .select('*')
-      .eq('user_id', salon.owner_id)
+      .eq('user_id', salonData.owner_id)
       .single();
     
     if (paymentError) {
@@ -80,143 +129,79 @@ export async function getSalonOwnerPaymentDetails(salonId: string) {
       return null;
     }
     
-    return paymentDetails;
+    return paymentData;
   } catch (err) {
-    console.error('Error fetching salon owner payment details:', err);
+    console.error('Unexpected error fetching salon owner payment details:', err);
     return null;
   }
 }
 
-// Function to create a booking
+// Create a new booking
 export async function createBooking(
   salonId: string,
   bookingDate: Date,
-  bookingTime: Date | null,
+  bookingTime: string | null,
   paymentAmount: number,
   reference: string
-) {
+): Promise<{ success: boolean, booking?: Booking, error?: any }> {
   try {
-    console.log(`[createBooking] Creating booking with reference: ${reference}`);
-    
-    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-    
-    if (sessionError) {
-      console.error('[createBooking] Session error:', sessionError);
-      return { success: false, error: "User not authenticated", booking: null };
+    const { data: currentUser } = await supabase.auth.getUser();
+    if (!currentUser?.user) {
+      console.error('User not authenticated');
+      return { success: false, error: 'User not authenticated' };
     }
-    
-    if (!sessionData.session) {
-      console.error('[createBooking] No active session found');
-      return { success: false, error: "User not authenticated", booking: null };
-    }
-    
-    // Format booking time if provided
-    const formattedTime = bookingTime 
-      ? new Date(bookingTime).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' })
-      : null;
-    
-    console.log("[createBooking] Creating booking with params:", {
+
+    console.log('Creating booking with:', {
       salonId,
-      hairdresserId: sessionData.session.user.id,
+      hairdresserId: currentUser.user.id,
       bookingDate: bookingDate.toISOString().split('T')[0],
-      bookingTime: formattedTime,
+      bookingTime,
       paymentAmount,
       reference
     });
-    
-    // Create booking using RPC function
-    const { data, error } = await supabase
-      .rpc('create_booking', {
-        p_salon_id: salonId,
-        p_hairdresser_id: sessionData.session.user.id,
-        p_booking_date: bookingDate.toISOString().split('T')[0],
-        p_booking_time: formattedTime,
-        p_payment_amount: paymentAmount,
-        p_reference: reference
-      });
-    
+
+    // Call the create_booking RPC function
+    const { data, error } = await supabase.rpc('create_booking', {
+      p_salon_id: salonId,
+      p_hairdresser_id: currentUser.user.id,
+      p_booking_date: bookingDate.toISOString().split('T')[0],
+      p_booking_time: bookingTime,
+      p_payment_amount: paymentAmount,
+      p_reference: reference
+    });
+
     if (error) {
-      console.error("[createBooking] Error creating booking:", error);
-      return { success: false, error: error.message, booking: null };
+      console.error('Error creating booking via RPC:', error);
+      return { success: false, error };
     }
-    
-    if (!data || data.length === 0) {
-      console.error("[createBooking] No booking data returned");
-      return { success: false, error: "No booking data returned", booking: null };
-    }
-    
-    console.log("[createBooking] Booking created successfully:", data[0]);
-    return { success: true, error: null, booking: data[0] };
-  } catch (err: any) {
-    console.error("[createBooking] Unexpected error creating booking:", err);
-    return { success: false, error: err.message || "Unknown error", booking: null };
+
+    // The booking creation was successful
+    // The create_conversation_on_booking trigger will automatically create a conversation
+    return { success: true, booking: data[0] as unknown as Booking };
+  } catch (err) {
+    console.error('Unexpected error creating booking:', err);
+    return { success: false, error: err };
   }
 }
 
-// Implementation of getHairdresserBookings function
-export async function getHairdresserBookings(): Promise<Booking[]> {
+// Transfer payment to salon owner (this would be called from edge function in a real implementation)
+export async function processSalonOwnerPayment(bookingId: string): Promise<boolean> {
   try {
-    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    // This is a placeholder for the actual payment processing logic
+    // In a real implementation, this would make a call to Stripe or another payment processor
+    // to transfer the funds to the salon owner's account
     
-    if (sessionError) {
-      console.error("[getHairdresserBookings] Session error:", sessionError);
-      return [];
-    }
+    console.log(`Processing payment transfer for booking: ${bookingId}`);
     
-    if (!sessionData.session) {
-      console.error("[getHairdresserBookings] No active session found");
-      return [];
-    }
-
-    const { data, error } = await supabase
-      .from('bookings')
-      .select(`
-        *,
-        salon:salons (
-          id,
-          name,
-          city,
-          address
-        )
-      `)
-      .eq('hairdresser_id', sessionData.session.user.id)
-      .order('booking_date', { ascending: true });
+    // In a real implementation, you would:
+    // 1. Get the booking details
+    // 2. Get the salon owner's payment details
+    // 3. Transfer the funds minus any platform fees
+    // 4. Update the booking payment status
     
-    if (error) {
-      console.error("[getHairdresserBookings] Error fetching bookings:", error);
-      return [];
-    }
-    
-    return data as unknown as Booking[];
+    return true;
   } catch (err) {
-    console.error("[getHairdresserBookings] Unexpected error:", err);
-    return [];
-  }
-}
-
-// Implementation of getSalonBookings function
-export async function getSalonBookings(salonId: string): Promise<Booking[]> {
-  try {
-    const { data, error } = await supabase
-      .from('bookings')
-      .select(`
-        *,
-        hairdresser:profiles (
-          full_name,
-          email
-        )
-      `)
-      .eq('salon_id', salonId)
-      .order('booking_date', { ascending: true });
-    
-    if (error) {
-      console.error("[getSalonBookings] Error fetching bookings:", error);
-      return [];
-    }
-    
-    return data as unknown as Booking[];
-  } catch (err) {
-    console.error("[getSalonBookings] Unexpected error:", err);
-    return [];
+    console.error('Error processing payment to salon owner:', err);
+    return false;
   }
 }
