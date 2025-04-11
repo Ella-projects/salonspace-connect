@@ -96,4 +96,6 @@ export async function createBooking(
     console.error('Unexpected error creating booking:', err);
     return { success: false, error: err };
   }
+
+  await notifySalonOwner(pendingBooking.salonId, pendingBooking.amount);
 }

@@ -53,6 +53,39 @@ export default function PaymentSuccessPage() {
         
         if (success) {
           setBookingCreated(true);
+
+          try {
+            const { data: salonData, error: salonError } = await supabase
+                .from('salons')
+                .select('owner_email, name')
+                .eq('id', pendingBooking.salonId)
+                .single();
+
+            if (salonError || !salonData) {
+              console.error("Error fetching salon owner info:", salonError);
+            } else {
+              const { error: ownerEmailError } = await supabase.functions.invoke("send-payment-confirmation", {
+                body: {
+                  email: salonData.owner_email,
+                  name: salonData.name,
+                  amount: pendingBooking.amount,
+                  description: "New booking at your salon",
+                  paymentId,
+                  paymentDate: new Date().toISOString(),
+                  recipientType: "owner"
+                }
+              });
+
+              if (ownerEmailError) {
+                console.error("Failed to send email to salon owner:", ownerEmailError);
+              } else {
+                console.log("Salon owner notified successfully.");
+              }
+            }
+          } catch (err) {
+            console.error("Unexpected error notifying salon owner:", err);
+          }
+          await notifySalonOwner(pendingBooking.salonId, pendingBooking.amount);
           
           toast({
             title: "Booking Confirmed",
@@ -131,7 +164,29 @@ export default function PaymentSuccessPage() {
 
     sendConfirmationEmail();
   }, [profile, emailSent, paymentId, toast]);
-  
+
+  const notifySalonOwner = async (salonId: string, amount: number) => {
+    const { data: salonData, error } = await supabase
+        .from('salons')
+        .select('owner_email, name')
+        .eq('id', salonId)
+        .single();
+
+    if (error || !salonData) return;
+
+    await supabase.functions.invoke("send-payment-confirmation", {
+      body: {
+        email: salonData.owner_email,
+        name: salonData.name,
+        amount,
+        description: "New booking at your salon",
+        paymentId,
+        paymentDate: new Date().toISOString(),
+        recipientType: "owner"
+      }
+    });
+  };
+
   // Separate useEffect for redirection to ensure it doesn't depend on the email sending process
   useEffect(() => {
     if (!loading) {
