@@ -4,6 +4,7 @@ import { Elements } from '@stripe/react-stripe-js';
 import { stripePromise } from '@/lib/stripe';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from "@/integrations/supabase/client";
+import { createBooking } from "@/lib/supabase";
 
 interface PaymentContextProps {
   initiatePayment: (amount: number, description: string) => Promise<void>;
@@ -23,8 +24,6 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setError(null);
     
     try {
-      console.log("Starting payment process for amount:", amount, "description:", description);
-      
       // Store payment info in session storage for the success page to retrieve
       sessionStorage.setItem('lastPayment', JSON.stringify({ 
         amount, 
@@ -44,17 +43,13 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       });
 
       if (functionError) {
-        console.error("Function error:", functionError);
         throw new Error(functionError.message || "Failed to create payment session");
       }
 
       if (!data?.url) {
-        console.error("No checkout URL returned");
         throw new Error("No checkout URL returned from payment service");
       }
 
-      console.log("Payment session created, redirecting to:", data.url);
-      
       // Redirect to Stripe Checkout
       window.location.href = data.url;
     } catch (err) {

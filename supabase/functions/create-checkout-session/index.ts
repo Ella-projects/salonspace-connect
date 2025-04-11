@@ -16,16 +16,8 @@ serve(async (req) => {
   try {
     const { amount, currency, description, successUrl, cancelUrl } = await req.json();
 
-    console.log("Creating checkout session with params:", { amount, currency, description });
-
     // Initialize Stripe with the secret key from environment variables
-    const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
-    if (!stripeKey) {
-      console.error("Missing STRIPE_SECRET_KEY environment variable");
-      throw new Error("Payment service configuration error");
-    }
-
-    const stripe = new Stripe(stripeKey, {
+    const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
       apiVersion: "2023-10-16",
     });
 
@@ -45,13 +37,11 @@ serve(async (req) => {
         },
       ],
       mode: "payment",
-      success_url: `${successUrl}?session_id={CHECKOUT_SESSION_ID}`,
+      success_url: successUrl,
       cancel_url: cancelUrl,
     });
 
-    console.log("Checkout session created:", session.id);
-
-    // Return the session ID and URL to the client
+    // Return the session ID to the client
     return new Response(JSON.stringify({ sessionId: session.id, url: session.url }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 200,
