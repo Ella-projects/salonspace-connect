@@ -94,6 +94,15 @@ export async function createBooking(
       ? new Date(bookingTime).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' })
       : null;
     
+    console.log("Creating booking with params:", {
+      salonId,
+      hairdresserId: sessionData.session.user.id,
+      bookingDate: bookingDate.toISOString().split('T')[0],
+      bookingTime: formattedTime,
+      paymentAmount,
+      reference
+    });
+    
     // Create booking using RPC function
     const { data, error } = await supabase
       .rpc('create_booking', {
@@ -110,6 +119,7 @@ export async function createBooking(
       return { success: false, error: error.message, booking: null };
     }
     
+    console.log("Booking created successfully:", data);
     return { success: true, error: null, booking: data[0] };
   } catch (err: any) {
     console.error("Unexpected error creating booking:", err);

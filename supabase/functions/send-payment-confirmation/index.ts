@@ -1,27 +1,26 @@
+
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import Stripe from "https://esm.sh/stripe@14.21.0";
+import { Resend } from "npm:resend@2.0.0";
 
-// Initialize Supabase client with proper auth headers
-const supabaseUrl = Deno.env.get("SUPABASE_URL") as string;
-const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") as string;
-const supabaseServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") as string;
-const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
-
-// Initialize Stripe
-const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
-  apiVersion: "2023-10-16",
-});
+// Initialize Resend with API key from environment variable
+const resendApiKey = Deno.env.get("RESEND_API_KEY");
+const resend = resendApiKey ? new Resend(resendApiKey) : null;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-interface PaymentRequest {
-  salonId: string;
+interface EmailPayload {
+  email: string;
+  name: string;
   amount: number;
-  bookingReference: string;
+  description: string;
+  paymentId: string;
+  paymentDate: string;
+  salonOwnerEmail: string;
+  salonOwnerName: string;
+  salonName: string;
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -31,88 +30,82 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    const { salonId, amount, bookingReference }: PaymentRequest = await req.json();
-
-    console.log("Processing payment to salon owner:", { salonId, amount, bookingReference });
-
-    // Get salon owner details
-    const { data: salonData, error: salonError } = await supabase
-      .from("salons")
-      .select("owner_id")
-      .eq("id", salonId)
-      .single();
-
-    if (salonError || !salonData) {
-      throw new Error(`Salon not found: ${salonError?.message}`);
-    }
-
-    // Get the salon owner's payment details
-    const { data: paymentDetails, error: paymentError } = await supabase
-      .from("salon_payment_details")
-      .select("*")
-      .eq("user_id", salonData.owner_id)
-      .single();
-
-    if (paymentError || !paymentDetails) {
-      console.log("Salon owner has not set up payment details yet");
+    const payload = await req.json() as EmailPayload;
+    console.log("Received email payload:", payload);
+    
+    // Check if Resend is initialized
+    if (!resend) {
+      console.error("Resend API key is not configured");
       return new Response(
-        JSON.stringify({ success: false, message: "Salon owner has not set up payment details" }),
+        JSON.stringify({
+          success: false,
+          message: "Email service not configured",
+        }),
         {
-          status: 200,
+          status: 500,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         }
       );
     }
-
-    // In a production system, you would:
-    // 1. Use Stripe Connect to transfer funds to the salon owner's connected account
-    // 2. Or use direct bank transfers via ACH/SEPA through Stripe
-
-    // For now, we'll simulate a successful transfer
-    console.log("Payment details found:", {
-      accountName: paymentDetails.account_name,
-      bankName: paymentDetails.bank_name,
-      // Never log sensitive information like account numbers in production!
+    
+    // Format amount to dollars
+    const formattedAmount = (payload.amount / 100).toFixed(2);
+    
+    // Send confirmation email to hairdresser
+    const hairdresserEmailResult = await resend.emails.send({
+      from: "Bookings <bookings@yourdomain.com>", // Update with your verified domain
+      to: [payload.email],
+      subject: `Booking Confirmation - ${payload.salonName}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <h1 style="color: #333;">Booking Confirmed!</h1>
+          <p>Dear ${payload.name},</p>
+          <p>Thank you for your payment of $${formattedAmount}. Your booking at <strong>${payload.salonName}</strong> has been confirmed.</p>
+          <p><strong>Booking Details:</strong></p>
+          <ul>
+            <li>Description: ${payload.description}</li>
+            <li>Payment ID: ${payload.paymentId}</li>
+            <li>Date: ${new Date(payload.paymentDate).toLocaleDateString()}</li>
+          </ul>
+          <p>A salon owner will be in touch with you soon to discuss any additional details.</p>
+          <p>Thank you for using our service!</p>
+          <p>Best regards,<br>The Team</p>
+        </div>
+      `,
     });
-
-    // Calculate platform fee (e.g., 10%)
-    const platformFeePercentage = 0.1;
-    const platformFeeAmount = Math.round(amount * platformFeePercentage);
-    const salonOwnerAmount = amount - platformFeeAmount;
-
-    console.log("Payment breakdown:", {
-      totalAmount: amount,
-      platformFee: platformFeeAmount,
-      salonOwnerAmount,
+    
+    console.log("Hairdresser email result:", hairdresserEmailResult);
+    
+    // Send notification to salon owner
+    const salonOwnerEmailResult = await resend.emails.send({
+      from: "Bookings <bookings@yourdomain.com>", // Update with your verified domain
+      to: [payload.salonOwnerEmail],
+      subject: `New Booking Notification - ${payload.salonName}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <h1 style="color: #333;">New Booking Notification</h1>
+          <p>Dear ${payload.salonOwnerName},</p>
+          <p>A new booking has been confirmed for your salon <strong>${payload.salonName}</strong>.</p>
+          <p><strong>Booking Details:</strong></p>
+          <ul>
+            <li>Hairdresser: ${payload.name} (${payload.email})</li>
+            <li>Description: ${payload.description}</li>
+            <li>Amount: $${formattedAmount}</li>
+            <li>Date: ${new Date(payload.paymentDate).toLocaleDateString()}</li>
+          </ul>
+          <p>You can view this booking in your dashboard and contact the hairdresser directly.</p>
+          <p>Best regards,<br>The Team</p>
+        </div>
+      `,
     });
-
-    // In a real implementation:
-    // const transfer = await stripe.transfers.create({
-    //   amount: salonOwnerAmount,
-    //   currency: 'usd',
-    //   destination: 'connected_account_id', // The salon owner's Stripe account
-    //   source_transaction: stripeChargeId,
-    //   description: `Payment for booking ${bookingReference}`
-    // });
-
-    // Update the booking with payment transfer status
-    const { error: bookingUpdateError } = await supabase
-      .from("bookings")
-      .update({
-        salon_owner_paid: true,
-        salon_owner_payment_date: new Date().toISOString(),
-      })
-      .eq("reference", bookingReference);
-
-    if (bookingUpdateError) {
-      console.error("Error updating booking payment status:", bookingUpdateError);
-    }
-
+    
+    console.log("Salon owner email result:", salonOwnerEmailResult);
+    
+    // Return success response
     return new Response(
       JSON.stringify({
         success: true,
-        message: "Payment processed to salon owner",
-        amount: salonOwnerAmount,
+        message: "Confirmation emails sent successfully",
       }),
       {
         status: 200,
@@ -120,10 +113,13 @@ const handler = async (req: Request): Promise<Response> => {
       }
     );
   } catch (error: any) {
-    console.error("Error processing salon owner payment:", error);
+    console.error("Error sending confirmation emails:", error);
     
     return new Response(
-      JSON.stringify({ success: false, error: error.message }),
+      JSON.stringify({
+        success: false,
+        error: error.message || "Unknown error occurred",
+      }),
       {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
