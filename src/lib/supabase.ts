@@ -15,7 +15,14 @@ export * from './supabase/photos';
 // Export messaging functions
 export * from './supabase/messaging';
 // Export booking functions
-export * from './supabase/bookings';
+export { 
+  getHairdresserBookings, 
+  getSalonBookings, 
+  createBooking,
+  getSalonOwnerDetails,
+  getSalonOwnerPaymentDetails,
+  processSalonOwnerPayment
+} from './supabase/bookings';
 // Export utils last to ensure its version of convertDateRangeForStorage is used
 export * from './supabase/utils';
 

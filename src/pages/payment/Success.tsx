@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from "@/integrations/supabase/client";
-import { createBooking, getSalonOwnerDetails, getSalonOwnerPaymentDetails } from "@/lib/supabase";
+import { createBooking, getSalonOwnerDetails } from "@/lib/supabase";
 
 interface PendingBooking {
   salonId: string;
@@ -64,8 +64,8 @@ export default function PaymentSuccessPage() {
             description: "Your booking has been successfully created and a conversation with the salon owner has been initialized.",
           });
           
-          // After booking is created, process payment to salon owner
-          await processPaymentToSalonOwner(pendingBooking);
+          // After booking is created, send confirmation emails
+          await sendConfirmationEmails(pendingBooking);
           
           // Clear the pending booking data
           sessionStorage.removeItem('pendingBooking');
@@ -85,151 +85,85 @@ export default function PaymentSuccessPage() {
     createBookingAfterPayment();
   }, [profile, loading, toast, bookingCreated]);
 
-  // Process payment to salon owner
-  const processPaymentToSalonOwner = async (pendingBooking: PendingBooking) => {
+  // Function to send confirmation emails
+  const sendConfirmationEmails = async (pendingBooking: PendingBooking) => {
+    if (!profile) return;
+    
     try {
-      // Check if the salon owner has payment details set up
-      const paymentDetails = await getSalonOwnerPaymentDetails(pendingBooking.salonId);
-      
-      if (!paymentDetails) {
-        console.log("Salon owner has not set up payment details yet");
+      console.log("Starting email confirmation process with profile:", { 
+        email: profile.email, 
+        fullName: profile.full_name 
+      });
+
+      // Get payment amount and description from session storage
+      const lastPaymentJson = sessionStorage.getItem('lastPayment');
+      if (!lastPaymentJson) {
+        console.error("No payment info found in session storage");
         return;
       }
       
-      // In a real implementation, this would call Stripe to transfer funds
-      // For now, we'll just simulate a successful payment
-      console.log("Processing payment to salon owner:", {
-        salonId: pendingBooking.salonId,
-        amount: pendingBooking.amount,
-        accountName: paymentDetails.account_name,
-        bankName: paymentDetails.bank_name,
-      });
+      const paymentInfo = JSON.parse(lastPaymentJson);
+      const paymentDate = paymentInfo.createdAt || new Date().toISOString();
       
-      // Call Edge Function to process the payment (in a real implementation)
-      const { error } = await supabase.functions.invoke("process-salon-payment", {
-        body: {
-          salonId: pendingBooking.salonId,
-          amount: pendingBooking.amount,
-          bookingReference: pendingBooking.bookingReference,
-        },
-      });
+      console.log("Payment info retrieved:", paymentInfo);
       
+      // Get salon owner details
+      console.log(`Fetching salon owner details for salon ID: ${pendingBooking.salonId}`);
+      const salonOwnerDetails = await getSalonOwnerDetails(pendingBooking.salonId);
+      
+      console.log('Salon owner details retrieved:', salonOwnerDetails);
+      
+      const emailPayload = {
+        email: profile.email,
+        name: profile.full_name,
+        amount: paymentInfo.amount,
+        description: paymentInfo.description,
+        paymentId,
+        paymentDate,
+        salonOwnerEmail: salonOwnerDetails?.email,
+        salonOwnerName: salonOwnerDetails?.full_name,
+        salonName: pendingBooking.salonName
+      };
+      
+      console.log('Sending confirmation email with payload:', emailPayload);
+
+      const { data, error } = await supabase.functions.invoke("send-payment-confirmation", {
+        body: emailPayload,
+      });
+
+      console.log("Email function response:", { data, error });
+
       if (error) {
-        console.error("Error processing payment to salon owner:", error);
-        return;
+        console.error("Failed to send confirmation email:", error);
+        toast({
+          title: "Email Notification Failed",
+          description: "We couldn't send you an email confirmation, but your payment was successful.",
+          variant: "destructive",
+        });
+      } else {
+        setEmailSent(true);
+        console.log("Confirmation emails sent successfully, response:", data);
       }
-      
-      setPaymentProcessed(true);
-      console.log("Payment to salon owner processed successfully");
-      
     } catch (err) {
-      console.error("Error processing payment to salon owner:", err);
+      console.error("Error in confirmation email process:", err);
     }
   };
 
+  // Effect for displaying toast notification
   useEffect(() => {
-    // Show success toast when the page loads
     toast({
       title: "Payment Successful",
       description: "Your payment has been processed successfully.",
       variant: "default",
     });
-    
-    // Send confirmation email if we have user info
-    const sendConfirmationEmail = async () => {
-      if (profile && !emailSent) {
-        try {
-          console.log("Starting email confirmation process with profile:", { 
-            email: profile.email, 
-            fullName: profile.full_name 
-          });
-
-          // Get payment amount and description from session storage
-          const lastPaymentJson = sessionStorage.getItem('lastPayment');
-          if (!lastPaymentJson) {
-            console.error("No payment info found in session storage");
-            return;
-          }
-          
-          const paymentInfo = JSON.parse(lastPaymentJson);
-          const paymentDate = paymentInfo.createdAt || new Date().toISOString();
-          
-          console.log("Payment info retrieved:", paymentInfo);
-          
-          // Get pending booking data to extract salon ID
-          const pendingBookingJson = sessionStorage.getItem('pendingBooking');
-          if (!pendingBookingJson) {
-            console.error("No pending booking data found in session storage");
-            return;
-          }
-          
-          const pendingBooking: PendingBooking = JSON.parse(pendingBookingJson);
-          console.log("Pending booking data:", pendingBooking);
-          
-          // Get salon owner details
-          console.log(`Fetching salon owner details for salon ID: ${pendingBooking.salonId}`);
-          const salonOwnerDetails = await getSalonOwnerDetails(pendingBooking.salonId);
-          
-          console.log('Salon owner details retrieved:', salonOwnerDetails);
-          
-          if (!salonOwnerDetails) {
-            console.error("Failed to retrieve salon owner details");
-          }
-          
-          if (!salonOwnerDetails?.email) {
-            console.error("Salon owner email is missing:", salonOwnerDetails);
-          }
-          
-          const emailPayload = {
-            email: profile.email,
-            name: profile.full_name,
-            amount: paymentInfo.amount,
-            description: paymentInfo.description,
-            paymentId,
-            paymentDate,
-            salonOwnerEmail: salonOwnerDetails?.email,
-            salonOwnerName: salonOwnerDetails?.full_name,
-            salonName: pendingBooking.salonName
-          };
-          
-          console.log('Sending confirmation email with payload:', emailPayload);
-
-          const { data, error } = await supabase.functions.invoke("send-payment-confirmation", {
-            body: emailPayload,
-          });
-
-          console.log("Email function response:", { data, error });
-
-          if (error) {
-            console.error("Failed to send confirmation email:", error);
-            toast({
-              title: "Email Notification Failed",
-              description: "We couldn't send you an email confirmation, but your payment was successful.",
-              variant: "destructive",
-            });
-          } else {
-            setEmailSent(true);
-            console.log("Confirmation emails sent successfully, response:", data);
-          }
-        } catch (err) {
-          console.error("Error in confirmation email process:", err);
-        }
-      } else if (!profile) {
-        console.log("No user profile available for email confirmation");
-      } else if (emailSent) {
-        console.log("Email already sent, skipping");
-      }
-    };
-
-    sendConfirmationEmail();
-  }, [profile, emailSent, paymentId, toast]);
+  }, [toast]);
   
-  // Separate useEffect for redirection to ensure it doesn't depend on the email sending process
+  // Effect for redirection after delay
   useEffect(() => {
     if (!loading) {
       const redirectTimer = setTimeout(() => {
         handleRedirect();
-      }, 5000); // 5 second delay to allow the user to see the success message
+      }, 5000); // 5 second delay
       
       return () => clearTimeout(redirectTimer);
     }
@@ -243,7 +177,6 @@ export default function PaymentSuccessPage() {
     } else if (profile?.role === 'hairdresser') {
       navigate('/hairdresser');
     } else {
-      // If role can't be determined, redirect to home page instead of the non-existent dashboard
       navigate('/');
     }
   };
