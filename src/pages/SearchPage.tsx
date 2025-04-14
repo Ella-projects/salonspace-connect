@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, MapPin, Calendar, Filter, Eye } from "lucide-react";
@@ -75,6 +76,33 @@ export default function SearchPage() {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!searchTerm.trim()) {
+      // If search term is empty, show all salons
+      setFilteredSalons(salonSpaces);
+      return;
+    }
+    
+    // Convert search term to lowercase for case-insensitive comparison
+    const term = searchTerm.toLowerCase().trim();
+    
+    // Filter salons based on search term
+    const filtered = salonSpaces.filter(salon => 
+      salon.name.toLowerCase().includes(term) ||
+      salon.city.toLowerCase().includes(term) ||
+      salon.address.toLowerCase().includes(term)
+    );
+    
+    setFilteredSalons(filtered);
+    
+    // Provide feedback if no results found
+    if (filtered.length === 0) {
+      toast({
+        title: "No results found",
+        description: `No salons match "${searchTerm}"`,
+        variant: "default"
+      });
+    }
   };
 
   const handleBookClick = (salon: Salon) => {
@@ -108,6 +136,7 @@ export default function SearchPage() {
       displayPrice: `$${(salon.daily_rate / 100).toFixed(2)}/day`,
       rating: 4.7,
       image: salon.photos?.length ? salon.photos[0].url : "https://placehold.co/600x400/e9ecef/495057?text=Salon+Space",
+      photos: salon.photos || [],
       description: salon.description || "No description available.",
       spaces: salon.spaces,
       owner_id: salon.owner_id,

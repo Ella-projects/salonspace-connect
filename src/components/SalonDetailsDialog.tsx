@@ -19,6 +19,7 @@ interface SalonDetailsDialogProps {
     description: string;
     spaces: number;
     image?: string;
+    photos?: { url: string }[];
     availabilityFrom?: string | null;
     availabilityTo?: string | null;
   } | null;
@@ -47,6 +48,12 @@ export default function SalonDetailsDialog({
     ? `${availabilityFrom ? format(availabilityFrom, "MMM dd, yyyy") : "Open start"} ${availabilityTo ? `to ${format(availabilityTo, "MMM dd, yyyy")}` : "onwards"}`
     : "Not specified";
 
+  // Determine if we have multiple photos to show
+  const hasMultiplePhotos = salon.photos && salon.photos.length > 1;
+  const photoUrls = salon.photos && salon.photos.length > 0 
+    ? salon.photos.map(photo => photo.url) 
+    : salon.image ? [salon.image] : [];
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto p-0">
@@ -60,19 +67,37 @@ export default function SalonDetailsDialog({
         </Button>
 
         <div className="relative">
-          <div className="aspect-video bg-muted">
-            {salon.image ? (
-              <img
-                src={salon.image}
-                alt={salon.name}
-                className="w-full h-full object-cover"
-              />
+          {photoUrls.length > 0 ? (
+            hasMultiplePhotos ? (
+              <Carousel className="w-full">
+                <CarouselContent>
+                  {photoUrls.map((url, index) => (
+                    <CarouselItem key={index} className="aspect-video">
+                      <img
+                        src={url}
+                        alt={`${salon.name} - Image ${index + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                    </CarouselItem>
+                  ))}
+                </CarouselContent>
+                <CarouselPrevious className="left-2" />
+                <CarouselNext className="right-2" />
+              </Carousel>
             ) : (
-              <div className="w-full h-full flex items-center justify-center bg-accent/5">
-                <span className="text-muted-foreground">No image available</span>
+              <div className="aspect-video">
+                <img
+                  src={photoUrls[0]}
+                  alt={salon.name}
+                  className="w-full h-full object-cover"
+                />
               </div>
-            )}
-          </div>
+            )
+          ) : (
+            <div className="w-full aspect-video flex items-center justify-center bg-accent/5">
+              <span className="text-muted-foreground">No image available</span>
+            </div>
+          )}
         </div>
 
         <div className="p-6">
