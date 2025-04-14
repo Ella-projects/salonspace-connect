@@ -27,7 +27,7 @@ export function SalonFormActions({
     if (formValues?.hasAvailability && (!dateRange?.from)) {
       toast({
         title: "Date selection required",
-        description: "Please select at least one date for availability.",
+        description: "Please select at least a start date for availability.",
         variant: "destructive",
       });
       return;

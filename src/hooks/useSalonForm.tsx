@@ -33,8 +33,8 @@ export function useSalonForm() {
     // Only validate dates if hasAvailability is true
     if (values.hasAvailability && (!dateRange?.from)) {
       toast({
-        title: "Date selection required",
-        description: "Please select at least one date for availability.",
+        title: "Start date selection required",
+        description: "Please select at least a start date for availability.",
         variant: "destructive",
       });
       return;
@@ -44,11 +44,14 @@ export function useSalonForm() {
     setUploadProgress(0);
 
     try {
-      // Only convert dates if hasAvailability is true, otherwise use null values
+      // Process date range based on availability setting
       const { from: availabilityDateFrom, to: availabilityDateTo } = 
         values.hasAvailability && dateRange?.from 
           ? convertDateRangeForStorage(dateRange)
           : { from: null, to: null };
+
+      // Log the dates being saved
+      console.log("Saving salon with dates:", { availabilityDateFrom, availabilityDateTo });
 
       const { data: salon, error } = await createSalon({
         name: values.name,

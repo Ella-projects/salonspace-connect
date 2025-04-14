@@ -1,3 +1,4 @@
+
 import { supabase } from '@/integrations/supabase/client';
 import { Salon, SalonPhoto } from './types';
 import { DateRange } from 'react-day-picker';
@@ -16,10 +17,13 @@ export async function createSalon(salonData: Omit<Salon, 'id' | 'owner_id' | 'cr
     const salonWithOwner = {
       ...salonData,
       owner_id: userData.user.id,
-      // If availability dates are not provided, set them to null
-      availability_date_from: salonData.availability_date_from || null,
-      availability_date_to: salonData.availability_date_to || null,
+      // Handle availability dates
+      availability_date_from: salonData.availability_date_from,
+      availability_date_to: salonData.availability_date_to,
     };
+    
+    // Log what we're sending to the database
+    console.log('Creating salon with data:', salonWithOwner);
     
     const { data, error } = await (supabase as any)
       .from('salons')
@@ -111,17 +115,12 @@ export async function getSalonById(salonId: string): Promise<{ data: Salon | nul
 // Update an existing salon
 export async function updateSalon(salonId: string, updates: Partial<Salon>): Promise<{ data: Salon | null, error: any }> {
   try {
-    // Handle optional availability dates
-    const updatedData = {
-      ...updates,
-      // Only include these fields if they exist
-      availability_date_from: updates.availability_date_from || null,
-      availability_date_to: updates.availability_date_to || null,
-    };
+    // Log what we're updating
+    console.log(`Updating salon ${salonId} with data:`, updates);
 
     const { data, error } = await (supabase as any)
       .from('salons')
-      .update(updatedData)
+      .update(updates)
       .eq('id', salonId)
       .select('*')
       .maybeSingle();
