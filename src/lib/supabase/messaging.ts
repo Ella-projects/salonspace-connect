@@ -174,7 +174,7 @@ export function subscribeToConversations(userId: string, callback: (conversation
   };
 }
 
-// Start conversation and navigate to the chat page
+// Start conversation, send salon owner notification, and navigate to the chat page
 export async function startConversationAndNavigate(
   salonId: string,
   salonOwnerId: string,
@@ -189,6 +189,28 @@ export async function startConversationAndNavigate(
     );
     
     if (success && conversation) {
+      // After successful conversation creation, send salon owner notification
+      // if this is related to a booking (has a bookingReference)
+      if (bookingReference && bookingReference.startsWith('Booking-')) {
+        try {
+          const { error: notifyError } = await supabase.functions.invoke("send-salon-owner-notification", {
+            body: {
+              conversationId: conversation.id,
+              bookingReference,
+              salonId
+            },
+          });
+          
+          if (notifyError) {
+            console.error('Failed to send salon owner notification:', notifyError);
+          } else {
+            console.log('Salon owner notification sent successfully');
+          }
+        } catch (notifyErr) {
+          console.error('Error sending salon owner notification:', notifyErr);
+        }
+      }
+      
       navigate(`/messages?conversation=${conversation.id}`);
     } else {
       throw error || new Error('Failed to create conversation');
