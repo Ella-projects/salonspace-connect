@@ -17,9 +17,9 @@ interface PaymentEmailRequest {
   description: string;
   paymentId: string;
   paymentDate: string;
-  salonOwnerEmail?: string; // Field for salon owner email
-  salonOwnerName?: string; // Field for salon owner name
-  salonName?: string; // Field for salon name
+  salonOwnerEmail?: string; // New field for salon owner email
+  salonOwnerName?: string; // New field for salon owner name
+  salonName?: string; // New field for salon name
 }
 
 const handler = async (req: Request): Promise<Response> => {
