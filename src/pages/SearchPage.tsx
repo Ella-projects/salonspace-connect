@@ -14,7 +14,14 @@ import { getAllSalons, Salon } from "@/lib/supabase";
 
 export default function SearchPage() {
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedSalon, setSelectedSalon] = useState<{id: string, name: string, ownerId: string, price?: number} | null>(null);
+  const [selectedSalon, setSelectedSalon] = useState<{
+    id: string, 
+    name: string, 
+    ownerId: string, 
+    price?: number,
+    availabilityFrom?: string | null,
+    availabilityTo?: string | null
+  } | null>(null);
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [detailsSalon, setDetailsSalon] = useState<any>(null);
@@ -75,9 +82,16 @@ export default function SearchPage() {
       id: salon.id,
       name: salon.name,
       ownerId: salon.owner_id,
-      price: salon.daily_rate
+      price: salon.daily_rate,
+      availabilityFrom: salon.availability_date_from,
+      availabilityTo: salon.availability_date_to
     });
     setIsBookingModalOpen(true);
+    
+    console.log("Salon availability dates:", {
+      from: salon.availability_date_from,
+      to: salon.availability_date_to
+    });
   };
 
   const closeBookingModal = () => {
@@ -96,7 +110,9 @@ export default function SearchPage() {
       image: salon.photos?.length ? salon.photos[0].url : "https://placehold.co/600x400/e9ecef/495057?text=Salon+Space",
       description: salon.description || "No description available.",
       spaces: salon.spaces,
-      owner_id: salon.owner_id
+      owner_id: salon.owner_id,
+      availabilityFrom: salon.availability_date_from,
+      availabilityTo: salon.availability_date_to
     };
     
     setDetailsSalon(formattedSalon);
@@ -242,6 +258,8 @@ export default function SearchPage() {
           salonId={selectedSalon.id}
           salonOwnerId={selectedSalon.ownerId}
           price={selectedSalon.price}
+          availabilityFrom={selectedSalon.availabilityFrom}
+          availabilityTo={selectedSalon.availabilityTo}
         />
       )}
       

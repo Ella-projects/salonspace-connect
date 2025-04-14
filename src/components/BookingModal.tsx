@@ -1,10 +1,11 @@
+
 import { useState, useEffect } from "react";
 import { X, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/use-toast";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { getSupabaseConfig } from "@/lib/supabase";
@@ -17,6 +18,8 @@ interface BookingModalProps {
   salonId: string;
   salonOwnerId: string;
   price?: number;
+  availabilityFrom?: string | null;
+  availabilityTo?: string | null;
 }
 
 export default function BookingModal({ 
@@ -25,7 +28,9 @@ export default function BookingModal({
   salonName, 
   salonId,
   salonOwnerId,
-  price 
+  price,
+  availabilityFrom,
+  availabilityTo
 }: BookingModalProps) {
   const [date, setDate] = useState<Date | undefined>(undefined);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -39,6 +44,20 @@ export default function BookingModal({
     const config = getSupabaseConfig();
     console.log("Supabase configuration status:", config.isConfigured);
   }, []);
+
+  // Parse availability dates from strings to Date objects
+  const fromDate = availabilityFrom ? parseISO(availabilityFrom) : undefined;
+  const toDate = availabilityTo ? parseISO(availabilityTo) : undefined;
+  
+  // If current selected date is outside the new availability range, reset it
+  useEffect(() => {
+    if (date && fromDate && date < fromDate) {
+      setDate(undefined);
+    }
+    if (date && toDate && date > toDate) {
+      setDate(undefined);
+    }
+  }, [date, fromDate, toDate]);
 
   const handleBooking = async () => {
     if (!date) {
@@ -137,6 +156,19 @@ export default function BookingModal({
         <div className="py-4">
           <h3 className="font-medium mb-3">{salonName}</h3>
           
+          {(!fromDate && !toDate) ? (
+            <div className="bg-amber-50 border border-amber-200 rounded-md p-3 mb-4 text-amber-800 text-sm">
+              <p>This salon has not specified availability dates.</p>
+            </div>
+          ) : (
+            <div className="bg-blue-50 border border-blue-200 rounded-md p-3 mb-4 text-blue-800 text-sm">
+              <p>
+                <strong>Available:</strong> {fromDate ? format(fromDate, "MMM dd, yyyy") : "Open start date"}
+                {toDate ? ` to ${format(toDate, "MMM dd, yyyy")}` : " onwards"}
+              </p>
+            </div>
+          )}
+          
           <div className="mb-4 flex flex-col gap-1.5">
             <p className="text-sm text-muted-foreground">Select a date for your appointment:</p>
             <div className="border rounded-md p-3 flex justify-center">
@@ -147,7 +179,13 @@ export default function BookingModal({
                 className="rounded-md"
                 disabled={(date) => {
                   // Disable dates in the past
-                  return date < new Date(new Date().setHours(0, 0, 0, 0));
+                  const isPast = date < new Date(new Date().setHours(0, 0, 0, 0));
+                  
+                  // Disable dates outside availability range if specified
+                  const isBeforeAvailability = fromDate ? date < fromDate : false;
+                  const isAfterAvailability = toDate ? date > toDate : false;
+                  
+                  return isPast || isBeforeAvailability || isAfterAvailability;
                 }}
                 initialFocus
               />
