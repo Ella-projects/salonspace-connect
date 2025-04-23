@@ -112,6 +112,47 @@ export type Database = {
           },
         ]
       }
+      email_notifications: {
+        Row: {
+          booking_id: string
+          created_at: string
+          id: string
+          notification_type: string
+          recipient_email: string
+          recipient_name: string | null
+          sent_at: string
+          status: string
+        }
+        Insert: {
+          booking_id: string
+          created_at?: string
+          id?: string
+          notification_type: string
+          recipient_email: string
+          recipient_name?: string | null
+          sent_at?: string
+          status?: string
+        }
+        Update: {
+          booking_id?: string
+          created_at?: string
+          id?: string
+          notification_type?: string
+          recipient_email?: string
+          recipient_name?: string | null
+          sent_at?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_notifications_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messages: {
         Row: {
           content: string
