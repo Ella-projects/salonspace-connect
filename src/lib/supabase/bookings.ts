@@ -50,6 +50,92 @@ export async function getSalonBookings(salonId: string): Promise<Booking[]> {
   }
 }
 
+// Get salon owner details by salon ID
+export async function getSalonOwnerDetails(salonId: string): Promise<{ email?: string; full_name?: string } | null> {
+  try {
+    console.log(`[getSalonOwnerDetails] Starting retrieval for salon ID: ${salonId}`);
+    
+    // Get the salon owner ID first
+    const { data: salonData, error: salonError } = await supabase
+      .from('salons')
+      .select('owner_id')
+      .eq('id', salonId)
+      .single();
+    
+    if (salonError || !salonData) {
+      console.error('[getSalonOwnerDetails] Error fetching salon owner ID:', salonError);
+      console.log('[getSalonOwnerDetails] Salon data retrieved:', salonData);
+      return null;
+    }
+    
+    console.log('[getSalonOwnerDetails] Found salon with owner_id:', salonData.owner_id);
+    
+    // Get owner details directly from profiles table
+    const { data: ownerData, error: ownerError } = await supabase
+      .from('profiles')
+      .select('email, full_name')
+      .eq('id', salonData.owner_id)
+      .single();
+    
+    if (ownerError) {
+      console.error('[getSalonOwnerDetails] Error fetching salon owner details:', ownerError);
+      return null;
+    }
+    
+    // Log the owner details for debugging
+    console.log('[getSalonOwnerDetails] Retrieved salon owner details:', ownerData);
+    
+    if (!ownerData) {
+      console.error('[getSalonOwnerDetails] No owner data found for ID:', salonData.owner_id);
+      return null;
+    }
+    
+    if (!ownerData.email) {
+      console.warn('[getSalonOwnerDetails] Owner email is missing for ID:', salonData.owner_id);
+    }
+    
+    return ownerData;
+  } catch (err) {
+    console.error('[getSalonOwnerDetails] Unexpected error:', err);
+    return null;
+  }
+}
+
+// Get salon owner payment details
+export async function getSalonOwnerPaymentDetails(salonId: string): Promise<any> {
+  try {
+    // First get the salon owner ID
+    const { data: salonData, error: salonError } = await supabase
+      .from('salons')
+      .select('owner_id')
+      .eq('id', salonId)
+      .single();
+    
+    if (salonError || !salonData) {
+      console.error('Error fetching salon owner ID:', salonError);
+      return null;
+    }
+    
+    // Then get their payment details using custom type assertion to bypass type checking
+    // This is a temporary solution until the generated types are updated
+    const { data: paymentData, error: paymentError } = await (supabase as any)
+      .from('salon_payment_details')
+      .select('*')
+      .eq('user_id', salonData.owner_id)
+      .single();
+    
+    if (paymentError) {
+      console.error('Error fetching salon owner payment details:', paymentError);
+      return null;
+    }
+    
+    return paymentData;
+  } catch (err) {
+    console.error('Unexpected error fetching salon owner payment details:', err);
+    return null;
+  }
+}
+
 // Create a new booking
 export async function createBooking(
   salonId: string,
@@ -98,4 +184,26 @@ export async function createBooking(
   }
 
   await notifySalonOwner(pendingBooking.salonId, pendingBooking.amount);
+}
+
+// Transfer payment to salon owner (this would be called from edge function in a real implementation)
+export async function processSalonOwnerPayment(bookingId: string): Promise<boolean> {
+  try {
+    // This is a placeholder for the actual payment processing logic
+    // In a real implementation, this would make a call to Stripe or another payment processor
+    // to transfer the funds to the salon owner's account
+    
+    console.log(`Processing payment transfer for booking: ${bookingId}`);
+    
+    // In a real implementation, you would:
+    // 1. Get the booking details
+    // 2. Get the salon owner's payment details
+    // 3. Transfer the funds minus any platform fees
+    // 4. Update the booking payment status
+    
+    return true;
+  } catch (err) {
+    console.error('Error processing payment to salon owner:', err);
+    return false;
+  }
 }

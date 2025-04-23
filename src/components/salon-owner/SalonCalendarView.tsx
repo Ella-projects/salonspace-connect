@@ -1,5 +1,5 @@
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Calendar } from "@/components/ui/calendar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -7,94 +7,44 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { format, addMonths, subMonths } from "date-fns";
 import BookingDetailsDialog from "./BookingDetailsDialog";
 import { useToast } from "@/hooks/use-toast";
-
-// Mock data for bookings
-const mockBookings = [
-  { 
-    id: "cal1", 
-    date: new Date(2025, 3, 6), 
-    count: 3,
-    name: "Emma Wilson",
-    space: "Premium Studio",
-    time: "April 6, 10:00 AM",
-    status: "Confirmed" as const,
-    duration: "1.5 hours",
-    price: "$95.00",
-    email: "emma.w@example.com",
-    phone: "+1 (555) 234-5678"
-  },
-  { 
-    id: "cal2", 
-    date: new Date(2025, 3, 8), 
-    count: 2,
-    name: "Robert Davis",
-    space: "Deluxe Suite",
-    time: "April 8, 2:30 PM",
-    status: "Pending" as const,
-    duration: "2 hours",
-    price: "$110.00",
-    email: "robert.d@example.com",
-    phone: "+1 (555) 876-5432"
-  },
-  { 
-    id: "cal3", 
-    date: new Date(2025, 3, 10), 
-    count: 1,
-    name: "Sarah Johnson",
-    space: "Standard Salon",
-    time: "April 10, 11:15 AM",
-    status: "Confirmed" as const,
-    duration: "1 hour",
-    price: "$65.00",
-    email: "sarah.j@example.com",
-    phone: "+1 (555) 345-6789"
-  },
-  { 
-    id: "cal4", 
-    date: new Date(2025, 3, 15), 
-    count: 4,
-    name: "Michael Brown",
-    space: "Premium Studio",
-    time: "April 15, 3:00 PM",
-    status: "Confirmed" as const,
-    duration: "2 hours",
-    price: "$130.00",
-    email: "michael.b@example.com",
-    phone: "+1 (555) 567-8901"
-  },
-  { 
-    id: "cal5", 
-    date: new Date(2025, 3, 22), 
-    count: 2,
-    name: "Jessica Taylor",
-    space: "Deluxe Suite",
-    time: "April 22, 1:00 PM",
-    status: "Pending" as const,
-    duration: "1.5 hours",
-    price: "$90.00",
-    email: "jessica.t@example.com",
-    phone: "+1 (555) 678-9012"
-  },
-  { 
-    id: "cal6", 
-    date: new Date(2025, 3, 25), 
-    count: 3,
-    name: "David Wilson",
-    space: "Standard Salon",
-    time: "April 25, 9:30 AM",
-    status: "Confirmed" as const,
-    duration: "1 hour",
-    price: "$70.00",
-    email: "david.w@example.com",
-    phone: "+1 (555) 789-0123"
-  },
-];
+import { getSalonBookings, Booking } from "@/lib/supabase";
 
 export default function SalonCalendarView({ onBackClick }: { onBackClick: () => void }) {
   const [currentMonth, setCurrentMonth] = React.useState<Date>(new Date());
-  const [selectedBooking, setSelectedBooking] = useState<typeof mockBookings[0] | null>(null);
+  const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
+  
+  useEffect(() => {
+    const fetchBookings = async () => {
+      try {
+        // In a real application, we would fetch the salon ID from context or props
+        // For now, we'll use a placeholder salon ID
+        const salonId = "1"; // This should be replaced with actual salon ID
+        
+        const { data: fetchedBookings, error } = await getSalonBookings(salonId);
+        
+        if (error) {
+          console.error("Error fetching bookings:", error);
+          toast({
+            title: "Error loading bookings",
+            description: "Could not load your salon bookings",
+            variant: "destructive"
+          });
+        } else {
+          setBookings(fetchedBookings || []);
+        }
+      } catch (error) {
+        console.error("Unexpected error:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    
+    fetchBookings();
+  }, [toast]);
   
   const handlePreviousMonth = () => {
     setCurrentMonth(prev => subMonths(prev, 1));
@@ -106,24 +56,32 @@ export default function SalonCalendarView({ onBackClick }: { onBackClick: () => 
 
   // Function to check if a date has bookings
   const getBookingsForDate = (date: Date) => {
-    return mockBookings.find(
-      booking => 
-        booking.date.getDate() === date.getDate() && 
-        booking.date.getMonth() === date.getMonth() && 
-        booking.date.getFullYear() === date.getFullYear()
+    return bookings.find(
+      booking => {
+        const bookingDate = booking.start_date ? new Date(booking.start_date) : null;
+        return bookingDate &&
+          bookingDate.getDate() === date.getDate() && 
+          bookingDate.getMonth() === date.getMonth() && 
+          bookingDate.getFullYear() === date.getFullYear();
+      }
     );
   };
   
-  const handleViewDetails = (booking: typeof mockBookings[0]) => {
+  // Function to count bookings for a specific date
+  const countBookingsForDate = (date: Date) => {
+    return bookings.filter(booking => {
+      const bookingDate = booking.start_date ? new Date(booking.start_date) : null;
+      return bookingDate &&
+        bookingDate.getDate() === date.getDate() && 
+        bookingDate.getMonth() === date.getMonth() && 
+        bookingDate.getFullYear() === date.getFullYear();
+    }).length;
+  };
+  
+  const handleViewDetails = (booking: Booking) => {
     setSelectedBooking(booking);
     setDialogOpen(true);
   };
-
-  // Convert selected booking to match the BookingDetailsDialog expected format
-  const formattedBooking = selectedBooking ? {
-    ...selectedBooking,
-    date: format(selectedBooking.date, 'EEEE, MMMM d, yyyy')
-  } : null;
 
   return (
     <Card className="col-span-1 lg:col-span-2 lg:row-span-2 animate-fade-in overflow-hidden">
@@ -164,14 +122,14 @@ export default function SalonCalendarView({ onBackClick }: { onBackClick: () => 
               className="rounded-md border max-w-sm mx-auto pointer-events-auto"
               components={{
                 DayContent: ({ date, ...props }) => {
-                  const booking = getBookingsForDate(date);
+                  const bookingCount = countBookingsForDate(date);
                   return (
                     <div className="relative w-full h-full flex items-center justify-center">
                       {date.getDate()}
-                      {booking && (
+                      {bookingCount > 0 && (
                         <div className="absolute bottom-0 left-0 right-0 flex justify-center">
                           <span className="text-[10px] bg-primary text-primary-foreground rounded-full px-1">
-                            {booking.count}
+                            {bookingCount}
                           </span>
                         </div>
                       )}
@@ -197,24 +155,42 @@ export default function SalonCalendarView({ onBackClick }: { onBackClick: () => 
           {/* Daily bookings list */}
           <div>
             <h3 className="text-lg font-medium mb-4">Upcoming Bookings</h3>
-            <div className="space-y-3">
-              {mockBookings.map((booking, i) => (
-                <div key={i} className="flex items-center justify-between p-3 rounded-lg hover:bg-accent/5 transition-colors border">
-                  <div>
-                    <p className="font-medium">{booking.name}</p>
-                    <p className="text-sm text-muted-foreground mt-1">{format(booking.date, 'EEEE, MMMM d, yyyy')}</p>
-                    <p className="text-sm text-muted-foreground">{booking.space} - {booking.time.split(',')[1]}</p>
-                  </div>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    onClick={() => handleViewDetails(booking)}
-                  >
-                    View Details
-                  </Button>
-                </div>
-              ))}
-            </div>
+            {isLoading ? (
+              <div className="flex justify-center py-4">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+              </div>
+            ) : bookings.length > 0 ? (
+              <div className="space-y-3">
+                {bookings.map((booking) => {
+                  const bookingDate = booking.start_date ? new Date(booking.start_date) : null;
+                  
+                  return (
+                    <div key={booking.id} className="flex items-center justify-between p-3 rounded-lg hover:bg-accent/5 transition-colors border">
+                      <div>
+                        <p className="font-medium">{booking.client_name || "Client"}</p>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          {bookingDate ? format(bookingDate, 'EEEE, MMMM d, yyyy') : "Date not specified"}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {booking.salon_name || "Salon"} - {bookingDate ? format(bookingDate, 'h:mm a') : "Time not specified"}
+                        </p>
+                      </div>
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => handleViewDetails(booking)}
+                      >
+                        View Details
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="text-center py-4">
+                <p className="text-muted-foreground">No bookings found for this period.</p>
+              </div>
+            )}
           </div>
         </div>
       </CardContent>
@@ -222,7 +198,18 @@ export default function SalonCalendarView({ onBackClick }: { onBackClick: () => 
       <BookingDetailsDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
-        booking={formattedBooking}
+        booking={selectedBooking ? {
+          id: selectedBooking.id,
+          name: selectedBooking.client_name || "Client",
+          space: selectedBooking.salon_name || "Salon",
+          time: selectedBooking.start_date ? format(new Date(selectedBooking.start_date), 'h:mm a') : "",
+          status: selectedBooking.status === "confirmed" ? "Confirmed" : "Pending",
+          date: selectedBooking.start_date ? format(new Date(selectedBooking.start_date), 'EEEE, MMMM d, yyyy') : "",
+          duration: "2 hours", // This would need to be calculated from start_date and end_date
+          price: `$${(selectedBooking.amount / 100).toFixed(2)}`,
+          email: selectedBooking.client_email || "",
+          phone: selectedBooking.client_phone || ""
+        } : null}
       />
     </Card>
   );

@@ -1,3 +1,4 @@
+
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { Resend } from "npm:resend@2.0.0";
 
@@ -16,6 +17,9 @@ interface PaymentEmailRequest {
   description: string;
   paymentId: string;
   paymentDate: string;
+  bookingReference?: string;
+  salonId?: string;
+  salonName?: string;
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -25,7 +29,32 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    const { email, name, amount, description, paymentId, paymentDate }: PaymentEmailRequest = await req.json();
+    console.log("[send-payment-confirmation] Function called");
+    
+    const requestBody = await req.text();
+    console.log("[send-payment-confirmation] Request body received:", requestBody);
+    
+    const { 
+      email, 
+      name, 
+      amount, 
+      description, 
+      paymentId, 
+      paymentDate,
+      bookingReference,
+      salonName
+    }: PaymentEmailRequest = JSON.parse(requestBody);
+
+    console.log("[send-payment-confirmation] Parsed request:", { 
+      email, 
+      name, 
+      amount, 
+      description, 
+      paymentId, 
+      paymentDate,
+      bookingReference,
+      salonName
+    });
 
     if (!email) {
       throw new Error("Email is required");
@@ -38,34 +67,42 @@ const handler = async (req: Request): Promise<Response> => {
       day: 'numeric'
     });
 
-    const emailResponse = await resend.emails.send({
+    console.log("[send-payment-confirmation] Preparing to send email to hairdresser:", email);
+    
+    // Send email to hairdresser
+    const hairdresserEmailResponse = await resend.emails.send({
       from: "HairSalon <onboarding@resend.dev>",
       to: [email],
-      subject: "Payment Confirmation - HairSalon",
+      subject: "Booking Confirmation - HairSalon",
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h2 style="color: #4CAF50;">Payment Successful!</h2>
+          <h2 style="color: #4CAF50;">Booking Successful!</h2>
           <p>Hello ${name || 'valued customer'},</p>
-          <p>Thank you for your payment. Your transaction has been completed successfully.</p>
+          <p>Thank you for your booking. Your payment has been completed successfully.</p>
           
           <div style="background-color: #f9f9f9; padding: 15px; border-radius: 5px; margin: 20px 0;">
-            <h3 style="margin-top: 0;">Payment Details</h3>
+            <h3 style="margin-top: 0;">Booking Details</h3>
+            <p><strong>Salon:</strong> ${salonName || 'Salon'}</p>
             <p><strong>Amount:</strong> $${formattedAmount}</p>
             <p><strong>Description:</strong> ${description}</p>
             <p><strong>Transaction ID:</strong> ${paymentId}</p>
             <p><strong>Date:</strong> ${formattedDate}</p>
+            ${bookingReference ? `<p><strong>Reference:</strong> ${bookingReference}</p>` : ''}
           </div>
           
-          <p>If you have any questions about your booking or payment, please contact our support team.</p>
-          <p>Thank you for choosing our service!</p>
+          <p>A conversation with the salon owner has been started automatically. You can contact them directly through the messaging system in your dashboard.</p>
+          <p>Thank you for using our service!</p>
           <p>Best regards,<br>The HairSalon Team</p>
         </div>
       `,
     });
+    
+    console.log("[send-payment-confirmation] Hairdresser email response:", hairdresserEmailResponse);
 
-    console.log("Payment confirmation email sent successfully:", emailResponse);
-
-    return new Response(JSON.stringify(emailResponse), {
+    return new Response(JSON.stringify({ 
+      success: true,
+      hairdresserEmail: hairdresserEmailResponse
+    }), {
       status: 200,
       headers: {
         "Content-Type": "application/json",
@@ -73,9 +110,9 @@ const handler = async (req: Request): Promise<Response> => {
       },
     });
   } catch (error: any) {
-    console.error("Error in send-payment-confirmation function:", error);
+    console.error("[send-payment-confirmation] Error in function:", error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ success: false, error: error.message }),
       {
         status: 500,
         headers: { "Content-Type": "application/json", ...corsHeaders },

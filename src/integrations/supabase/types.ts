@@ -20,6 +20,8 @@ export type Database = {
           payment_status: string
           reference: string
           salon_id: string
+          salon_owner_paid: boolean | null
+          salon_owner_payment_date: string | null
           status: string
           updated_at: string | null
         }
@@ -33,6 +35,8 @@ export type Database = {
           payment_status?: string
           reference: string
           salon_id: string
+          salon_owner_paid?: boolean | null
+          salon_owner_payment_date?: string | null
           status?: string
           updated_at?: string | null
         }
@@ -46,6 +50,8 @@ export type Database = {
           payment_status?: string
           reference?: string
           salon_id?: string
+          salon_owner_paid?: boolean | null
+          salon_owner_payment_date?: string | null
           status?: string
           updated_at?: string | null
         }
@@ -177,6 +183,39 @@ export type Database = {
         }
         Relationships: []
       }
+      salon_payment_details: {
+        Row: {
+          account_name: string
+          account_number: string
+          bank_name: string
+          created_at: string | null
+          id: string
+          routing_number: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          account_name: string
+          account_number: string
+          bank_name: string
+          created_at?: string | null
+          id?: string
+          routing_number: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          account_name?: string
+          account_number?: string
+          bank_name?: string
+          created_at?: string | null
+          id?: string
+          routing_number?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       salon_photos: {
         Row: {
           created_at: string | null
@@ -283,6 +322,8 @@ export type Database = {
           payment_status: string
           reference: string
           salon_id: string
+          salon_owner_paid: boolean | null
+          salon_owner_payment_date: string | null
           status: string
           updated_at: string | null
         }[]

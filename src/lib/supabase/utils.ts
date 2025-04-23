@@ -1,35 +1,34 @@
 
-import { DateRange } from 'react-day-picker';
-import { supabase } from '@/integrations/supabase/client';
+import { DateRange } from "react-day-picker";
+import { startOfDay, endOfDay, format, parseISO, add } from "date-fns";
 
-// Format date for Supabase (YYYY-MM-DD)
 export function formatDateForStorage(date: Date | undefined): string | null {
-  if (!date) return null;
-  return date.toISOString().split('T')[0];
+  return date ? format(date, 'yyyy-MM-dd') : null;
 }
 
-// Convert DateRange to database format
 export function convertDateRangeForStorage(dateRange: DateRange | undefined): { from: string | null, to: string | null } {
-  return {
-    from: dateRange?.from ? formatDateForStorage(dateRange.from) : null,
-    to: dateRange?.to ? formatDateForStorage(dateRange.to) : null
-  };
+  if (!dateRange) {
+    return { from: null, to: null };
+  }
+  
+  // If only start date is provided, set end date to 60 days later as default
+  const from = dateRange.from ? formatDateForStorage(dateRange.from) : null;
+  const to = dateRange.to ? formatDateForStorage(dateRange.to) : 
+             (dateRange.from ? formatDateForStorage(add(dateRange.from, { days: 60 })) : null);
+  
+  return { from, to };
 }
 
-// Configuration helper
-export function getSupabaseConfig() {
-  const config = {
-    isConfigured: false
-  };
+export function parseFormattedDate(dateString: string | null): Date | undefined {
+  if (!dateString) return undefined;
+  return parseISO(dateString);
+}
+
+export function convertStoredDateRangeToDateRange(from: string | null, to: string | null): DateRange | undefined {
+  if (!from) return undefined;
   
-  try {
-    if (supabase) {
-      config.isConfigured = true;
-    }
-    
-    return config;
-  } catch (err) {
-    console.error('Error checking Supabase configuration:', err);
-    return config;
-  }
+  return {
+    from: parseFormattedDate(from),
+    to: parseFormattedDate(to)
+  };
 }

@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, MapPin, Calendar, Filter, Eye } from "lucide-react";
@@ -14,7 +15,14 @@ import { getAllSalons, Salon } from "@/lib/supabase";
 
 export default function SearchPage() {
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedSalon, setSelectedSalon] = useState<{id: string, name: string, ownerId: string, price?: number} | null>(null);
+  const [selectedSalon, setSelectedSalon] = useState<{
+    id: string, 
+    name: string, 
+    ownerId: string, 
+    price?: number,
+    availabilityFrom?: string | null,
+    availabilityTo?: string | null
+  } | null>(null);
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [detailsSalon, setDetailsSalon] = useState<any>(null);
@@ -68,6 +76,33 @@ export default function SearchPage() {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!searchTerm.trim()) {
+      // If search term is empty, show all salons
+      setFilteredSalons(salonSpaces);
+      return;
+    }
+    
+    // Convert search term to lowercase for case-insensitive comparison
+    const term = searchTerm.toLowerCase().trim();
+    
+    // Filter salons based on search term
+    const filtered = salonSpaces.filter(salon => 
+      salon.name.toLowerCase().includes(term) ||
+      salon.city.toLowerCase().includes(term) ||
+      salon.address.toLowerCase().includes(term)
+    );
+    
+    setFilteredSalons(filtered);
+    
+    // Provide feedback if no results found
+    if (filtered.length === 0) {
+      toast({
+        title: "No results found",
+        description: `No salons match "${searchTerm}"`,
+        variant: "default"
+      });
+    }
   };
 
   const handleBookClick = (salon: Salon) => {
@@ -75,9 +110,16 @@ export default function SearchPage() {
       id: salon.id,
       name: salon.name,
       ownerId: salon.owner_id,
-      price: salon.daily_rate
+      price: salon.daily_rate,
+      availabilityFrom: salon.availability_date_from,
+      availabilityTo: salon.availability_date_to
     });
     setIsBookingModalOpen(true);
+    
+    console.log("Salon availability dates:", {
+      from: salon.availability_date_from,
+      to: salon.availability_date_to
+    });
   };
 
   const closeBookingModal = () => {
@@ -94,9 +136,12 @@ export default function SearchPage() {
       displayPrice: `$${(salon.daily_rate / 100).toFixed(2)}/day`,
       rating: 4.7,
       image: salon.photos?.length ? salon.photos[0].url : "https://placehold.co/600x400/e9ecef/495057?text=Salon+Space",
+      photos: salon.photos || [],
       description: salon.description || "No description available.",
       spaces: salon.spaces,
-      owner_id: salon.owner_id
+      owner_id: salon.owner_id,
+      availabilityFrom: salon.availability_date_from,
+      availabilityTo: salon.availability_date_to
     };
     
     setDetailsSalon(formattedSalon);
@@ -242,6 +287,8 @@ export default function SearchPage() {
           salonId={selectedSalon.id}
           salonOwnerId={selectedSalon.ownerId}
           price={selectedSalon.price}
+          availabilityFrom={selectedSalon.availabilityFrom}
+          availabilityTo={selectedSalon.availabilityTo}
         />
       )}
       

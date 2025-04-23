@@ -11,18 +11,42 @@ import { getUserSalons, getSalonBookings, Salon, Booking } from "@/lib/supabase"
 
 export default function ManageSalonCard() {
   const [showCalendar, setShowCalendar] = useState(false);
-  const [selectedBooking, setSelectedBooking] = useState<typeof mockBookings[0] | null>(null);
+  const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [salons, setSalons] = useState<Salon[]>([]);
-  const [bookings, setBookings] = useState<any[]>([]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
   const { toast } = useToast();
   
   useEffect(() => {
     const fetchSalonsAndBookings = async () => {
       try {
-        // For now, we'll continue using mock data
-        // In the future, we'll implement loading real salon and booking data
+        const { data: userSalons, error: salonError } = await getUserSalons();
+        
+        if (salonError) {
+          console.error("Error fetching salons:", salonError);
+          toast({
+            title: "Error loading salons",
+            description: "Could not load your salon listings",
+            variant: "destructive"
+          });
+          setLoading(false);
+          return;
+        }
+        
+        setSalons(userSalons || []);
+        
+        // If there are salons, fetch bookings for the first salon
+        if (userSalons && userSalons.length > 0) {
+          const { data: salonBookings, error: bookingsError } = await getSalonBookings(userSalons[0].id);
+          
+          if (bookingsError) {
+            console.error("Error fetching bookings:", bookingsError);
+          } else {
+            setBookings(salonBookings || []);
+          }
+        }
+        
         setLoading(false);
       } catch (error) {
         console.error("Error fetching salon data:", error);
@@ -31,49 +55,9 @@ export default function ManageSalonCard() {
     };
     
     fetchSalonsAndBookings();
-  }, []);
+  }, [toast]);
   
-  // Mock data for bookings - will be replaced with real data
-  const mockBookings = [
-    { 
-      id: "b1", 
-      name: "Alex Johnson", 
-      space: "Studio 5", 
-      time: "Today, 2:00 PM", 
-      status: "Confirmed" as const,
-      date: "Today, April 5, 2025",
-      duration: "2 hours",
-      price: "$120.00",
-      email: "alex.johnson@example.com",
-      phone: "+1 (555) 123-4567"
-    },
-    { 
-      id: "b2", 
-      name: "Maria Garcia", 
-      space: "Deluxe Suite", 
-      time: "Tomorrow, 10:00 AM", 
-      status: "Pending" as const,
-      date: "Tomorrow, April 6, 2025",
-      duration: "1.5 hours",
-      price: "$90.00",
-      email: "maria.g@example.com",
-      phone: "+1 (555) 987-6543"
-    },
-    { 
-      id: "b3", 
-      name: "John Smith", 
-      space: "Modern Space", 
-      time: "Friday, 3:30 PM", 
-      status: "Confirmed" as const,
-      date: "Friday, April 10, 2025",
-      duration: "1 hour",
-      price: "$75.00",
-      email: "john.smith@example.com",
-      phone: "+1 (555) 456-7890"
-    },
-  ];
-  
-  const handleViewDetails = (booking: typeof mockBookings[0]) => {
+  const handleViewDetails = (booking: Booking) => {
     setSelectedBooking(booking);
     setDialogOpen(true);
   };
@@ -119,24 +103,30 @@ export default function ManageSalonCard() {
                 <div className="flex justify-center py-4">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
                 </div>
-              ) : mockBookings.length > 0 ? (
-                mockBookings.map((booking) => (
+              ) : bookings.length > 0 ? (
+                bookings.map((booking) => (
                   <div key={booking.id} className="flex items-center justify-between p-3 rounded-lg hover:bg-accent/5 transition-colors">
                     <div className="flex items-center gap-3">
                       <div className="bg-primary/5 rounded-lg p-2 shrink-0">
                         <Clock className="h-5 w-5 text-primary/70" />
                       </div>
                       <div>
-                        <p className="font-medium">{booking.name}</p>
+                        <p className="font-medium">{booking.client_name || "Client"}</p>
                         <div className="flex flex-col sm:flex-row sm:gap-3">
-                          <p className="text-sm text-muted-foreground">{booking.space}</p>
-                          <p className="text-sm text-muted-foreground">{booking.time}</p>
+                          <p className="text-sm text-muted-foreground">{booking.salon_name || "Salon"}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {booking.start_date ? new Date(booking.start_date).toLocaleString() : "Date not specified"}
+                          </p>
                         </div>
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      <div className={`text-sm px-2 py-1 rounded-full ${booking.status === "Confirmed" ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"}`}>
-                        {booking.status}
+                      <div className={`text-sm px-2 py-1 rounded-full ${
+                        booking.status === "confirmed" 
+                          ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" 
+                          : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+                      }`}>
+                        {booking.status === "confirmed" ? "Confirmed" : "Pending"}
                       </div>
                       <Button 
                         variant="outline" 
@@ -169,7 +159,18 @@ export default function ManageSalonCard() {
       <BookingDetailsDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
-        booking={selectedBooking}
+        booking={selectedBooking ? {
+          id: selectedBooking.id,
+          name: selectedBooking.client_name || "Client",
+          space: selectedBooking.salon_name || "Salon",
+          time: selectedBooking.start_date ? new Date(selectedBooking.start_date).toLocaleTimeString() : "",
+          status: selectedBooking.status === "confirmed" ? "Confirmed" : "Pending",
+          date: selectedBooking.start_date ? new Date(selectedBooking.start_date).toLocaleDateString() : "",
+          duration: "2 hours", // This would need to be calculated from start_date and end_date
+          price: `$${(selectedBooking.amount / 100).toFixed(2)}`,
+          email: selectedBooking.client_email || "",
+          phone: selectedBooking.client_phone || ""
+        } : null}
       />
     </Card>
   );

@@ -183,9 +183,9 @@ export function SalonForm({
                     dateRange={dateRange}
                     onDateRangeChange={onDateRangeChange}
                   />
-                  {hasAvailability && (!dateRange?.from || !dateRange?.to) && (
+                  {hasAvailability && (!dateRange?.from) && (
                     <p className="text-sm font-medium text-destructive mt-1">
-                      Please select availability dates
+                      Please select at least a start date for availability
                     </p>
                   )}
                 </div>
