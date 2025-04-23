@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { format, addMonths, subMonths } from "date-fns";
 import BookingDetailsDialog from "./BookingDetailsDialog";
 import { useToast } from "@/hooks/use-toast";
-import { getSalonBookings, Booking } from "@/lib/supabase";
+import { getSalonBookings, getUserSalons, Booking } from "@/lib/supabase";
 
 export default function SalonCalendarView({ onBackClick }: { onBackClick: () => void }) {
   const [currentMonth, setCurrentMonth] = React.useState<Date>(new Date());
@@ -20,9 +20,22 @@ export default function SalonCalendarView({ onBackClick }: { onBackClick: () => 
   useEffect(() => {
     const fetchBookings = async () => {
       try {
-        // In a real application, we would fetch the salon ID from context or props
-        // For now, we'll use a placeholder salon ID
-        const salonId = "1"; // This should be replaced with actual salon ID
+        // First get the salon ID from the user's salons
+        const { data: userSalons, error: salonError } = await getUserSalons();
+        
+        if (salonError) {
+          console.error("Error fetching salons:", salonError);
+          setIsLoading(false);
+          return;
+        }
+        
+        if (!userSalons || userSalons.length === 0) {
+          setIsLoading(false);
+          return;
+        }
+        
+        // Use the first salon ID
+        const salonId = userSalons[0].id;
         
         const { data: fetchedBookings, error } = await getSalonBookings(salonId);
         
@@ -206,7 +219,7 @@ export default function SalonCalendarView({ onBackClick }: { onBackClick: () => 
           status: selectedBooking.status === "confirmed" ? "Confirmed" : "Pending",
           date: selectedBooking.start_date ? format(new Date(selectedBooking.start_date), 'EEEE, MMMM d, yyyy') : "",
           duration: "2 hours", // This would need to be calculated from start_date and end_date
-          price: `$${(selectedBooking.amount / 100).toFixed(2)}`,
+          price: `$${((selectedBooking.amount || selectedBooking.payment_amount) / 100).toFixed(2)}`,
           email: selectedBooking.client_email || "",
           phone: selectedBooking.client_phone || ""
         } : null}
