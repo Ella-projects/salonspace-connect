@@ -20,7 +20,7 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    console.log("[process-booking-notifications] Starting notification processing");
+    console.log("[process-booking-notifications] Function triggered at:", new Date().toISOString());
     
     const supabase = createClient(supabaseUrl, supabaseKey);
     
@@ -51,23 +51,47 @@ const handler = async (req: Request): Promise<Response> => {
       .order('created_at', { ascending: true });
 
     if (bookingsError) {
+      console.error(`[process-booking-notifications] Failed to fetch pending bookings: ${bookingsError.message}`);
       throw new Error(`Failed to fetch pending bookings: ${bookingsError.message}`);
     }
 
     console.log(`[process-booking-notifications] Found ${pendingBookings?.length || 0} pending notifications`);
+    
+    if (!pendingBookings || pendingBookings.length === 0) {
+      console.log("[process-booking-notifications] No pending notifications to process");
+      return new Response(JSON.stringify({ 
+        success: true,
+        processed: 0,
+        message: "No pending notifications to process" 
+      }), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json",
+          ...corsHeaders,
+        },
+      });
+    }
 
     // Process each pending booking
-    for (const booking of pendingBookings || []) {
+    const results = [];
+    for (const booking of pendingBookings) {
       const salonOwnerEmail = booking.salon?.owner?.email;
       const salonOwnerName = booking.salon?.owner?.full_name;
       const salonName = booking.salon?.name;
 
       if (!salonOwnerEmail) {
         console.error(`[process-booking-notifications] No salon owner email found for booking ${booking.id}`);
+        results.push({
+          booking_id: booking.id,
+          status: "error",
+          message: "No salon owner email found"
+        });
         continue;
       }
 
       try {
+        console.log(`[process-booking-notifications] Processing booking ${booking.id} for salon ${salonName}`);
+        
         // Send the email
         const formattedDate = new Date(booking.booking_date).toLocaleDateString('en-US', {
           year: 'numeric',
@@ -102,29 +126,50 @@ const handler = async (req: Request): Promise<Response> => {
           `,
         });
 
+        console.log(`[process-booking-notifications] Email sent for booking ${booking.id}, response:`, emailResponse);
+
         // Record the notification
-        const { error: notificationError } = await supabase
+        const { data: notificationData, error: notificationError } = await supabase
           .from('email_notifications')
           .insert({
             booking_id: booking.id,
             notification_type: 'booking_confirmation',
             recipient_email: salonOwnerEmail,
             recipient_name: salonOwnerName,
-          });
+          })
+          .select();
 
         if (notificationError) {
-          throw new Error(`Failed to record notification: ${notificationError.message}`);
+          console.error(`[process-booking-notifications] Failed to record notification: ${notificationError.message}`);
+          results.push({
+            booking_id: booking.id,
+            status: "partial_success",
+            message: "Email sent but notification record failed",
+            email_id: emailResponse.id
+          });
+        } else {
+          console.log(`[process-booking-notifications] Successfully processed booking ${booking.id}`);
+          results.push({
+            booking_id: booking.id,
+            status: "success",
+            notification_id: notificationData?.[0]?.id,
+            email_id: emailResponse.id
+          });
         }
-
-        console.log(`[process-booking-notifications] Successfully processed booking ${booking.id}`);
       } catch (error) {
         console.error(`[process-booking-notifications] Error processing booking ${booking.id}:`, error);
+        results.push({
+          booking_id: booking.id,
+          status: "error",
+          message: error.message
+        });
       }
     }
 
     return new Response(JSON.stringify({ 
       success: true,
-      processed: pendingBookings?.length || 0
+      processed: results.filter(r => r.status === "success").length,
+      results: results
     }), {
       status: 200,
       headers: {
