@@ -51,7 +51,6 @@ export default function PaymentSuccessPage() {
         // Create the booking in the database - match the function signature in bookings.ts
         const { success, booking, error } = await createBooking(
           pendingBooking.salonId,
-          profile.id,
           new Date(pendingBooking.date),
           null, // No specific time for now
           pendingBooking.amount,
