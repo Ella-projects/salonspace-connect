@@ -24,8 +24,23 @@ const handler = async (req: Request): Promise<Response> => {
     
     const supabase = createClient(supabaseUrl, supabaseKey);
     
-    // Get unnotified bookings (those without a notification record)
-    const { data: pendingBookings, error: bookingsError } = await supabase
+    // First, get all booking IDs that already have notifications
+    console.log("[process-booking-notifications] Fetching existing notification booking IDs");
+    const { data: notifiedBookingIds, error: notificationError } = await supabase
+      .from('email_notifications')
+      .select('booking_id');
+    
+    if (notificationError) {
+      console.error(`[process-booking-notifications] Failed to fetch notifications: ${notificationError.message}`);
+      throw new Error(`Failed to fetch notifications: ${notificationError.message}`);
+    }
+    
+    // Extract just the IDs into an array
+    const notifiedIds = notifiedBookingIds?.map(record => record.booking_id) || [];
+    console.log(`[process-booking-notifications] Found ${notifiedIds.length} already notified bookings`);
+    
+    // Now get all confirmed bookings
+    const { data: allConfirmedBookings, error: bookingsError } = await supabase
       .from('bookings')
       .select(`
         id,
@@ -43,21 +58,19 @@ const handler = async (req: Request): Promise<Response> => {
           )
         )
       `)
-      .not('id', 'in', (
-        supabase.from('email_notifications')
-          .select('booking_id')
-      ))
       .eq('status', 'confirmed')
       .order('created_at', { ascending: true });
 
     if (bookingsError) {
-      console.error(`[process-booking-notifications] Failed to fetch pending bookings: ${bookingsError.message}`);
-      throw new Error(`Failed to fetch pending bookings: ${bookingsError.message}`);
+      console.error(`[process-booking-notifications] Failed to fetch confirmed bookings: ${bookingsError.message}`);
+      throw new Error(`Failed to fetch confirmed bookings: ${bookingsError.message}`);
     }
 
-    console.log(`[process-booking-notifications] Found ${pendingBookings?.length || 0} pending notifications`);
+    // Filter out the bookings that already have notifications
+    const pendingBookings = allConfirmedBookings?.filter(booking => !notifiedIds.includes(booking.id)) || [];
+    console.log(`[process-booking-notifications] Found ${pendingBookings.length} pending notifications out of ${allConfirmedBookings?.length || 0} confirmed bookings`);
     
-    if (!pendingBookings || pendingBookings.length === 0) {
+    if (pendingBookings.length === 0) {
       console.log("[process-booking-notifications] No pending notifications to process");
       return new Response(JSON.stringify({ 
         success: true,
@@ -156,7 +169,7 @@ const handler = async (req: Request): Promise<Response> => {
             email_id: emailResponse.id
           });
         }
-      } catch (error) {
+      } catch (error: any) {
         console.error(`[process-booking-notifications] Error processing booking ${booking.id}:`, error);
         results.push({
           booking_id: booking.id,

@@ -10,7 +10,7 @@ SELECT cron.schedule(
   $$
   SELECT net.http_post(
     url:='https://ykulmcfttssbtsoakvoo.supabase.co/functions/v1/process-booking-notifications',
-    headers:='{"Content-Type": "application/json", "Authorization": "Bearer ' || current_setting('app.edge_function_key') || '"}'::jsonb,
+    headers:='{"Content-Type": "application/json", "Authorization": "Bearer ' || current_setting('app.edge_function_key', true) || '"}'::jsonb,
     body:='{}'::jsonb
   ) AS request_id;
   $$
