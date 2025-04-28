@@ -48,10 +48,10 @@ export default function PaymentSuccessPage() {
         
         console.log('Creating booking with data:', pendingBooking);
         
-        // Create the booking in the database
+        // Create the booking in the database - match the function signature in bookings.ts
         const { success, booking, error } = await createBooking(
           pendingBooking.salonId,
-          profile.id, // Pass the hairdresser's ID
+          profile.id,
           new Date(pendingBooking.date),
           null, // No specific time for now
           pendingBooking.amount,
