@@ -8,6 +8,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from "@/integrations/supabase/client";
 import { createBooking } from "@/lib/supabase";
+import LoadingState from '@/components/shared/LoadingState';
 
 interface PendingBooking {
   salonId: string;
@@ -24,6 +25,7 @@ export default function PaymentSuccessPage() {
   const { profile, loading } = useAuth();
   const { toast } = useToast();
   const [bookingCreated, setBookingCreated] = useState(false);
+  const [isRedirecting, setIsRedirecting] = useState(false);
   
   // Parse URL query parameters
   const queryParams = new URLSearchParams(location.search);
@@ -49,6 +51,7 @@ export default function PaymentSuccessPage() {
         // Create the booking in the database
         const { success, booking, error } = await createBooking(
           pendingBooking.salonId,
+          profile.id, // Pass the hairdresser's ID
           new Date(pendingBooking.date),
           null, // No specific time for now
           pendingBooking.amount,
@@ -83,6 +86,8 @@ export default function PaymentSuccessPage() {
   
   // Show success toast and redirect after delay
   useEffect(() => {
+    if (loading) return;
+    
     // Show success toast when the page loads
     toast({
       title: "Payment Successful",
@@ -90,26 +95,41 @@ export default function PaymentSuccessPage() {
       variant: "default",
     });
 
-    if (!loading) {
-      const redirectTimer = setTimeout(() => {
-        handleRedirect();
-      }, 5000); // 5 second delay
-      
-      return () => clearTimeout(redirectTimer);
-    }
+    // Set a delay before redirecting
+    const redirectTimer = setTimeout(() => {
+      setIsRedirecting(true);
+      handleRedirect();
+    }, 3000); // 3 seconds delay
+    
+    return () => clearTimeout(redirectTimer);
   }, [loading]);
 
   const handleRedirect = () => {
     console.log("Redirecting user with role:", profile?.role);
     
-    if (profile?.role === 'salon_owner') {
-      navigate('/salon-owner');
-    } else if (profile?.role === 'hairdresser') {
-      navigate('/hairdresser');
-    } else {
+    if (!profile?.role) {
+      console.error("No user role found, redirecting to home");
       navigate('/');
+      return;
+    }
+    
+    switch (profile.role) {
+      case 'salon_owner':
+        navigate('/salon-owner');
+        break;
+      case 'hairdresser':
+        navigate('/hairdresser');
+        break;
+      default:
+        navigate('/');
+        break;
     }
   };
+
+  // Show loading state while profile is loading
+  if (loading) {
+    return <LoadingState message="Preparing your dashboard..." />;
+  }
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-4">
@@ -130,12 +150,14 @@ export default function PaymentSuccessPage() {
               : "Finalizing your booking..."}
           </p>
           <p className="text-center text-sm text-muted-foreground">
-            You will be automatically redirected to your dashboard in a few seconds.
+            {isRedirecting 
+              ? "Redirecting to your dashboard..." 
+              : "You will be automatically redirected to your dashboard in a few seconds."}
           </p>
         </CardContent>
         <CardFooter className="flex justify-center">
-          <Button onClick={handleRedirect}>
-            Return to Dashboard Now
+          <Button onClick={handleRedirect} disabled={isRedirecting}>
+            {isRedirecting ? "Redirecting..." : "Return to Dashboard Now"}
           </Button>
         </CardFooter>
       </Card>
