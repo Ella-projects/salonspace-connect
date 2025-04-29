@@ -1,4 +1,3 @@
-
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -28,8 +27,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      // Disable automatic refetches on window focus to prevent cache clearing issues
-      refetchOnWindowFocus: false,
+      // Enable automatic refetches on window focus to keep data fresh
+      refetchOnWindowFocus: true,
       // Add some retry logic for failed queries
       retry: 2,
       retryDelay: attempt => Math.min(attempt > 1 ? 2000 : 1000, 30000),
