@@ -67,27 +67,16 @@ const handler = async (req: Request): Promise<Response> => {
       day: 'numeric'
     });
 
-    // Get the verified email for testing
-    const verifiedTestEmail = "demmanuella45@gmail.com";
-    const isTestMode = true; // Set to true during development/testing, false in production
-
-    // In test mode, always send to the verified email but include the intended recipient in the subject
-    const recipientEmail = isTestMode ? verifiedTestEmail : email;
-    const emailSubject = isTestMode 
-      ? `[TEST - Originally for: ${email}] Booking Confirmation - HairSalon`
-      : `Booking Confirmation - HairSalon`;
-
-    console.log(`[send-payment-confirmation] Preparing to send email to recipient: ${recipientEmail} (intended for: ${email})`);
+    console.log("[send-payment-confirmation] Preparing to send email to hairdresser:", email);
     
-    // Send email
+    // Send email to hairdresser
     const hairdresserEmailResponse = await resend.emails.send({
       from: "HairSalon <onboarding@resend.dev>",
-      to: [recipientEmail],
-      subject: emailSubject,
+      to: [email],
+      subject: "Booking Confirmation - HairSalon",
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <h2 style="color: #4CAF50;">Booking Successful!</h2>
-          ${isTestMode ? `<p><strong>THIS IS A TEST EMAIL</strong></p><p><strong>Intended recipient:</strong> ${email}</p>` : ''}
           <p>Hello ${name || 'valued customer'},</p>
           <p>Thank you for your booking. Your payment has been completed successfully.</p>
           
@@ -108,14 +97,11 @@ const handler = async (req: Request): Promise<Response> => {
       `,
     });
     
-    console.log("[send-payment-confirmation] Email response:", hairdresserEmailResponse);
+    console.log("[send-payment-confirmation] Hairdresser email response:", hairdresserEmailResponse);
 
     return new Response(JSON.stringify({ 
       success: true,
-      emailResponse: hairdresserEmailResponse,
-      testModeActive: isTestMode,
-      intendedRecipient: email,
-      actualRecipient: recipientEmail
+      hairdresserEmail: hairdresserEmailResponse
     }), {
       status: 200,
       headers: {
