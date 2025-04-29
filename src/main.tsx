@@ -3,28 +3,32 @@ import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
 import './index.css'
 
-// Clear any stale cache data that might be causing issues
+// Version-based cache management
+const APP_CACHE_VERSION = 'v1.0.0'; // Change this when your caching logic or app changes
+
+// Clear stale cache data only when version changes
 const clearStaleCacheData = () => {
-  // This helps with dev mode where cache issues commonly occur
-  if (process.env.NODE_ENV === 'development') {
-    console.log("Development mode: clearing potential stale cache data");
-    // Use sessionStorage to track page refreshes
-    const refreshCount = sessionStorage.getItem('app_refresh_count') || '0';
-    const count = parseInt(refreshCount, 10) + 1;
-    sessionStorage.setItem('app_refresh_count', count.toString());
+  const currentVersion = localStorage.getItem('app_cache_version');
+
+  if (currentVersion !== APP_CACHE_VERSION) {
+    console.log("App version changed — clearing old cache...");
     
-    // If we've refreshed multiple times in a row, clear localStorage cache
-    // This helps break potential bad state cycles
-    if (count > 3) {
-      console.log("Multiple refreshes detected: clearing localStorage");
-      // Only clear app-specific keys, not auth tokens
-      Object.keys(localStorage).forEach(key => {
-        if (key.startsWith('app_cache_') || key.startsWith('state_')) {
-          localStorage.removeItem(key);
-        }
-      });
-      sessionStorage.setItem('app_refresh_count', '0');
-    }
+    // Only clear app-specific keys, not auth tokens
+    Object.keys(localStorage).forEach(key => {
+      if (key.startsWith('app_cache_') || key.startsWith('state_')) {
+        localStorage.removeItem(key);
+      }
+    });
+
+    // Update stored version
+    localStorage.setItem('app_cache_version', APP_CACHE_VERSION);
+    
+    // Clear session storage if it contains app state (not auth)
+    Object.keys(sessionStorage).forEach(key => {
+      if (key.startsWith('app_cache_') || key.startsWith('state_')) {
+        sessionStorage.removeItem(key);
+      }
+    });
   }
 };
 
