@@ -161,7 +161,7 @@ async function processBooking(booking: any, supabase: any) {
 
   try {
     const emailResponse = await resend.emails.send({
-      from: "HairSalon <onboarding@resend.dev>",
+      from: "HairSalon <info@prisma-innovation.com>",
       to: [salonOwnerEmail],
       subject: `New Booking Confirmed: ${salonName}`,
       html: `
