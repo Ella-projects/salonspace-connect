@@ -85,6 +85,11 @@ const handler = async (req: Request): Promise<Response> => {
       });
     }
 
+    // Get the verified email for testing (using the current authenticated user's email)
+    // This is needed because Resend only allows sending to your own email in test mode
+    const verifiedTestEmail = "demmanuella45@gmail.com";
+    const isTestMode = true; // Set to true during development/testing, false in production
+
     // Process each pending booking
     const results = [];
     for (const booking of pendingBookings) {
@@ -113,13 +118,21 @@ const handler = async (req: Request): Promise<Response> => {
         });
         const amount = (booking.payment_amount / 100).toFixed(2);
 
+        // In test mode, always send to the verified email but include the intended recipient in the subject
+        // This allows testing without needing a verified domain
+        const recipientEmail = isTestMode ? verifiedTestEmail : salonOwnerEmail;
+        const emailSubject = isTestMode 
+          ? `[TEST - Originally for: ${salonOwnerEmail}] New Booking Confirmed: ${salonName}`
+          : `New Booking Confirmed: ${salonName}`;
+
         const emailResponse = await resend.emails.send({
           from: "HairSalon <onboarding@resend.dev>",
-          to: [salonOwnerEmail],
-          subject: `New Booking Confirmed: ${salonName}`,
+          to: [recipientEmail],
+          subject: emailSubject,
           html: `
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
               <h2 style="color: #4CAF50;">New Booking Confirmation</h2>
+              ${isTestMode ? `<p><strong>THIS IS A TEST EMAIL</strong></p><p><strong>Intended recipient:</strong> ${salonOwnerEmail}</p>` : ''}
               <p>Hello ${salonOwnerName || 'Salon Owner'},</p>
               <p>You have received a new booking for your salon.</p>
               
@@ -141,13 +154,13 @@ const handler = async (req: Request): Promise<Response> => {
 
         console.log(`[process-booking-notifications] Email sent for booking ${booking.id}, response:`, emailResponse);
 
-        // Record the notification
+        // Record the notification even if we sent to a different email in test mode
         const { data: notificationData, error: notificationError } = await supabase
           .from('email_notifications')
           .insert({
             booking_id: booking.id,
             notification_type: 'booking_confirmation',
-            recipient_email: salonOwnerEmail,
+            recipient_email: salonOwnerEmail, // Record the intended recipient
             recipient_name: salonOwnerName,
           })
           .select();
@@ -166,7 +179,10 @@ const handler = async (req: Request): Promise<Response> => {
             booking_id: booking.id,
             status: "success",
             notification_id: notificationData?.[0]?.id,
-            email_id: emailResponse.id
+            email_id: emailResponse.id,
+            sent_to: recipientEmail,
+            actual_recipient: salonOwnerEmail,
+            test_mode: isTestMode
           });
         }
       } catch (error: any) {
