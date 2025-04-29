@@ -85,104 +85,36 @@ const handler = async (req: Request): Promise<Response> => {
       });
     }
 
-    // Process each pending booking
-    const results = [];
-    for (const booking of pendingBookings) {
-      const salonOwnerEmail = booking.salon?.owner?.email;
-      const salonOwnerName = booking.salon?.owner?.full_name;
-      const salonName = booking.salon?.name;
-
-      if (!salonOwnerEmail) {
-        console.error(`[process-booking-notifications] No salon owner email found for booking ${booking.id}`);
-        results.push({
-          booking_id: booking.id,
-          status: "error",
-          message: "No salon owner email found"
-        });
-        continue;
-      }
-
-      try {
-        console.log(`[process-booking-notifications] Processing booking ${booking.id} for salon ${salonName}`);
-        
-        // Send the email
-        const formattedDate = new Date(booking.booking_date).toLocaleDateString('en-US', {
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric'
-        });
-        const amount = (booking.payment_amount / 100).toFixed(2);
-
-        const emailResponse = await resend.emails.send({
-          from: "HairSalon <onboarding@resend.dev>",
-          to: [salonOwnerEmail],
-          subject: `New Booking Confirmed: ${salonName}`,
-          html: `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-              <h2 style="color: #4CAF50;">New Booking Confirmation</h2>
-              <p>Hello ${salonOwnerName || 'Salon Owner'},</p>
-              <p>You have received a new booking for your salon.</p>
-              
-              <div style="background-color: #f9f9f9; padding: 15px; border-radius: 5px; margin: 20px 0;">
-                <h3 style="margin-top: 0;">Booking Details</h3>
-                <p><strong>Salon:</strong> ${salonName}</p>
-                <p><strong>Date:</strong> ${formattedDate}</p>
-                ${booking.booking_time ? `<p><strong>Time:</strong> ${booking.booking_time}</p>` : ''}
-                <p><strong>Amount:</strong> $${amount}</p>
-                <p><strong>Reference:</strong> ${booking.reference}</p>
-              </div>
-              
-              <p>A conversation has been started with the hairdresser. You can respond to them in the messaging section of your dashboard.</p>
-              <p>Thank you for using our platform!</p>
-              <p>Best regards,<br>The HairSalon Team</p>
-            </div>
-          `,
-        });
-
-        console.log(`[process-booking-notifications] Email sent for booking ${booking.id}, response:`, emailResponse);
-
-        // Record the notification
-        const { data: notificationData, error: notificationError } = await supabase
-          .from('email_notifications')
-          .insert({
-            booking_id: booking.id,
-            notification_type: 'booking_confirmation',
-            recipient_email: salonOwnerEmail,
-            recipient_name: salonOwnerName,
-          })
-          .select();
-
-        if (notificationError) {
-          console.error(`[process-booking-notifications] Failed to record notification: ${notificationError.message}`);
+    // Process each pending booking as a separate background task
+    const processAllBookings = async () => {
+      const results = [];
+      for (const booking of pendingBookings) {
+        try {
+          const result = await processBooking(booking, supabase);
+          results.push(result);
+        } catch (error) {
+          console.error(`[process-booking-notifications] Error processing booking ${booking.id}:`, error);
           results.push({
             booking_id: booking.id,
-            status: "partial_success",
-            message: "Email sent but notification record failed",
-            email_id: emailResponse.id
-          });
-        } else {
-          console.log(`[process-booking-notifications] Successfully processed booking ${booking.id}`);
-          results.push({
-            booking_id: booking.id,
-            status: "success",
-            notification_id: notificationData?.[0]?.id,
-            email_id: emailResponse.id
+            status: "error",
+            message: error.message
           });
         }
-      } catch (error: any) {
-        console.error(`[process-booking-notifications] Error processing booking ${booking.id}:`, error);
-        results.push({
-          booking_id: booking.id,
-          status: "error",
-          message: error.message
-        });
       }
+      return results;
+    };
+
+    // Use EdgeRuntime.waitUntil to process these in the background if available
+    const processPromise = processAllBookings();
+    if (typeof EdgeRuntime !== 'undefined') {
+      EdgeRuntime.waitUntil(processPromise);
     }
 
+    // Immediately return response
     return new Response(JSON.stringify({ 
       success: true,
-      processed: results.filter(r => r.status === "success").length,
-      results: results
+      processing: pendingBookings.length,
+      message: `Processing ${pendingBookings.length} notifications in the background`
     }), {
       status: 200,
       headers: {
@@ -201,5 +133,97 @@ const handler = async (req: Request): Promise<Response> => {
     );
   }
 };
+
+// Helper function to process a single booking notification
+async function processBooking(booking: any, supabase: any) {
+  const salonOwnerEmail = booking.salon?.owner?.email;
+  const salonOwnerName = booking.salon?.owner?.full_name;
+  const salonName = booking.salon?.name;
+
+  if (!salonOwnerEmail) {
+    console.error(`[process-booking-notifications] No salon owner email found for booking ${booking.id}`);
+    return {
+      booking_id: booking.id,
+      status: "error",
+      message: "No salon owner email found"
+    };
+  }
+
+  console.log(`[process-booking-notifications] Processing booking ${booking.id} for salon ${salonName}`);
+  
+  // Send the email
+  const formattedDate = new Date(booking.booking_date).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
+  });
+  const amount = (booking.payment_amount / 100).toFixed(2);
+
+  try {
+    const emailResponse = await resend.emails.send({
+      from: "HairSalon <onboarding@resend.dev>",
+      to: [salonOwnerEmail],
+      subject: `New Booking Confirmed: ${salonName}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <h2 style="color: #4CAF50;">New Booking Confirmation</h2>
+          <p>Hello ${salonOwnerName || 'Salon Owner'},</p>
+          <p>You have received a new booking for your salon.</p>
+          
+          <div style="background-color: #f9f9f9; padding: 15px; border-radius: 5px; margin: 20px 0;">
+            <h3 style="margin-top: 0;">Booking Details</h3>
+            <p><strong>Salon:</strong> ${salonName}</p>
+            <p><strong>Date:</strong> ${formattedDate}</p>
+            ${booking.booking_time ? `<p><strong>Time:</strong> ${booking.booking_time}</p>` : ''}
+            <p><strong>Amount:</strong> $${amount}</p>
+            <p><strong>Reference:</strong> ${booking.reference}</p>
+          </div>
+          
+          <p>A conversation has been started with the hairdresser. You can respond to them in the messaging section of your dashboard.</p>
+          <p>Thank you for using our platform!</p>
+          <p>Best regards,<br>The HairSalon Team</p>
+        </div>
+      `,
+    });
+
+    console.log(`[process-booking-notifications] Email sent for booking ${booking.id}, response:`, emailResponse);
+
+    // Record the notification
+    const { data: notificationData, error: notificationError } = await supabase
+      .from('email_notifications')
+      .insert({
+        booking_id: booking.id,
+        notification_type: 'booking_confirmation',
+        recipient_email: salonOwnerEmail,
+        recipient_name: salonOwnerName,
+      })
+      .select();
+
+    if (notificationError) {
+      console.error(`[process-booking-notifications] Failed to record notification: ${notificationError.message}`);
+      return {
+        booking_id: booking.id,
+        status: "partial_success",
+        message: "Email sent but notification record failed",
+        email_id: emailResponse.id
+      };
+    }
+
+    console.log(`[process-booking-notifications] Successfully processed booking ${booking.id}`);
+    return {
+      booking_id: booking.id,
+      status: "success",
+      notification_id: notificationData?.[0]?.id,
+      email_id: emailResponse.id
+    };
+  } catch (error) {
+    console.error(`[process-booking-notifications] Error sending email for booking ${booking.id}:`, error);
+    return {
+      booking_id: booking.id,
+      status: "error",
+      message: error.message
+    };
+  }
+}
 
 serve(handler);
