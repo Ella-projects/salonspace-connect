@@ -108,12 +108,17 @@ export default function BookingModal({
         onClose();
         
         // Store booking details in session storage for access after successful payment
+        // Include user information as backup in case profile retrieval fails later
         sessionStorage.setItem('pendingBooking', JSON.stringify({
           salonId,
+          salonOwnerId,
           date: date.toISOString(),
           amount,
           bookingReference,
-          salonName
+          salonName,
+          // Store essential user info as backup
+          userEmail: session.user.email,
+          userName: profile?.full_name
         }));
         
         // Proceed to payment

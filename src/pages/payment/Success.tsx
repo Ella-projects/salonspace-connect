@@ -1,7 +1,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { CheckCircle, Loader2 } from 'lucide-react';
+import { CheckCircle, Loader2, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/contexts/AuthContext';
@@ -19,6 +19,9 @@ interface PendingBooking {
   amount: number;
   bookingReference: string;
   salonName?: string;
+  // Add user fields for backup
+  userEmail?: string;
+  userName?: string;
 }
 
 interface ProcessingStep {
@@ -29,10 +32,13 @@ interface ProcessingStep {
   error?: string | null;
 }
 
+const MAX_PROFILE_RETRY = 5;
+const PROFILE_RETRY_DELAY = 800; // milliseconds
+
 export default function PaymentSuccessPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { profile, loading: authLoading } = useAuth();
+  const { profile, loading: authLoading, session } = useAuth();
   const { toast } = useToast();
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [processingSteps, setProcessingSteps] = useState<ProcessingStep[]>([
@@ -41,6 +47,8 @@ export default function PaymentSuccessPage() {
     { id: 'notification', label: 'Sending confirmation', completed: false, inProgress: false }
   ]);
   const [overallProgress, setOverallProgress] = useState(0);
+  const [profileRetryCount, setProfileRetryCount] = useState(0);
+  const [loadingTimeout, setLoadingTimeout] = useState<ReturnType<typeof setTimeout> | null>(null);
   
   // Parse URL query parameters
   const queryParams = new URLSearchParams(location.search);
@@ -55,23 +63,43 @@ export default function PaymentSuccessPage() {
       title: "Payment Successful",
       description: "Your payment has been processed successfully.",
     });
+    
+    // Set timeout to prevent indefinite loading
+    const timeout = setTimeout(() => {
+      if (authLoading) {
+        console.log("Auth loading timeout reached - proceeding with fallback");
+        processBookingCreationWithFallback();
+      }
+    }, 8000); // 8 second timeout for auth loading
+    
+    setLoadingTimeout(timeout);
+    
+    return () => {
+      if (loadingTimeout) clearTimeout(loadingTimeout);
+    };
   }, []);
 
   // Update auth state and process booking in the background
   useEffect(() => {
-    if (authLoading) return;
+    // Clear timeout if auth loading completes
+    if (!authLoading && loadingTimeout) {
+      clearTimeout(loadingTimeout);
+      setLoadingTimeout(null);
+    }
     
-    // Start a timer for automatic redirection
-    const redirectTimer = setTimeout(() => {
-      setIsRedirecting(true);
-      handleRedirect();
-    }, 5000);
-    
-    // Process booking creation in background
-    processBookingCreation();
-    
-    return () => clearTimeout(redirectTimer);
-  }, [authLoading]);
+    if (!authLoading) {
+      // Start a timer for automatic redirection
+      const redirectTimer = setTimeout(() => {
+        setIsRedirecting(true);
+        handleRedirect();
+      }, 5000);
+      
+      // Process booking creation in background
+      processBookingCreation();
+      
+      return () => clearTimeout(redirectTimer);
+    }
+  }, [authLoading, profile]);
 
   // Function to update step status and overall progress
   const updateStep = (stepId: string, completed: boolean, error: string | null = null) => {
@@ -94,29 +122,47 @@ export default function PaymentSuccessPage() {
     setOverallProgress(Math.min(Math.round((completedSteps / processingSteps.length) * 100), 100));
   };
 
-  const processBookingCreation = async () => {
-    if (!profile) {
-      console.log('User profile not available yet, will retry');
-      setTimeout(processBookingCreation, 500);
-      return;
-    }
-    
+  // Fallback processing when auth loading fails or times out
+  const processBookingCreationWithFallback = () => {
     try {
       // Check for pending booking data in session storage
       const pendingBookingJson = sessionStorage.getItem('pendingBooking');
       if (!pendingBookingJson) {
         console.log('No pending booking data found in session storage');
-        updateStep('booking', true);
-        updateStep('notification', true);
+        updateStep('booking', true, "No booking data found");
+        updateStep('notification', true, "Skipped");
         return;
       }
       
       const pendingBooking: PendingBooking = JSON.parse(pendingBookingJson);
-      console.log('Processing booking with data:', pendingBooking);
+      console.log('Processing booking with fallback data:', pendingBooking);
       
-      // Mark booking step as in progress
-      updateStep('booking', false);
+      // Extract user info from session if available
+      const userEmail = session?.user?.email || pendingBooking.userEmail;
+      const userName = pendingBooking.userName || "Valued Customer";
       
+      if (!userEmail) {
+        console.warn("No user email found for confirmation, proceeding with booking only");
+      }
+      
+      // Create the booking in the database
+      processBookingWithData(pendingBooking, userEmail, userName);
+    } catch (err) {
+      console.error("Error in fallback booking creation:", err);
+      updateStep('booking', true, "Booking may be delayed");
+      updateStep('notification', true, "Email may be delayed");
+    }
+  };
+  
+  const processBookingWithData = async (
+    pendingBooking: PendingBooking,
+    userEmail?: string,
+    userName?: string
+  ) => {
+    // Mark booking step as in progress
+    updateStep('booking', false);
+    
+    try {
       // Create the booking in the database - this operation now runs in the background
       const { success, booking, error } = await createBooking(
         pendingBooking.salonId,
@@ -133,17 +179,23 @@ export default function PaymentSuccessPage() {
         // Start notification step
         updateStep('notification', false);
         
-        // Send payment confirmation email (background task)
-        sendPaymentConfirmation(pendingBooking)
-          .then(() => {
-            updateStep('notification', true);
-            // Clear the pending booking data
-            sessionStorage.removeItem('pendingBooking');
-          })
-          .catch(err => {
-            console.error("Error sending confirmation:", err);
-            updateStep('notification', true, "Email may be delayed");
-          });
+        // Only attempt to send email if we have an email address
+        if (userEmail) {
+          // Send payment confirmation email (background task)
+          sendPaymentConfirmation(pendingBooking, userEmail, userName)
+            .then(() => {
+              updateStep('notification', true);
+              // Clear the pending booking data
+              sessionStorage.removeItem('pendingBooking');
+            })
+            .catch(err => {
+              console.error("Error sending confirmation:", err);
+              updateStep('notification', true, "Email may be delayed");
+            });
+        } else {
+          console.warn("Skipping email confirmation - no email available");
+          updateStep('notification', true, "No email available");
+        }
           
         toast({
           title: "Booking Confirmed",
@@ -159,26 +211,65 @@ export default function PaymentSuccessPage() {
         });
       }
     } catch (err) {
-      console.error("Error in background booking creation:", err);
+      console.error("Error processing booking:", err);
       updateStep('booking', true, "Booking may be delayed");
     }
   };
 
-  // Send payment confirmation in a background task
-  const sendPaymentConfirmation = async (booking: PendingBooking) => {
-    try {
-      if (!profile?.email) {
-        console.error("No user email available for confirmation");
-        return;
+  const processBookingCreation = async () => {
+    // If profile is available, proceed with booking creation
+    if (profile) {
+      try {
+        // Check for pending booking data in session storage
+        const pendingBookingJson = sessionStorage.getItem('pendingBooking');
+        if (!pendingBookingJson) {
+          console.log('No pending booking data found in session storage');
+          updateStep('booking', true);
+          updateStep('notification', true);
+          return;
+        }
+        
+        const pendingBooking: PendingBooking = JSON.parse(pendingBookingJson);
+        console.log('Processing booking with profile data:', { profile, pendingBooking });
+        
+        // Process with full profile data
+        processBookingWithData(pendingBooking, profile.email, profile.full_name);
+      } catch (err) {
+        console.error("Error in profile-based booking creation:", err);
+        // Fall back to session-based approach
+        processBookingCreationWithFallback();
       }
-      
+      return;
+    }
+    
+    // If profile not available but we're still under retry limit
+    if (profileRetryCount < MAX_PROFILE_RETRY) {
+      console.log(`Profile not available yet, retrying (${profileRetryCount + 1}/${MAX_PROFILE_RETRY})`);
+      setProfileRetryCount(prev => prev + 1);
+      // Retry with exponential backoff
+      setTimeout(() => processBookingCreation(), PROFILE_RETRY_DELAY * (profileRetryCount + 1));
+      return;
+    }
+    
+    // If we've exceeded retries, use fallback mechanism
+    console.warn(`Max profile retries (${MAX_PROFILE_RETRY}) reached, using fallback mechanism`);
+    processBookingCreationWithFallback();
+  };
+
+  // Send payment confirmation in a background task
+  const sendPaymentConfirmation = async (
+    booking: PendingBooking, 
+    email: string,
+    name: string = 'Valued Customer'
+  ) => {
+    try {      
       // Get payment date
       const paymentDate = new Date().toISOString();
       
       const { data, error } = await supabase.functions.invoke("send-payment-confirmation", {
         body: {
-          email: profile.email,
-          name: profile.full_name || 'Valued Customer',
+          email: email,
+          name: name,
           amount: booking.amount,
           description: `Booking at ${booking.salonName || 'Salon'}`,
           paymentId: paymentId,
@@ -202,12 +293,14 @@ export default function PaymentSuccessPage() {
   const handleRedirect = () => {
     console.log("Redirecting user with role:", profile?.role);
     
+    // If profile is not available, redirect to home
     if (!profile?.role) {
-      console.error("No user role found, redirecting to home");
+      console.log("No user role found, redirecting to home");
       navigate('/');
       return;
     }
     
+    // Role-specific redirection
     switch (profile.role) {
       case 'salon_owner':
         navigate('/salon-owner');
@@ -221,9 +314,29 @@ export default function PaymentSuccessPage() {
     }
   };
 
-  // Show loading state while profile is loading
+  // Show loading state but with a better timeout mechanism
   if (authLoading) {
-    return <LoadingState message="Preparing your dashboard..." />;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <div className="flex justify-center mb-4">
+              <Loader2 className="h-16 w-16 text-accent animate-spin" />
+            </div>
+            <CardTitle className="text-center text-2xl">Preparing Dashboard</CardTitle>
+            <CardDescription className="text-center">
+              Your payment was successful and we're setting things up...
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Progress value={25} className="h-2 mb-4" />
+            <p className="text-center text-sm text-muted-foreground">
+              Your booking is being processed in the background.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   return (
@@ -272,6 +385,7 @@ export default function PaymentSuccessPage() {
           {/* Any errors will show in an alert */}
           {processingSteps.some(step => step.error) && (
             <Alert className="mt-4 bg-amber-50">
+              <AlertTriangle className="h-4 w-4 text-amber-500 mr-2" />
               <AlertDescription>
                 Some processes may be delayed. Don't worry, your payment is confirmed and our team will ensure your booking is processed.
               </AlertDescription>
@@ -286,7 +400,7 @@ export default function PaymentSuccessPage() {
         </CardContent>
         <CardFooter className="flex justify-center">
           <Button onClick={handleRedirect} disabled={isRedirecting}>
-            {isRedirecting ? "Redirecting..." : "Return to Dashboard Now"}
+            {isRedirecting ? "Redirecting..." : "Continue to Dashboard"}
           </Button>
         </CardFooter>
       </Card>

@@ -34,6 +34,21 @@ const handler = async (req: Request): Promise<Response> => {
     const requestBody = await req.text();
     console.log("[send-payment-confirmation] Request body received:", requestBody);
     
+    let payload: PaymentEmailRequest;
+    
+    try {
+      payload = JSON.parse(requestBody);
+    } catch (parseError) {
+      console.error("[send-payment-confirmation] JSON parse error:", parseError);
+      return new Response(
+        JSON.stringify({ success: false, error: "Invalid JSON payload" }),
+        {
+          status: 400,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        }
+      );
+    }
+    
     const { 
       email, 
       name, 
@@ -43,7 +58,7 @@ const handler = async (req: Request): Promise<Response> => {
       paymentDate,
       bookingReference,
       salonName
-    }: PaymentEmailRequest = JSON.parse(requestBody);
+    } = payload;
 
     console.log("[send-payment-confirmation] Parsed request:", { 
       email, 
@@ -57,7 +72,13 @@ const handler = async (req: Request): Promise<Response> => {
     });
 
     if (!email) {
-      throw new Error("Email is required");
+      return new Response(
+        JSON.stringify({ success: false, error: "Email is required" }),
+        {
+          status: 400,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        }
+      );
     }
 
     const formattedAmount = (amount / 100).toFixed(2);
@@ -101,10 +122,10 @@ const handler = async (req: Request): Promise<Response> => {
         });
         
         console.log("[send-payment-confirmation] Hairdresser email response:", hairdresserEmailResponse);
-        return hairdresserEmailResponse;
+        return { success: true, data: hairdresserEmailResponse };
       } catch (error) {
         console.error("[send-payment-confirmation] Error sending email:", error);
-        return { error };
+        return { success: false, error };
       }
     })();
 

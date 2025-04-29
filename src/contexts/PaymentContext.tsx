@@ -4,7 +4,7 @@ import { Elements } from '@stripe/react-stripe-js';
 import { stripePromise } from '@/lib/stripe';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from "@/integrations/supabase/client";
-import { createBooking } from "@/lib/supabase";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface PaymentContextProps {
   initiatePayment: (amount: number, description: string) => Promise<void>;
@@ -18,13 +18,31 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
+  const { session, profile } = useAuth();
 
   const initiatePayment = async (amount: number, description: string) => {
     setIsProcessing(true);
     setError(null);
     
     try {
+      // Extract and store user information in session storage as backup
+      const userBackupInfo = {
+        userEmail: session?.user?.email || profile?.email || null,
+        userName: profile?.full_name || null
+      };
+      
       // Store payment info in session storage for the success page to retrieve
+      const pendingBookingJson = sessionStorage.getItem('pendingBooking');
+      if (pendingBookingJson) {
+        const pendingBooking = JSON.parse(pendingBookingJson);
+        // Merge the user backup info with the pending booking
+        sessionStorage.setItem('pendingBooking', JSON.stringify({
+          ...pendingBooking,
+          ...userBackupInfo
+        }));
+      }
+      
+      // Store last payment info
       sessionStorage.setItem('lastPayment', JSON.stringify({ 
         amount, 
         description,
