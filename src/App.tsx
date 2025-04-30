@@ -1,3 +1,4 @@
+
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -18,6 +19,7 @@ import PaymentSuccessPage from "./pages/payment/Success";
 import PaymentCancelPage from "./pages/payment/Cancel";
 import SearchPage from "./pages/SearchPage";
 import ListSalonPage from "./pages/ListSalonPage";
+import SitemapPage from "./pages/SitemapPage";
 import { UserRole } from "./lib/supabase";
 import ErrorState from "./components/shared/ErrorState";
 import { Suspense, lazy } from "react";
@@ -161,6 +163,7 @@ const App = () => (
                 <Route path="/payment/success" element={<PaymentSuccessPage />} />
                 <Route path="/payment/cancel" element={<PaymentCancelPage />} />
                 <Route path="/search" element={<SearchPage />} />
+                <Route path="/sitemap" element={<SitemapPage />} />
                 
                 <Route path="/list-salon" element={
                   <ProtectedRoute allowedRoles={["salon_owner"]}>
