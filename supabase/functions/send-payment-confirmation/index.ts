@@ -95,7 +95,7 @@ const handler = async (req: Request): Promise<Response> => {
         console.log("[send-payment-confirmation] Preparing to send email to hairdresser:", email);
         
         const hairdresserEmailResponse = await resend.emails.send({
-          from: "HairSalon <send.info@prisma-innovation.com>",
+          from: "HairSalon <send@info.prisma-innovation.com>",
           to: [email],
           subject: "Booking Confirmation - HairSalon",
           html: `
