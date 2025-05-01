@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { CreditCard, DollarSign, FileText, RefreshCw, AlertCircle } from "lucide-react";
 import { format } from "date-fns";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Booking } from "@/lib/supabase/types";
+import { Booking, SalonPaymentDetails } from "@/lib/supabase/types";
 
 interface PaymentRecord {
   id: string;
@@ -85,10 +84,12 @@ export default function PaymentDashboard() {
           let hairdresserData = null;
           
           if (typeof item.hairdresser === 'object' && item.hairdresser !== null) {
+            // Check if the hairdresser object has the required properties
+            // This fixes the TypeScript errors by ensuring we only access properties that exist
             if ('full_name' in item.hairdresser && 'email' in item.hairdresser) {
               hairdresserData = {
-                full_name: item.hairdresser.full_name as string,
-                email: item.hairdresser.email as string
+                full_name: String(item.hairdresser.full_name),
+                email: String(item.hairdresser.email)
               };
             }
           }

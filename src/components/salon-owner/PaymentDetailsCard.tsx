@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { CreditCard, CheckCircle, AlertCircle, ExternalLink } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { SalonPaymentDetails } from "@/lib/supabase/types";
 
 // Define the interface for the payment details that includes Stripe fields
 interface SalonPaymentDetails {
@@ -251,7 +252,7 @@ export default function PaymentDetailsCard() {
         .from('salon_payment_details')
         .update({
           stripe_account_status: data.status,
-        })
+        } as Partial<SalonPaymentDetails>)
         .eq('user_id', profile?.id);
       
       if (updateError) {
