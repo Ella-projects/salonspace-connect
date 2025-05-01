@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { CreditCard, DollarSign, FileText, RefreshCw, AlertCircle } from "lucide-react";
 import { format } from "date-fns";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Booking } from "@/lib/supabase/types";
 
 interface PaymentRecord {
   id: string;
@@ -80,15 +82,22 @@ export default function PaymentDashboard() {
         // Process the data and handle potential errors in the hairdresser field
         const processedData: PaymentRecord[] = (data || []).map(item => {
           // Handle possible error in the hairdresser field
-          const hairdresserData = typeof item.hairdresser === 'object' && item.hairdresser !== null 
-            ? item.hairdresser 
-            : null;
+          let hairdresserData = null;
+          
+          if (typeof item.hairdresser === 'object' && item.hairdresser !== null) {
+            if ('full_name' in item.hairdresser && 'email' in item.hairdresser) {
+              hairdresserData = {
+                full_name: item.hairdresser.full_name as string,
+                email: item.hairdresser.email as string
+              };
+            }
+          }
             
           return {
             ...item,
             booking_reference: item.reference,
             hairdresser: hairdresserData
-          };
+          } as PaymentRecord;
         });
         
         setPayments(processedData);

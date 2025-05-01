@@ -247,12 +247,16 @@ export default function PaymentDetailsCard() {
       setStripeAccountStatus(data.status);
       
       // Update the status in the database
-      await supabase
+      const { error: updateError } = await supabase
         .from('salon_payment_details')
         .update({
           stripe_account_status: data.status,
         })
         .eq('user_id', profile?.id);
+      
+      if (updateError) {
+        console.error('Error updating Stripe status:', updateError);
+      }
       
       toast({
         title: "Status updated",
