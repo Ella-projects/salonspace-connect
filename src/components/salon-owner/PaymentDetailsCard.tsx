@@ -13,6 +13,21 @@ import { useAuth } from "@/contexts/AuthContext";
 import { CreditCard, CheckCircle, AlertCircle, ExternalLink } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
+// Define the interface for the payment details that includes Stripe fields
+interface SalonPaymentDetails {
+  account_name: string;
+  account_number: string;
+  bank_name: string;
+  routing_number: string;
+  user_id: string;
+  id: string;
+  created_at: string;
+  updated_at: string;
+  stripe_customer_id?: string;
+  stripe_account_id?: string;
+  stripe_account_status?: string;
+}
+
 const paymentSchema = z.object({
   accountName: z.string().min(2, { message: "Name must be at least 2 characters." }),
   accountNumber: z.string().min(5, { message: "Please enter a valid account number." }),
@@ -60,17 +75,18 @@ export default function PaymentDetailsCard() {
         }
         
         if (data) {
+          const paymentDetails = data as SalonPaymentDetails;
           // Securely display only the last 4 digits of sensitive information
-          form.setValue('accountName', data.account_name);
-          form.setValue('accountNumber', '•••••' + data.account_number.slice(-4));
-          form.setValue('bankName', data.bank_name);
-          form.setValue('routingNumber', '•••••' + data.routing_number.slice(-4));
+          form.setValue('accountName', paymentDetails.account_name);
+          form.setValue('accountNumber', '•••••' + paymentDetails.account_number.slice(-4));
+          form.setValue('bankName', paymentDetails.bank_name);
+          form.setValue('routingNumber', '•••••' + paymentDetails.routing_number.slice(-4));
           setHasPaymentInfo(true);
           
-          // Set Stripe account info
-          if (data.stripe_account_id) {
-            setStripeAccountId(data.stripe_account_id);
-            setStripeAccountStatus(data.stripe_account_status || 'pending');
+          // Set Stripe account info if available
+          if (paymentDetails.stripe_account_id) {
+            setStripeAccountId(paymentDetails.stripe_account_id);
+            setStripeAccountStatus(paymentDetails.stripe_account_status || 'pending');
           }
         }
       } catch (err) {
@@ -203,6 +219,10 @@ export default function PaymentDetailsCard() {
           user_id: profile.id,
           stripe_account_id: data.accountId,
           stripe_account_status: 'pending',
+          account_name: form.getValues('accountName') || 'Default Account',
+          account_number: await getCurrentAccountNumber() || '000000000000', 
+          bank_name: form.getValues('bankName') || 'Default Bank',
+          routing_number: await getCurrentRoutingNumber() || '000000000',
           updated_at: new Date().toISOString(),
         }, { onConflict: 'user_id' });
       

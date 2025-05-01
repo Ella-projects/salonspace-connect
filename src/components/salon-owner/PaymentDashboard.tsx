@@ -13,13 +13,15 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface PaymentRecord {
   id: string;
-  booking_reference: string;
+  booking_reference?: string;
+  reference: string; // This is the field that exists in the database
   payment_amount: number;
   salon_owner_paid: boolean;
   salon_owner_payment_date: string | null;
   created_at: string;
   payment_transfer_id?: string;
   payment_transfer_status?: string;
+  salon_id: string;
   hairdresser?: {
     full_name: string;
     email: string;
@@ -76,7 +78,13 @@ export default function PaymentDashboard() {
           variant: "destructive",
         });
       } else {
-        setPayments(data || []);
+        // Map the data to include booking_reference from reference field
+        const processedData = data?.map(item => ({
+          ...item,
+          booking_reference: item.reference
+        })) || [];
+        
+        setPayments(processedData);
       }
     } catch (err) {
       console.error('Unexpected error fetching payments:', err);
@@ -265,14 +273,14 @@ export default function PaymentDashboard() {
                         <Button 
                           size="sm" 
                           variant="outline"
-                          disabled={processing === payment.booking_reference}
+                          disabled={processing === payment.reference}
                           onClick={() => processPayment(
-                            payment.booking_reference, 
+                            payment.reference, 
                             payment.salon_id, 
                             payment.payment_amount
                           )}
                         >
-                          {processing === payment.booking_reference ? 'Processing...' : 'Process Payment'}
+                          {processing === payment.reference ? 'Processing...' : 'Process Payment'}
                         </Button>
                       )}
                     </TableCell>
