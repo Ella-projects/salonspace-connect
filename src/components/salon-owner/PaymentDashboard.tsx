@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -25,7 +24,7 @@ interface PaymentRecord {
   hairdresser?: {
     full_name: string;
     email: string;
-  };
+  } | null;
 }
 
 export default function PaymentDashboard() {
@@ -78,11 +77,19 @@ export default function PaymentDashboard() {
           variant: "destructive",
         });
       } else {
-        // Map the data to include booking_reference from reference field
-        const processedData = data?.map(item => ({
-          ...item,
-          booking_reference: item.reference
-        })) || [];
+        // Process the data and handle potential errors in the hairdresser field
+        const processedData: PaymentRecord[] = (data || []).map(item => {
+          // Handle possible error in the hairdresser field
+          const hairdresserData = typeof item.hairdresser === 'object' && item.hairdresser !== null 
+            ? item.hairdresser 
+            : null;
+            
+          return {
+            ...item,
+            booking_reference: item.reference,
+            hairdresser: hairdresserData
+          };
+        });
         
         setPayments(processedData);
       }
