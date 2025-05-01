@@ -10,7 +10,8 @@ import * as z from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { CreditCard, CheckCircle, AlertCircle } from "lucide-react";
+import { CreditCard, CheckCircle, AlertCircle, ExternalLink } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 const paymentSchema = z.object({
   accountName: z.string().min(2, { message: "Name must be at least 2 characters." }),
@@ -26,6 +27,10 @@ export default function PaymentDetailsCard() {
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const [hasPaymentInfo, setHasPaymentInfo] = useState(false);
+  const [isCreatingStripeAccount, setIsCreatingStripeAccount] = useState(false);
+  const [stripeAccountStatus, setStripeAccountStatus] = useState<string | null>(null);
+  const [stripeAccountId, setStripeAccountId] = useState<string | null>(null);
+  const [stripeOnboardingUrl, setStripeOnboardingUrl] = useState<string | null>(null);
 
   const form = useForm<PaymentFormValues>({
     resolver: zodResolver(paymentSchema),
@@ -43,8 +48,7 @@ export default function PaymentDetailsCard() {
       if (!profile?.id) return;
       
       try {
-        // Use type assertion to bypass type checking until the generated types are updated
-        const { data, error } = await (supabase as any)
+        const { data, error } = await supabase
           .from('salon_payment_details')
           .select('*')
           .eq('user_id', profile.id)
@@ -62,6 +66,12 @@ export default function PaymentDetailsCard() {
           form.setValue('bankName', data.bank_name);
           form.setValue('routingNumber', '•••••' + data.routing_number.slice(-4));
           setHasPaymentInfo(true);
+          
+          // Set Stripe account info
+          if (data.stripe_account_id) {
+            setStripeAccountId(data.stripe_account_id);
+            setStripeAccountStatus(data.stripe_account_status || 'pending');
+          }
         }
       } catch (err) {
         console.error('Unexpected error fetching payment details:', err);
@@ -98,8 +108,7 @@ export default function PaymentDetailsCard() {
       };
       
       // Check if record exists and update or insert accordingly
-      // Use type assertion to bypass type checking until the generated types are updated
-      const { data: existingData } = await (supabase as any)
+      const { data: existingData } = await supabase
         .from('salon_payment_details')
         .select('id')
         .eq('user_id', profile.id)
@@ -107,7 +116,7 @@ export default function PaymentDetailsCard() {
       
       let operation;
       if (existingData) {
-        operation = (supabase as any)
+        operation = supabase
           .from('salon_payment_details')
           .update({
             account_name: dataToUpdate.account_name,
@@ -118,7 +127,7 @@ export default function PaymentDetailsCard() {
           })
           .eq('user_id', profile.id);
       } else {
-        operation = (supabase as any)
+        operation = supabase
           .from('salon_payment_details')
           .insert([dataToUpdate]);
       }
@@ -135,6 +144,14 @@ export default function PaymentDetailsCard() {
       });
       
       setHasPaymentInfo(true);
+      
+      // If we don't have a Stripe account yet, suggest creating one
+      if (!stripeAccountId) {
+        toast({
+          title: "Set up Stripe Connect",
+          description: "To receive payments faster, we recommend setting up Stripe Connect.",
+        });
+      }
     } catch (error) {
       console.error('Error saving payment details:', error);
       toast({
@@ -147,10 +164,68 @@ export default function PaymentDetailsCard() {
     }
   };
   
+  const createStripeConnectAccount = async () => {
+    if (!profile?.id) {
+      toast({
+        title: "Authentication required",
+        description: "Please log in to set up Stripe Connect.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    setIsCreatingStripeAccount(true);
+    
+    try {
+      // Call the edge function to create a Stripe Connect account
+      const { data, error } = await supabase.functions.invoke("create-connect-account", {
+        body: {
+          userId: profile.id,
+          email: profile.email,
+          name: profile.full_name,
+          redirectUrl: window.location.origin + "/salon-owner?setupComplete=true"
+        },
+      });
+      
+      if (error || !data?.accountLinkUrl) {
+        throw new Error(error?.message || "Failed to create Stripe Connect account");
+      }
+      
+      // Set the onboarding URL
+      setStripeOnboardingUrl(data.accountLinkUrl);
+      setStripeAccountId(data.accountId);
+      setStripeAccountStatus('pending');
+      
+      // Save the Stripe account ID to the database
+      await supabase
+        .from('salon_payment_details')
+        .upsert({
+          user_id: profile.id,
+          stripe_account_id: data.accountId,
+          stripe_account_status: 'pending',
+          updated_at: new Date().toISOString(),
+        }, { onConflict: 'user_id' });
+      
+      toast({
+        title: "Stripe Connect account created",
+        description: "Please complete the onboarding process to start receiving payments.",
+      });
+    } catch (error) {
+      console.error('Error creating Stripe Connect account:', error);
+      toast({
+        title: "Error setting up Stripe Connect",
+        description: "There was a problem setting up your Stripe Connect account. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsCreatingStripeAccount(false);
+    }
+  };
+  
   // Helper function to get the current account number from the database
   const getCurrentAccountNumber = async (): Promise<string> => {
     if (!profile?.id) return "";
-    const { data } = await (supabase as any)
+    const { data } = await supabase
       .from('salon_payment_details')
       .select('account_number')
       .eq('user_id', profile.id)
@@ -161,13 +236,67 @@ export default function PaymentDetailsCard() {
   // Helper function to get the current routing number from the database
   const getCurrentRoutingNumber = async (): Promise<string> => {
     if (!profile?.id) return "";
-    const { data } = await (supabase as any)
+    const { data } = await supabase
       .from('salon_payment_details')
       .select('routing_number')
       .eq('user_id', profile.id)
       .single();
     return data?.routing_number || "";
   };
+  
+  // Open Stripe Connect onboarding in a new window
+  const handleStripeOnboarding = () => {
+    if (stripeOnboardingUrl) {
+      window.open(stripeOnboardingUrl, '_blank');
+    } else {
+      createStripeConnectAccount();
+    }
+  };
+  
+  // Check if we have an active URL query parameter for Stripe onboarding completion
+  useEffect(() => {
+    const queryParams = new URLSearchParams(window.location.search);
+    const setupComplete = queryParams.get('setupComplete');
+    
+    if (setupComplete === 'true' && stripeAccountId) {
+      // User has completed onboarding, check status
+      const checkAccountStatus = async () => {
+        try {
+          const { data, error } = await supabase.functions.invoke("check-connect-account", {
+            body: { accountId: stripeAccountId },
+          });
+          
+          if (!error && data?.status) {
+            setStripeAccountStatus(data.status);
+            
+            // Update status in the database
+            await supabase
+              .from('salon_payment_details')
+              .update({
+                stripe_account_status: data.status,
+                updated_at: new Date().toISOString(),
+              })
+              .eq('user_id', profile?.id);
+            
+            if (data.status === 'active') {
+              toast({
+                title: "Stripe Connect setup complete",
+                description: "Your account is now ready to receive payments.",
+              });
+            }
+          }
+        } catch (err) {
+          console.error('Error checking Stripe Connect account status:', err);
+        }
+      };
+      
+      checkAccountStatus();
+      
+      // Remove the query parameter
+      const newUrl = window.location.pathname;
+      window.history.replaceState({}, document.title, newUrl);
+    }
+  }, [stripeAccountId, profile?.id, toast]);
 
   return (
     <Card className="shadow-sm">
@@ -188,6 +317,67 @@ export default function PaymentDetailsCard() {
               Your payment information is set up. You'll receive payments automatically when bookings are made.
             </p>
           </div>
+        )}
+        
+        {/* Stripe Connect Status */}
+        {stripeAccountId && (
+          <div className={`mb-4 p-3 ${
+            stripeAccountStatus === 'active' 
+              ? 'bg-green-50 dark:bg-green-900/20 border-green-100 dark:border-green-900/30' 
+              : 'bg-yellow-50 dark:bg-yellow-900/20 border-yellow-100 dark:border-yellow-900/30'
+          } border rounded-md`}>
+            <div className="flex items-start gap-2">
+              {stripeAccountStatus === 'active' ? (
+                <CheckCircle className="h-5 w-5 text-green-500 mt-0.5 flex-shrink-0" />
+              ) : (
+                <AlertCircle className="h-5 w-5 text-yellow-500 mt-0.5 flex-shrink-0" />
+              )}
+              <div>
+                <p className="text-sm font-medium">
+                  Stripe Connect: {stripeAccountStatus === 'active' ? 'Ready' : 'Pending Setup'}
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {stripeAccountStatus === 'active' 
+                    ? 'Your Stripe account is connected and ready to receive payments.' 
+                    : 'Please complete your Stripe onboarding to enable direct payments.'}
+                </p>
+                {stripeAccountStatus !== 'active' && (
+                  <Button 
+                    variant="link" 
+                    className="h-auto p-0 text-xs text-blue-600 dark:text-blue-400 mt-2"
+                    onClick={handleStripeOnboarding}
+                    disabled={isCreatingStripeAccount}
+                  >
+                    {isCreatingStripeAccount ? 'Setting up...' : 'Complete Stripe Setup'} <ExternalLink className="h-3 w-3 ml-1" />
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+        
+        {/* Stripe Connect Setup Button (if no account yet) */}
+        {!stripeAccountId && hasPaymentInfo && (
+          <Alert className="mb-4 bg-blue-50 dark:bg-blue-900/20 border-blue-100 dark:border-blue-900/30">
+            <div className="flex items-start space-x-2">
+              <CreditCard className="h-5 w-5 text-blue-500 mt-0.5" />
+              <div className="flex-1">
+                <h4 className="font-medium text-sm">Fast payouts with Stripe Connect</h4>
+                <AlertDescription className="text-xs mt-1 mb-2">
+                  Set up Stripe Connect to receive payments directly to your bank account with faster processing times.
+                </AlertDescription>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="border-blue-200 text-blue-700 hover:bg-blue-50"
+                  onClick={createStripeConnectAccount}
+                  disabled={isCreatingStripeAccount}
+                >
+                  {isCreatingStripeAccount ? 'Setting up...' : 'Set Up Stripe Connect'}
+                </Button>
+              </div>
+            </div>
+          </Alert>
         )}
         
         <Form {...form}>
