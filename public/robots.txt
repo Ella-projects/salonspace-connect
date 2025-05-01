@@ -1,0 +1,13 @@
+
+# SalonSpace Robots.txt
+User-agent: *
+Allow: /
+
+# Disallow private areas
+Disallow: /hairdresser
+Disallow: /salon-owner
+Disallow: /salon-listings
+Disallow: /payment/
+
+# Sitemap location
+Sitemap: https://salonspace.app/sitemap.xml

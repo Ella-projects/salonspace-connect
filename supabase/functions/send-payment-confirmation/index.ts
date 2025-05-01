@@ -34,6 +34,21 @@ const handler = async (req: Request): Promise<Response> => {
     const requestBody = await req.text();
     console.log("[send-payment-confirmation] Request body received:", requestBody);
     
+    let payload: PaymentEmailRequest;
+    
+    try {
+      payload = JSON.parse(requestBody);
+    } catch (parseError) {
+      console.error("[send-payment-confirmation] JSON parse error:", parseError);
+      return new Response(
+        JSON.stringify({ success: false, error: "Invalid JSON payload" }),
+        {
+          status: 400,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        }
+      );
+    }
+    
     const { 
       email, 
       name, 
@@ -43,7 +58,7 @@ const handler = async (req: Request): Promise<Response> => {
       paymentDate,
       bookingReference,
       salonName
-    }: PaymentEmailRequest = JSON.parse(requestBody);
+    } = payload;
 
     console.log("[send-payment-confirmation] Parsed request:", { 
       email, 
@@ -57,7 +72,13 @@ const handler = async (req: Request): Promise<Response> => {
     });
 
     if (!email) {
-      throw new Error("Email is required");
+      return new Response(
+        JSON.stringify({ success: false, error: "Email is required" }),
+        {
+          status: 400,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        }
+      );
     }
 
     const formattedAmount = (amount / 100).toFixed(2);
@@ -67,41 +88,62 @@ const handler = async (req: Request): Promise<Response> => {
       day: 'numeric'
     });
 
-    console.log("[send-payment-confirmation] Preparing to send email to hairdresser:", email);
-    
-    // Send email to hairdresser
-    const hairdresserEmailResponse = await resend.emails.send({
-      from: "HairSalon <onboarding@resend.dev>",
-      to: [email],
-      subject: "Booking Confirmation - HairSalon",
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h2 style="color: #4CAF50;">Booking Successful!</h2>
-          <p>Hello ${name || 'valued customer'},</p>
-          <p>Thank you for your booking. Your payment has been completed successfully.</p>
-          
-          <div style="background-color: #f9f9f9; padding: 15px; border-radius: 5px; margin: 20px 0;">
-            <h3 style="margin-top: 0;">Booking Details</h3>
-            <p><strong>Salon:</strong> ${salonName || 'Salon'}</p>
-            <p><strong>Amount:</strong> $${formattedAmount}</p>
-            <p><strong>Description:</strong> ${description}</p>
-            <p><strong>Transaction ID:</strong> ${paymentId}</p>
-            <p><strong>Date:</strong> ${formattedDate}</p>
-            ${bookingReference ? `<p><strong>Reference:</strong> ${bookingReference}</p>` : ''}
-          </div>
-          
-          <p>A conversation with the salon owner has been started automatically. You can contact them directly through the messaging system in your dashboard.</p>
-          <p>Thank you for using our service!</p>
-          <p>Best regards,<br>The HairSalon Team</p>
-        </div>
-      `,
-    });
-    
-    console.log("[send-payment-confirmation] Hairdresser email response:", hairdresserEmailResponse);
+    // Don't wait for the email to be sent - use EdgeRuntime.waitUntil
+    // to handle this task in the background
+    const emailPromise = (async () => {
+      try {
+        console.log("[send-payment-confirmation] Preparing to send email to hairdresser:", email);
+        
+        const hairdresserEmailResponse = await resend.emails.send({
+          from: "HairSalon <send@info.prisma-innovation.com>",
+          to: [email],
+          subject: "Booking Confirmation - HairSalon",
+          html: `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+              <h2 style="color: #4CAF50;">Booking Successful!</h2>
+              <p>Hello ${name || 'valued customer'},</p>
+              <p>Thank you for your booking. Your payment has been completed successfully.</p>
+              
+              <div style="background-color: #f9f9f9; padding: 15px; border-radius: 5px; margin: 20px 0;">
+                <h3 style="margin-top: 0;">Booking Details</h3>
+                <p><strong>Salon:</strong> ${salonName || 'Salon'}</p>
+                <p><strong>Amount:</strong> $${formattedAmount}</p>
+                <p><strong>Description:</strong> ${description}</p>
+                <p><strong>Transaction ID:</strong> ${paymentId}</p>
+                <p><strong>Date:</strong> ${formattedDate}</p>
+                ${bookingReference ? `<p><strong>Reference:</strong> ${bookingReference}</p>` : ''}
+              </div>
+              
+              <p>A conversation with the salon owner has been started automatically. You can contact them directly through the messaging system in your dashboard.</p>
+              <p>Thank you for using our service!</p>
+              <p>Best regards,<br>The HairSalon Team</p>
+            </div>
+          `,
+        });
+        
+        console.log("[send-payment-confirmation] Hairdresser email response:", hairdresserEmailResponse);
+        return { success: true, data: hairdresserEmailResponse };
+      } catch (error) {
+        console.error("[send-payment-confirmation] Error sending email:", error);
+        return { success: false, error };
+      }
+    })();
 
+    // Use EdgeRuntime.waitUntil to process the email in the background
+    // This allows us to respond to the request immediately
+    if (typeof EdgeRuntime !== 'undefined') {
+      EdgeRuntime.waitUntil(emailPromise);
+    } else {
+      // Fallback for environments where EdgeRuntime is not available
+      // Still try to wait for email but with a timeout
+      const timeoutPromise = new Promise(resolve => setTimeout(resolve, 3000));
+      await Promise.race([emailPromise, timeoutPromise]);
+    }
+
+    // Return success immediately without waiting for email completion
     return new Response(JSON.stringify({ 
       success: true,
-      hairdresserEmail: hairdresserEmailResponse
+      message: "Email confirmation initiated"
     }), {
       status: 200,
       headers: {

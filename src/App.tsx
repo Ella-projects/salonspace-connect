@@ -19,6 +19,7 @@ import PaymentSuccessPage from "./pages/payment/Success";
 import PaymentCancelPage from "./pages/payment/Cancel";
 import SearchPage from "./pages/SearchPage";
 import ListSalonPage from "./pages/ListSalonPage";
+import SitemapPage from "./pages/SitemapPage";
 import { UserRole } from "./lib/supabase";
 import ErrorState from "./components/shared/ErrorState";
 import { Suspense, lazy } from "react";
@@ -28,8 +29,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      // Disable automatic refetches on window focus to prevent cache clearing issues
-      refetchOnWindowFocus: false,
+      // Enable automatic refetches on window focus to keep data fresh
+      refetchOnWindowFocus: true,
       // Add some retry logic for failed queries
       retry: 2,
       retryDelay: attempt => Math.min(attempt > 1 ? 2000 : 1000, 30000),
@@ -162,6 +163,7 @@ const App = () => (
                 <Route path="/payment/success" element={<PaymentSuccessPage />} />
                 <Route path="/payment/cancel" element={<PaymentCancelPage />} />
                 <Route path="/search" element={<SearchPage />} />
+                <Route path="/sitemap" element={<SitemapPage />} />
                 
                 <Route path="/list-salon" element={
                   <ProtectedRoute allowedRoles={["salon_owner"]}>

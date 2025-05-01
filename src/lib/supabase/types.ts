@@ -41,14 +41,14 @@ export interface SalonPhoto {
   created_at?: string;
 }
 
-// Booking type definition
+// Extended booking type definition with fields from the UI
 export interface Booking {
   id: string;
   hairdresser_id: string;
   salon_id: string;
   booking_date: string;
   booking_time?: string;
-  status: 'confirmed' | 'cancelled' | 'completed';
+  status: 'confirmed' | 'cancelled' | 'completed' | 'pending';
   payment_amount: number;
   payment_status: 'paid' | 'pending' | 'refunded';
   reference: string;
@@ -59,6 +59,13 @@ export interface Booking {
     full_name: string;
     email: string;
   };
+  // Additional fields used in UI
+  client_name?: string;
+  client_email?: string;
+  client_phone?: string;
+  salon_name?: string;
+  start_date?: string; // Used for date display
+  amount?: number;     // Used for payment display
 }
 
 // Messaging type definitions

@@ -1,4 +1,3 @@
-
 import { supabase } from '@/integrations/supabase/client';
 import { Booking } from './types';
 
@@ -29,7 +28,7 @@ export async function getHairdresserBookings(): Promise<Booking[]> {
 }
 
 // Get bookings for a specific salon (salon owner)
-export async function getSalonBookings(salonId: string): Promise<Booking[]> {
+export async function getSalonBookings(salonId: string): Promise<{ data: Booking[], error: any }> {
   try {
     // Direct table access using "as any" to bypass type-checking temporarily
     const { data, error } = await (supabase as any)
@@ -40,13 +39,24 @@ export async function getSalonBookings(salonId: string): Promise<Booking[]> {
 
     if (error) {
       console.error('Error fetching salon bookings:', error);
-      return [];
+      return { data: [], error };
     }
 
-    return data as unknown as Booking[];
+    // Map the data to include the additional fields used in the UI
+    const processedData = data.map((booking: any) => ({
+      ...booking,
+      client_name: booking.hairdresser?.full_name || 'Client', 
+      client_email: booking.hairdresser?.email || '',
+      client_phone: '',  // We don't have this in the data
+      salon_name: '',    // Will be populated from salon details if needed
+      start_date: booking.booking_date + (booking.booking_time ? `T${booking.booking_time}` : 'T00:00:00'),
+      amount: booking.payment_amount
+    }));
+
+    return { data: processedData, error: null };
   } catch (err) {
     console.error('Unexpected error fetching salon bookings:', err);
-    return [];
+    return { data: [], error: err };
   }
 }
 

@@ -42,7 +42,7 @@ const Footer = () => {
       {/* Main Footer */}
       <div className="border-t border-white/10">
         <div className="container mx-auto px-4 sm:px-6 py-12 sm:py-16">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 md:gap-12">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-10 md:gap-12">
             <div className="lg:col-span-1">
               <Link to="/" className="inline-block mb-5 sm:mb-6">
                 <span className="text-xl font-display font-semibold tracking-tighter">
@@ -95,6 +95,17 @@ const Footer = () => {
                 <li><a href="#" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Careers</a></li>
                 <li><a href="#" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Blog</a></li>
                 <li><a href="#" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Contact</a></li>
+              </ul>
+            </div>
+            
+            {/* New Sitemap Column */}
+            <div>
+              <h3 className="text-base sm:text-lg font-semibold mb-4 sm:mb-5">Sitemap</h3>
+              <ul className="space-y-3">
+                <li><Link to="/sitemap" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Full Sitemap</Link></li>
+                <li><Link to="/search" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Search</Link></li>
+                <li><Link to="/auth/login" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Login</Link></li>
+                <li><Link to="/auth/signup" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Sign Up</Link></li>
               </ul>
             </div>
           </div>
