@@ -56,29 +56,57 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
       
       // Store the account ID in the database
       try {
-        const { error: dbError } = await supabase
+        // First check if a record already exists
+        const { data: existingRecord, error: fetchError } = await supabase
           .from('salon_payment_details')
-          .upsert({
-            user_id: profile.id as string,
-            stripe_account_id: response.accountId,
-            stripe_account_status: 'pending',
-            updated_at: new Date().toISOString(),
-            // Include these fields with empty values to satisfy DB requirements
-            account_name: "",
-            account_number: "",
-            bank_name: "", 
-            routing_number: ""
-          }, {
-            onConflict: 'user_id'
-          });
+          .select('user_id')
+          .eq('user_id', profile.id)
+          .maybeSingle();
+          
+        if (fetchError) {
+          console.error('Error checking for existing record:', fetchError);
+        }
+        
+        let dbError;
+        
+        if (existingRecord) {
+          // Update existing record
+          const { error } = await supabase
+            .from('salon_payment_details')
+            .update({
+              stripe_account_id: response.accountId,
+              stripe_account_status: 'pending',
+              updated_at: new Date().toISOString(),
+            })
+            .eq('user_id', profile.id);
             
+          dbError = error;
+        } else {
+          // Create new record
+          const { error } = await supabase
+            .from('salon_payment_details')
+            .insert({
+              user_id: profile.id as string,
+              stripe_account_id: response.accountId,
+              stripe_account_status: 'pending',
+              updated_at: new Date().toISOString(),
+              // Include these fields with default values
+              account_name: "",
+              account_number: "",
+              bank_name: "", 
+              routing_number: ""
+            });
+            
+          dbError = error;
+        }
+        
         if (dbError) {
           console.error("Error storing Stripe account ID:", dbError);
           throw new Error(dbError.message);
         }
-      } catch (dbError) {
+      } catch (dbError: any) {
         console.error("Database error:", dbError);
-        throw new Error("Failed to update database");
+        throw new Error(`Failed to update database: ${dbError.message}`);
       }
       
       // Update state
@@ -157,7 +185,7 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
       console.error('Error updating status in database:', error);
       toast({
         title: "Error updating status",
-        description: "Could not update your account status. Please try again.",
+        description: `Could not update your account status: ${error.message}`,
         variant: "destructive",
       });
     } finally {

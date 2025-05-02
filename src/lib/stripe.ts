@@ -42,9 +42,19 @@ export async function createConnectAccount(data: {
       body: data,
     });
 
-    if (error) throw error;
+    if (error) {
+      console.error('Error from edge function:', error);
+      throw new Error(`Edge function error: ${error.message}`);
+    }
+    
+    // Handle API-level errors returned by the edge function
+    if (response && !response.success) {
+      console.error('API error:', response.error, response.errorDetails);
+      throw new Error(response.error || 'Failed to create Stripe Connect account');
+    }
+    
     return response;
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error creating Connect account:', error);
     throw error;
   }
@@ -58,9 +68,17 @@ export async function verifyConnectAccount(accountId: string) {
       body: { accountId },
     });
 
-    if (error) throw error;
+    if (error) {
+      console.error('Edge function error:', error);
+      throw new Error(`Edge function error: ${error.message}`);
+    }
+    
+    if (!response || !response.accountId) {
+      throw new Error('Invalid response from account verification');
+    }
+    
     return response;
-  } catch (error) {
+  } catch (error: any) {
     console.error('Account verification error:', error);
     
     // For demo purposes only - in production, don't return fake data
@@ -80,9 +98,17 @@ export async function handleStripeOAuthRedirect(code: string, redirectUri: strin
       body: { code, redirectUri },
     });
 
-    if (error) throw error;
+    if (error) {
+      console.error('Edge function error:', error);
+      throw new Error(`Edge function error: ${error.message}`);
+    }
+    
+    if (!response || !response.accountId) {
+      throw new Error('Invalid response from OAuth exchange');
+    }
+    
     return response;
-  } catch (error) {
+  } catch (error: any) {
     console.error('OAuth redirect handling error:', error);
     throw error;
   }
