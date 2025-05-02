@@ -64,17 +64,6 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
-    // In a production system, you would:
-    // 1. Use Stripe Connect to transfer funds to the salon owner's connected account
-    // 2. Or use direct bank transfers via ACH/SEPA through Stripe
-
-    // For now, we'll simulate a successful transfer
-    console.log("Payment details found:", {
-      accountName: paymentDetails.account_name,
-      bankName: paymentDetails.bank_name,
-      // Never log sensitive information like account numbers in production!
-    });
-
     // Calculate platform fee (e.g., 10%)
     const platformFeePercentage = 0.1;
     const platformFeeAmount = Math.round(amount * platformFeePercentage);
@@ -85,22 +74,77 @@ const handler = async (req: Request): Promise<Response> => {
       platformFee: platformFeeAmount,
       salonOwnerAmount,
     });
-
-    // In a real implementation:
-    // const transfer = await stripe.transfers.create({
-    //   amount: salonOwnerAmount,
-    //   currency: 'usd',
-    //   destination: 'connected_account_id', // The salon owner's Stripe account
-    //   source_transaction: stripeChargeId,
-    //   description: `Payment for booking ${bookingReference}`
-    // });
+    
+    // In a real application, we would use Stripe Connect to transfer funds
+    // Find or create a Stripe Customer for the salon owner
+    let stripeCustomerId = paymentDetails.stripe_customer_id;
+    
+    if (!stripeCustomerId) {
+      // Get salon owner details from profiles
+      const { data: ownerData } = await supabase
+        .from("profiles")
+        .select("email, full_name")
+        .eq("id", salonData.owner_id)
+        .single();
+        
+      if (!ownerData?.email) {
+        throw new Error("Salon owner email not found");
+      }
+        
+      // Create a Stripe Customer
+      const customer = await stripe.customers.create({
+        email: ownerData.email,
+        name: ownerData.full_name || "Salon Owner",
+        description: `Salon owner: ${salonData.owner_id}`,
+      });
+        
+      stripeCustomerId = customer.id;
+        
+      // Save the customer ID
+      await supabase
+        .from("salon_payment_details")
+        .update({ stripe_customer_id: stripeCustomerId })
+        .eq("user_id", salonData.owner_id);
+    }
+    
+    // Create a transfer to the connected account
+    // In a production app, you would have an onboarded connected account
+    // For demo purposes, we'll simulate a successful transfer
+    let transferId = `tr_demo_${Date.now()}`;
+    let transferStatus = "succeeded";
+    
+    try {
+      // Check if this is a real connected account
+      if (paymentDetails.stripe_account_id) {
+        const transfer = await stripe.transfers.create({
+          amount: salonOwnerAmount,
+          currency: 'usd',
+          destination: paymentDetails.stripe_account_id,
+          description: `Payment for booking ${bookingReference}`,
+          metadata: {
+            booking_reference: bookingReference,
+            salon_id: salonId
+          }
+        });
+        
+        transferId = transfer.id;
+        transferStatus = transfer.status;
+      } else {
+        console.log("No connected Stripe account found, simulating transfer");
+      }
+    } catch (transferError) {
+      console.error("Transfer error:", transferError);
+      transferStatus = "failed";
+    }
 
     // Update the booking with payment transfer status
     const { error: bookingUpdateError } = await supabase
       .from("bookings")
       .update({
-        salon_owner_paid: true,
-        salon_owner_payment_date: new Date().toISOString(),
+        salon_owner_paid: transferStatus === "succeeded",
+        salon_owner_payment_date: transferStatus === "succeeded" ? new Date().toISOString() : null,
+        payment_transfer_id: transferId,
+        payment_transfer_status: transferStatus
       })
       .eq("reference", bookingReference);
 
@@ -110,9 +154,11 @@ const handler = async (req: Request): Promise<Response> => {
 
     return new Response(
       JSON.stringify({
-        success: true,
-        message: "Payment processed to salon owner",
+        success: transferStatus === "succeeded",
+        message: `Payment ${transferStatus} to salon owner`,
         amount: salonOwnerAmount,
+        transfer_id: transferId,
+        transfer_status: transferStatus
       }),
       {
         status: 200,

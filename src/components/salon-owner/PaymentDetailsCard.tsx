@@ -1,16 +1,32 @@
-
 import React, { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { CreditCard, CheckCircle, AlertCircle } from "lucide-react";
+import { CreditCard, CheckCircle, AlertCircle, ExternalLink } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { SalonPaymentDetails } from "@/lib/supabase/types";
+
+// Define the interface for the payment details that includes Stripe fields
+interface SalonPaymentDetails {
+  account_name: string;
+  account_number: string;
+  bank_name: string;
+  routing_number: string;
+  user_id: string;
+  id: string;
+  created_at: string;
+  updated_at: string;
+  stripe_customer_id?: string;
+  stripe_account_id?: string;
+  stripe_account_status?: string;
+}
 
 const paymentSchema = z.object({
   accountName: z.string().min(2, { message: "Name must be at least 2 characters." }),
@@ -19,15 +35,17 @@ const paymentSchema = z.object({
   routingNumber: z.string().min(5, { message: "Please enter a valid routing number." }),
 });
 
-type PaymentFormValues = z.infer<typeof paymentSchema>;
-
 export default function PaymentDetailsCard() {
   const { profile } = useAuth();
   const { toast } = useToast();
-  const [isSaving, setIsSaving] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [hasPaymentInfo, setHasPaymentInfo] = useState(false);
-
-  const form = useForm<PaymentFormValues>({
+  const [stripeAccountId, setStripeAccountId] = useState<string | null>(null);
+  const [stripeAccountStatus, setStripeAccountStatus] = useState<string>('not_connected');
+  const [currentAccountNumber, setCurrentAccountNumber] = useState<string>('');
+  const [currentRoutingNumber, setCurrentRoutingNumber] = useState<string>('');
+  
+  const form = useForm({
     resolver: zodResolver(paymentSchema),
     defaultValues: {
       accountName: "",
@@ -36,160 +54,296 @@ export default function PaymentDetailsCard() {
       routingNumber: "",
     },
   });
-
-  // Fetch existing payment details
+  
+  // Fetch current payment details
   useEffect(() => {
-    async function fetchPaymentDetails() {
-      if (!profile?.id) return;
-      
-      try {
-        // Use type assertion to bypass type checking until the generated types are updated
-        const { data, error } = await (supabase as any)
-          .from('salon_payment_details')
-          .select('*')
-          .eq('user_id', profile.id)
-          .single();
-        
-        if (error) {
-          console.error('Error fetching payment details:', error);
-          return;
-        }
-        
-        if (data) {
-          // Securely display only the last 4 digits of sensitive information
-          form.setValue('accountName', data.account_name);
-          form.setValue('accountNumber', '•••••' + data.account_number.slice(-4));
-          form.setValue('bankName', data.bank_name);
-          form.setValue('routingNumber', '•••••' + data.routing_number.slice(-4));
-          setHasPaymentInfo(true);
-        }
-      } catch (err) {
-        console.error('Unexpected error fetching payment details:', err);
-      }
+    if (profile) {
+      fetchPaymentDetails();
     }
-    
-    fetchPaymentDetails();
-  }, [profile, form]);
-
-  const onSubmit = async (values: PaymentFormValues) => {
-    if (!profile?.id) {
-      toast({
-        title: "Authentication required",
-        description: "Please log in to save your payment details.",
-        variant: "destructive",
-      });
-      return;
-    }
-    
-    setIsSaving(true);
-    
+  }, [profile]);
+  
+  const fetchPaymentDetails = async () => {
     try {
-      // If account number or routing number starts with dots, it means we're not updating those fields
-      const dataToUpdate = {
-        user_id: profile.id,
-        account_name: values.accountName,
-        account_number: values.accountNumber.startsWith('•••••') 
-          ? await getCurrentAccountNumber() 
-          : values.accountNumber,
-        bank_name: values.bankName,
-        routing_number: values.routingNumber.startsWith('•••••')
-          ? await getCurrentRoutingNumber()
-          : values.routingNumber,
-      };
+      setIsLoading(true);
       
-      // Check if record exists and update or insert accordingly
-      // Use type assertion to bypass type checking until the generated types are updated
-      const { data: existingData } = await (supabase as any)
+      const { data, error } = await supabase
         .from('salon_payment_details')
-        .select('id')
-        .eq('user_id', profile.id)
-        .single();
-      
-      let operation;
-      if (existingData) {
-        operation = (supabase as any)
-          .from('salon_payment_details')
-          .update({
-            account_name: dataToUpdate.account_name,
-            account_number: dataToUpdate.account_number,
-            bank_name: dataToUpdate.bank_name,
-            routing_number: dataToUpdate.routing_number,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('user_id', profile.id);
-      } else {
-        operation = (supabase as any)
-          .from('salon_payment_details')
-          .insert([dataToUpdate]);
+        .select('*')
+        .eq('user_id', profile?.id)
+        .maybeSingle();
+        
+      if (error) {
+        console.error('Error fetching payment details:', error);
+        return;
       }
       
-      const { error } = await operation;
+      if (data) {
+        const paymentDetails = data as SalonPaymentDetails;
+        // Save the full account number securely (but hidden from UI)
+        setCurrentAccountNumber(paymentDetails.account_number);
+        setCurrentRoutingNumber(paymentDetails.routing_number);
+        
+        // Securely display only the last 4 digits of sensitive information
+        form.setValue('accountName', paymentDetails.account_name);
+        form.setValue('accountNumber', '•••••' + paymentDetails.account_number.slice(-4));
+        form.setValue('bankName', paymentDetails.bank_name);
+        form.setValue('routingNumber', '•••••' + paymentDetails.routing_number.slice(-4));
+        setHasPaymentInfo(true);
+        
+        // Set Stripe account info if available
+        if (paymentDetails.stripe_account_id) {
+          setStripeAccountId(paymentDetails.stripe_account_id);
+          setStripeAccountStatus(paymentDetails.stripe_account_status || 'pending');
+        }
+      }
+    } catch (err) {
+      console.error('Error:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Helper function to get the current account number (for updates)
+  const getCurrentAccountNumber = async () => {
+    // If not masked (i.e., a new value entered by user), return the form value
+    const formValue = form.getValues('accountNumber');
+    if (!formValue.includes('•')) {
+      return formValue;
+    }
+    // Otherwise return the stored full value
+    return currentAccountNumber;
+  };
+
+  // Helper function to get the current routing number (for updates)
+  const getCurrentRoutingNumber = async () => {
+    // If not masked (i.e., a new value entered by user), return the form value
+    const formValue = form.getValues('routingNumber');
+    if (!formValue.includes('•')) {
+      return formValue;
+    }
+    // Otherwise return the stored full value
+    return currentRoutingNumber;
+  };
+  
+  // Save payment details
+  const onSubmit = async (values: z.infer<typeof paymentSchema>) => {
+    try {
+      setIsLoading(true);
+      
+      // Use the helper functions to get the correct values
+      const accountNumber = await getCurrentAccountNumber();
+      const routingNumber = await getCurrentRoutingNumber();
+      
+      // Upsert payment details
+      const { error } = await supabase
+        .from('salon_payment_details')
+        .upsert({
+          user_id: profile?.id as string,
+          account_name: values.accountName,
+          account_number: accountNumber,
+          bank_name: values.bankName,
+          routing_number: routingNumber,
+          updated_at: new Date().toISOString(),
+        }, {
+          onConflict: 'user_id'
+        });
       
       if (error) {
-        throw error;
+        throw new Error(error.message);
       }
       
       toast({
         title: "Payment details saved",
-        description: "Your payment information has been securely stored.",
+        description: "Your payment details have been updated successfully.",
       });
       
       setHasPaymentInfo(true);
-    } catch (error) {
-      console.error('Error saving payment details:', error);
+      fetchPaymentDetails(); // Refresh data
+      
+    } catch (err) {
+      console.error('Error saving payment details:', err);
       toast({
-        title: "Error saving payment details",
-        description: "There was a problem saving your payment information. Please try again.",
+        title: "Error saving details",
+        description: "There was a problem updating your payment information.",
         variant: "destructive",
       });
     } finally {
-      setIsSaving(false);
+      setIsLoading(false);
     }
   };
   
-  // Helper function to get the current account number from the database
-  const getCurrentAccountNumber = async (): Promise<string> => {
-    if (!profile?.id) return "";
-    const { data } = await (supabase as any)
-      .from('salon_payment_details')
-      .select('account_number')
-      .eq('user_id', profile.id)
-      .single();
-    return data?.account_number || "";
+  // Handle connecting to Stripe
+  const handleConnectStripe = async () => {
+    try {
+      setIsLoading(true);
+      
+      const { data: userData } = await supabase.auth.getUser();
+      if (!userData?.user) {
+        throw new Error("User not authenticated");
+      }
+      
+      const { data, error } = await supabase.functions.invoke("create-connect-account", {
+        body: {
+          userId: profile?.id,
+          email: userData.user.email,
+          name: profile?.full_name || 'Salon Owner',
+          redirectUrl: `${window.location.origin}/salon-owner-dashboard`,
+        },
+      });
+      
+      if (error) {
+        throw new Error(error.message);
+      }
+      
+      // Save the Stripe account ID to the database
+      const { error: upsertError } = await supabase
+        .from('salon_payment_details')
+        .upsert({
+          user_id: profile?.id as string,
+          stripe_account_id: data.accountId,
+          stripe_account_status: 'pending',
+          account_name: form.getValues('accountName') || 'Default Account',
+          account_number: await getCurrentAccountNumber() || '000000000000', 
+          bank_name: form.getValues('bankName') || 'Default Bank',
+          routing_number: await getCurrentRoutingNumber() || '000000000',
+          updated_at: new Date().toISOString(),
+        }, { onConflict: 'user_id' });
+      
+      if (upsertError) {
+        throw new Error(upsertError.message);
+      }
+      
+      // Redirect to Stripe Connect onboarding
+      window.location.href = data.accountLinkUrl;
+      
+    } catch (err) {
+      console.error('Error connecting to Stripe:', err);
+      toast({
+        title: "Connection error",
+        description: "Failed to connect with Stripe. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
   
-  // Helper function to get the current routing number from the database
-  const getCurrentRoutingNumber = async (): Promise<string> => {
-    if (!profile?.id) return "";
-    const { data } = await (supabase as any)
-      .from('salon_payment_details')
-      .select('routing_number')
-      .eq('user_id', profile.id)
-      .single();
-    return data?.routing_number || "";
+  // Check Stripe account status
+  const checkStripeStatus = async () => {
+    try {
+      if (!stripeAccountId) return;
+      
+      setIsLoading(true);
+      
+      const { data, error } = await supabase.functions.invoke("check-connect-account", {
+        body: {
+          accountId: stripeAccountId,
+        },
+      });
+      
+      if (error) {
+        throw new Error(error.message);
+      }
+      
+      setStripeAccountStatus(data.status);
+      
+      // Update the status in the database
+      const { error: updateError } = await supabase
+        .from('salon_payment_details')
+        .update({
+          stripe_account_status: data.status,
+        } as Partial<SalonPaymentDetails>)
+        .eq('user_id', profile?.id);
+      
+      if (updateError) {
+        console.error('Error updating Stripe status:', updateError);
+      }
+      
+      toast({
+        title: "Status updated",
+        description: `Your Stripe account status: ${data.status}`,
+      });
+      
+    } catch (err) {
+      console.error('Error checking Stripe status:', err);
+      toast({
+        title: "Status check failed",
+        description: "Could not check your Stripe account status.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
-
+  
   return (
-    <Card className="shadow-sm">
-      <CardHeader className="pb-4">
-        <div className="flex items-center gap-2 mb-2">
+    <Card>
+      <CardHeader>
+        <div className="flex items-center gap-2">
           <CreditCard className="h-5 w-5 text-primary" />
           <CardTitle className="text-lg">Payment Details</CardTitle>
         </div>
         <CardDescription>
-          Add your payment information to receive payments when hairdressers book your salon
+          Update your payment information to receive bookings revenue
         </CardDescription>
       </CardHeader>
+      
       <CardContent>
-        {hasPaymentInfo && (
-          <div className="mb-4 p-3 bg-green-50 dark:bg-green-900/20 border border-green-100 dark:border-green-900/30 rounded-md flex items-start gap-2">
-            <CheckCircle className="h-5 w-5 text-green-500 mt-0.5 flex-shrink-0" />
-            <p className="text-sm text-green-700 dark:text-green-300">
-              Your payment information is set up. You'll receive payments automatically when bookings are made.
-            </p>
-          </div>
-        )}
+        {/* Stripe Connect integration section */}
+        <div className="mb-6">
+          {stripeAccountId ? (
+            <Alert className={`mb-4 ${stripeAccountStatus === 'active' ? 'bg-green-50 border-green-100' : 'bg-amber-50 border-amber-100'}`}>
+              {stripeAccountStatus === 'active' ? (
+                <CheckCircle className="h-4 w-4 text-green-500" />
+              ) : (
+                <AlertCircle className="h-4 w-4 text-amber-500" />
+              )}
+              <AlertDescription className="flex justify-between items-center">
+                <span>
+                  {stripeAccountStatus === 'active' 
+                    ? 'Your Stripe account is active and ready to receive payments.' 
+                    : 'Your Stripe Connect account is pending setup. Complete onboarding to receive payments automatically.'}
+                </span>
+                <div className="flex gap-2">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={checkStripeStatus}
+                    disabled={isLoading}
+                  >
+                    Check Status
+                  </Button>
+                  {stripeAccountStatus !== 'active' && (
+                    <Button 
+                      size="sm" 
+                      onClick={handleConnectStripe}
+                      disabled={isLoading}
+                    >
+                      Complete Setup
+                    </Button>
+                  )}
+                </div>
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <Alert className="mb-4 bg-blue-50 border-blue-100">
+              <AlertCircle className="h-4 w-4 text-blue-500" />
+              <AlertDescription className="flex justify-between items-center">
+                <span>Connect with Stripe for automatic payouts and detailed payment analytics.</span>
+                <Button 
+                  size="sm" 
+                  onClick={handleConnectStripe}
+                  disabled={isLoading}
+                >
+                  Connect with Stripe 
+                  <ExternalLink className="h-3 w-3 ml-1" />
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
+        </div>
         
+        {/* Payment details form */}
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
@@ -199,42 +353,16 @@ export default function PaymentDetailsCard() {
                 <FormItem>
                   <FormLabel>Account Holder Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="John Doe" {...field} />
+                    <Input 
+                      placeholder="Enter account name" 
+                      {...field} 
+                      disabled={isLoading}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="bankName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Bank Name</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Bank of America" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="routingNumber"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Routing Number</FormLabel>
-                    <FormControl>
-                      <Input placeholder="123456789" type="text" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
             
             <FormField
               control={form.control}
@@ -243,21 +371,95 @@ export default function PaymentDetailsCard() {
                 <FormItem>
                   <FormLabel>Account Number</FormLabel>
                   <FormControl>
-                    <Input placeholder="123456789012" type="text" {...field} />
+                    <Input 
+                      placeholder="Enter account number" 
+                      {...field} 
+                      disabled={isLoading}
+                      onChange={(e) => {
+                        // If the user is editing a masked value, clear it first
+                        if (field.value.includes('•') && e.target.value !== field.value) {
+                          field.onChange('');
+                          setTimeout(() => {
+                            e.target.value = e.target.value.replace(/[^\d]/g, '');
+                            field.onChange(e);
+                          }, 0);
+                        } else {
+                          // Normal handling - numbers only
+                          e.target.value = e.target.value.replace(/[^\d]/g, '');
+                          field.onChange(e);
+                        }
+                      }}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
             
-            <div className="pt-2">
-              <Button type="submit" disabled={isSaving} className="w-full">
-                {isSaving ? "Saving..." : "Save Payment Details"}
-              </Button>
-            </div>
+            <FormField
+              control={form.control}
+              name="bankName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Bank Name</FormLabel>
+                  <FormControl>
+                    <Input 
+                      placeholder="Enter bank name" 
+                      {...field} 
+                      disabled={isLoading}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="routingNumber"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Routing Number</FormLabel>
+                  <FormControl>
+                    <Input 
+                      placeholder="Enter routing number" 
+                      {...field} 
+                      disabled={isLoading}
+                      onChange={(e) => {
+                        // If the user is editing a masked value, clear it first
+                        if (field.value.includes('•') && e.target.value !== field.value) {
+                          field.onChange('');
+                          setTimeout(() => {
+                            e.target.value = e.target.value.replace(/[^\d]/g, '');
+                            field.onChange(e);
+                          }, 0);
+                        } else {
+                          // Normal handling - numbers only
+                          e.target.value = e.target.value.replace(/[^\d]/g, '');
+                          field.onChange(e);
+                        }
+                      }}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <Button 
+              type="submit" 
+              className="w-full"
+              disabled={isLoading}
+            >
+              {isLoading ? 'Saving...' : hasPaymentInfo ? 'Update Payment Details' : 'Save Payment Details'}
+            </Button>
           </form>
         </Form>
       </CardContent>
+      
+      <CardFooter className="text-xs text-muted-foreground">
+        <p>Your payment details are securely stored and used only for booking payments.</p>
+      </CardFooter>
     </Card>
   );
 }

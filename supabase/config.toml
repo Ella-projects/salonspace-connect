@@ -1,5 +1,4 @@
 
-# Project config
 project_id = "ykulmcfttssbtsoakvoo"
 
 [api]
@@ -9,12 +8,48 @@ schemas = ["public", "storage", "graphql_public"]
 
 [db]
 port = 54322
+shadow_port = 54320
+major_version = 15
+
+[db.pooler]
+enabled = false
+port = 54329
+pool_mode = "transaction"
+default_pool_size = 15
+max_client_conn = 100
 
 [realtime]
 enabled = true
 
+[studio]
+enabled = true
+port = 54323
+api_url = "http://localhost"
+
+[inbucket]
+enabled = true
+port = 54324
+
 [storage]
 enabled = true
 
-[functions.process-booking-notifications]
-verify_jwt = false
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+
+[auth.email]
+enabled = true
+double_confirm_changes = true
+double_confirm_delete = true
+
+[auth.sms]
+enabled = true
+
+[[auth.external.providers]]
+enabled = false
+name = "google"
+client_id = "env(SUPABASE_AUTH_GOOGLE_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_GOOGLE_SECRET)"
+
+[functions.process-salon-payment]
+verify_jwt = true

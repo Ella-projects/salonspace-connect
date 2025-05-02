@@ -66,6 +66,26 @@ export interface Booking {
   salon_name?: string;
   start_date?: string; // Used for date display
   amount?: number;     // Used for payment display
+  // Stripe payment fields
+  payment_transfer_id?: string;
+  payment_transfer_status?: string;
+  salon_owner_paid?: boolean;
+  salon_owner_payment_date?: string;
+}
+
+// Payment details with Stripe fields
+export interface SalonPaymentDetails {
+  id: string;
+  user_id: string;
+  account_name: string;
+  account_number: string;
+  bank_name: string;
+  routing_number: string;
+  created_at: string;
+  updated_at: string;
+  stripe_customer_id?: string;
+  stripe_account_id?: string;
+  stripe_account_status?: string;
 }
 
 // Messaging type definitions

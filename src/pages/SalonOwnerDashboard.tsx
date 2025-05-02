@@ -11,6 +11,7 @@ import Header from "@/components/salon-owner/Header";
 import ManageSalonCard from "@/components/salon-owner/ManageSalonCard";
 import MessagingPanel from "@/components/messaging/MessagingPanel";
 import PaymentDetailsCard from "@/components/salon-owner/PaymentDetailsCard";
+import PaymentDashboard from "@/components/salon-owner/PaymentDashboard";
 import StatisticsCards from "@/components/salon-owner/StatisticsCards";
 
 export default function SalonOwnerDashboard() {
@@ -55,6 +56,7 @@ export default function SalonOwnerDashboard() {
               
               <TabsContent value="payments" className="mt-0">
                 <div className="grid grid-cols-1 gap-6">
+                  <PaymentDashboard />
                   <PaymentDetailsCard />
                 </div>
               </TabsContent>
