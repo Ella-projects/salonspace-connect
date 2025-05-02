@@ -29,7 +29,7 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
   const [loading, setLoading] = useState(false);
   const [stripeReady, setStripeReady] = useState(false);
   const { toast } = useToast();
-  const { initiatePayment } = usePayment();
+  const { initiatePayment, isProcessing } = usePayment();
 
   useEffect(() => {
     // Check if Stripe is properly initialized
@@ -139,15 +139,15 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
               type="button" 
               variant="outline" 
               onClick={onCancel}
-              disabled={loading}
+              disabled={loading || isProcessing}
             >
               Cancel
             </Button>
             <Button 
               type="submit" 
-              disabled={!stripe || loading}
+              disabled={!stripe || loading || isProcessing}
             >
-              {loading ? "Processing..." : "Pay Now"}
+              {loading || isProcessing ? "Processing..." : "Pay Now"}
             </Button>
           </div>
         </form>
