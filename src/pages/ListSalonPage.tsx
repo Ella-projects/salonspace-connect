@@ -11,12 +11,21 @@ import { SalonFormActions } from "@/components/salon/SalonFormActions";
 import { useSalonForm } from "@/hooks/useSalonForm";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AlertCircle, ExternalLink } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
 
 export default function ListSalonPage() {
   const navigate = useNavigate();
   const { session, user, profile } = useAuth();
   const { toast } = useToast();
   const [formValues, setFormValues] = useState<SalonFormValues | undefined>();
+  const [isLoading, setIsLoading] = useState(true);
+  const [stripeAccount, setStripeAccount] = useState<{
+    accountId: string | null;
+    status: string;
+  }>({ accountId: null, status: 'not_connected' });
   
   const {
     dateRange,
@@ -30,47 +39,111 @@ export default function ListSalonPage() {
     formSubmit
   } = useSalonForm();
 
-  // Check if user is authenticated and has the salon_owner role
+  // Check if user is authenticated, has the salon_owner role, and has a Stripe account
   useEffect(() => {
-    if (!session || !user) {
-      toast({
-        title: "Authentication required",
-        description: "Please log in to list your salon space.",
-        variant: "destructive",
-      });
-      navigate('/auth/login');
-      return;
-    }
+    const checkUserAndStripeAccount = async () => {
+      setIsLoading(true);
+      
+      // Check authentication
+      if (!session || !user) {
+        toast({
+          title: "Authentication required",
+          description: "Please log in to list your salon space.",
+          variant: "destructive",
+        });
+        navigate('/auth/login');
+        return;
+      }
 
-    // Check if user is a salon owner
-    if (profile && profile.role !== 'salon_owner') {
-      toast({
-        title: "Access restricted",
-        description: "Only salon owners can list salon spaces.",
-        variant: "destructive",
-      });
-      navigate('/');
-      return;
-    }
+      // Check if user is a salon owner
+      if (profile && profile.role !== 'salon_owner') {
+        toast({
+          title: "Access restricted",
+          description: "Only salon owners can list salon spaces.",
+          variant: "destructive",
+        });
+        navigate('/');
+        return;
+      }
+      
+      // Check if user has connected a Stripe account
+      try {
+        const { data, error } = await supabase
+          .from('salon_payment_details')
+          .select('stripe_account_id, stripe_account_status')
+          .eq('user_id', user.id)
+          .maybeSingle();
+          
+        if (error) {
+          console.error('Error checking Stripe account:', error);
+        }
+        
+        if (data && data.stripe_account_id) {
+          setStripeAccount({
+            accountId: data.stripe_account_id,
+            status: data.stripe_account_status || 'pending'
+          });
+        }
+        
+      } catch (err) {
+        console.error('Error fetching Stripe account:', err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    
+    checkUserAndStripeAccount();
   }, [session, user, profile, navigate, toast]);
 
   const handleFormSubmit = (values: SalonFormValues) => {
+    // Prevent form submission if no Stripe account
+    if (!stripeAccount.accountId) {
+      toast({
+        title: "Stripe connection required",
+        description: "Please connect your Stripe account before listing your salon.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     setFormValues(values);
     formSubmit(values);
   };
 
   const handleFormButtonClick = () => {
+    // Prevent form submission if no Stripe account
+    if (!stripeAccount.accountId) {
+      toast({
+        title: "Stripe connection required",
+        description: "Please connect your Stripe account before listing your salon.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     const formElement = document.querySelector('form');
     if (formElement) {
       formElement.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
     }
   };
 
-  // Show loading state while checking authentication
-  if (!session || !user) {
-    return null; // Return nothing while redirecting
+  // Show loading state while checking authentication and Stripe account
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col">
+        <NavBar />
+        <main className="flex-1 flex items-center justify-center">
+          <div className="flex flex-col items-center p-8">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mb-4"></div>
+            <p className="text-muted-foreground">Loading...</p>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
   }
 
+  // Show the salon listing form
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <NavBar />
@@ -87,6 +160,36 @@ export default function ListSalonPage() {
         </div>
 
         <div className="container mx-auto max-w-3xl py-8 px-4">
+          {!stripeAccount.accountId && (
+            <Alert variant="destructive" className="mb-6">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Stripe Connection Required</AlertTitle>
+              <AlertDescription className="flex flex-col gap-4">
+                <p>
+                  You need to connect your Stripe account before you can list your salon space. 
+                  This enables you to receive payments directly from hairdressers who book your space.
+                </p>
+                <Button 
+                  onClick={() => navigate('/salon-owner-dashboard?tab=payments')} 
+                  className="w-full sm:w-auto"
+                >
+                  Set up Stripe Connection <ExternalLink className="h-4 w-4 ml-2" />
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
+          
+          {stripeAccount.status === 'pending' && (
+            <Alert className="mb-6 bg-amber-50 border-amber-200">
+              <AlertCircle className="h-4 w-4 text-amber-600" />
+              <AlertTitle className="text-amber-800">Stripe Account Pending Setup</AlertTitle>
+              <AlertDescription className="text-amber-700">
+                Your Stripe account is connected but still pending complete setup. You can proceed with listing your salon,
+                but you'll need to complete your Stripe account setup to receive payments.
+              </AlertDescription>
+            </Alert>
+          )}
+          
           <Card>
             <CardHeader>
               <CardTitle>Salon Details</CardTitle>
@@ -118,6 +221,7 @@ export default function ListSalonPage() {
                 onSubmit={handleFormButtonClick}
                 dateRange={dateRange}
                 formValues={formValues}
+                isDisabled={!stripeAccount.accountId}
               />
             </CardContent>
           </Card>

@@ -1,7 +1,7 @@
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import ErrorState from "@/components/shared/ErrorState";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -17,8 +17,18 @@ import StatisticsCards from "@/components/salon-owner/StatisticsCards";
 export default function SalonOwnerDashboard() {
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("salons");
+
+  // Parse URL query parameters to check for tab parameter
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const tabParam = params.get("tab");
+    if (tabParam && ["salons", "payments", "messages"].includes(tabParam)) {
+      setActiveTab(tabParam);
+    }
+  }, [location]);
 
   const handleSignOut = async () => {
     try {
