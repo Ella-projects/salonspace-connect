@@ -1,4 +1,3 @@
-
 import { ArrowRight, Instagram, Twitter, Facebook, Linkedin, Mail } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -71,7 +70,7 @@ const Footer = () => {
             <div>
               <h3 className="text-base sm:text-lg font-semibold mb-4 sm:mb-5">For Hairdressers</h3>
               <ul className="space-y-3">
-                <li><a href="/search" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Find a Space</a></li>
+                <li><Link to="/search" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Find a Space</Link></li>
                 <li><a href="#how-it-works" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">How It Works</a></li>
                 <li><a href="#" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Pricing</a></li>
                 <li><a href="#" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Resources</a></li>
@@ -81,7 +80,7 @@ const Footer = () => {
             <div>
               <h3 className="text-base sm:text-lg font-semibold mb-4 sm:mb-5">For Salon Owners</h3>
               <ul className="space-y-3">
-                <li><a href="/list-salon" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">List Your Space</a></li>
+                <li><Link to="/list-salon" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">List Your Space</Link></li>
                 <li><a href="#testimonials" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Success Stories</a></li>
                 <li><a href="#" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Partner Program</a></li>
                 <li><a href="#" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Business Tools</a></li>

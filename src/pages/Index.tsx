@@ -8,22 +8,25 @@ import Testimonials from '@/components/Testimonials';
 import Footer from '@/components/Footer';
 
 const Index = () => {
-  // Smooth scroll for anchor links
+  // Smooth scroll only for anchor links on the same page
   useEffect(() => {
     const handleAnchorClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
-      const isAnchor = target.tagName === 'A' && target.getAttribute('href')?.startsWith('#');
-      
-      if (isAnchor) {
-        e.preventDefault();
-        const id = target.getAttribute('href')?.substring(1);
-        const element = document.getElementById(id as string);
+      if (target.tagName === 'A') {
+        const href = target.getAttribute('href');
         
-        if (element) {
-          window.scrollTo({
-            top: element.offsetTop - 100, // Offset for header
-            behavior: 'smooth',
-          });
+        // Only apply smooth scrolling to anchor links that start with # and exist on the page
+        if (href?.startsWith('#')) {
+          const id = href.substring(1);
+          const element = document.getElementById(id);
+          
+          if (element) {
+            e.preventDefault();
+            window.scrollTo({
+              top: element.offsetTop - 100, // Offset for header
+              behavior: 'smooth',
+            });
+          }
         }
       }
     };
