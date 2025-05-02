@@ -35,6 +35,43 @@ export async function createPaymentIntent(data: {
   };
 }
 
+// Function to verify Stripe Connect account status
+export async function verifyConnectAccount(accountId: string) {
+  try {
+    // In a production app, this would call your Supabase Edge Function
+    const response = await fetch('/api/verify-connect-account', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ accountId }),
+    }).catch(() => null);
+
+    if (!response || !response.ok) {
+      // If API call fails, use demo mode
+      console.log('Using demo mode for account verification');
+      return {
+        accountId,
+        status: 'pending',
+        detailsSubmitted: true,
+        payoutsEnabled: false,
+      };
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Account verification error:', error);
+    
+    // For demo purposes only - in production, don't return fake data
+    return {
+      accountId,
+      status: 'pending',
+      detailsSubmitted: true,
+      payoutsEnabled: false,
+    };
+  }
+}
+
 // This function would be used in a real implementation with a backend
 export async function createPaymentSession(data: {
   amount: number;

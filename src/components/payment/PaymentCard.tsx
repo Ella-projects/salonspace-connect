@@ -58,8 +58,7 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
     setLoading(true);
 
     try {
-      // In a real implementation, you would create a payment intent on your server
-      // For demo purposes, we're simulating the payment flow
+      // Create payment intent
       const { clientSecret } = await createPaymentIntent({
         amount,
         currency: 'usd',

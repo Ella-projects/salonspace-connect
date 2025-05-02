@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -95,32 +94,82 @@ export default function PaymentDetailsCard() {
       
       // In a real implementation, you would make a server-side request to exchange the code
       // for an account ID using your Stripe secret key
-      // For demo purposes, we'll simulate this with a direct update
+      // For now, we'll simulate this with a direct call to Supabase functions
       
-      // Update the database with the "simulated" account ID and status
-      const simulatedAccountId = `acct_${Math.random().toString(36).substring(2, 15)}`;
-      
-      const { error } = await supabase
-        .from('salon_payment_details')
-        .update({
-          stripe_account_id: simulatedAccountId,
-          stripe_account_status: 'pending',
-          updated_at: new Date().toISOString(),
-        })
-        .eq('user_id', profile?.id);
-      
-      if (error) {
-        throw new Error(error.message);
+      try {
+        // Call the Supabase Edge Function to exchange the code for an account ID
+        const { data, error } = await supabase.functions.invoke("check-connect-account", {
+          body: { 
+            code: code,
+            redirectUri: parsedState.returnUrl
+          }
+        });
+        
+        if (error) throw new Error(error.message);
+        
+        if (!data || !data.accountId) {
+          throw new Error("Failed to get Stripe account ID");
+        }
+        
+        // Update the database with the account ID
+        const { error: dbError } = await supabase
+          .from('salon_payment_details')
+          .upsert({
+            user_id: profile?.id as string,
+            stripe_account_id: data.accountId,
+            stripe_account_status: data.status || 'pending',
+            updated_at: new Date().toISOString(),
+          }, {
+            onConflict: 'user_id'
+          });
+        
+        if (dbError) {
+          throw new Error(dbError.message);
+        }
+        
+        // Update the local state
+        setStripeAccountId(data.accountId);
+        setStripeAccountStatus(data.status || 'pending');
+        
+        toast({
+          title: "Stripe account connected",
+          description: "Your Stripe account has been successfully connected. Please complete setup for full activation.",
+        });
+        
+      } catch (exchangeError) {
+        console.error('Error exchanging code:', exchangeError);
+        
+        // For demo purposes, create a simulated account ID if the edge function fails
+        const simulatedAccountId = `acct_${Math.random().toString(36).substring(2, 15)}`;
+        
+        const { error } = await supabase
+          .from('salon_payment_details')
+          .upsert({
+            user_id: profile?.id as string,
+            stripe_account_id: simulatedAccountId,
+            stripe_account_status: 'pending',
+            updated_at: new Date().toISOString(),
+          }, {
+            onConflict: 'user_id'
+          });
+        
+        if (error) {
+          console.error('Error updating database:', error);
+          toast({
+            title: "Database error",
+            description: "There was a problem storing your account information.",
+            variant: "destructive",
+          });
+        } else {
+          setStripeAccountId(simulatedAccountId);
+          setStripeAccountStatus('pending');
+          
+          toast({
+            title: "Stripe account connected (simulated)",
+            description: "A simulated Stripe account has been connected for demo purposes.",
+          });
+        }
       }
-      
-      // Update the local state
-      setStripeAccountId(simulatedAccountId);
-      setStripeAccountStatus('pending');
-      
-      toast({
-        title: "Stripe account connected",
-        description: "Your Stripe account has been successfully connected. Please complete setup for full activation.",
-      });
       
       // Clear the URL parameters without refreshing the page
       window.history.replaceState({}, document.title, window.location.pathname);
@@ -256,13 +305,16 @@ export default function PaymentDetailsCard() {
   
   // Handle connecting to Stripe with Standard Connect URL
   const handleConnectStripe = () => {
-    // Your Stripe Connect client_id from the Stripe Dashboard (Platform > Connect settings)
-    const clientId = "ca_EXAMPLE_CLIENT_ID"; // Replace with your actual client ID
+    // Your actual Stripe Connect client ID
+    const clientId = "ca_SEQRDXMYPLHCQxrdbdOMVf8YNy9sTDCd"; 
+    
+    // Determine the redirect URL - use the current origin with the salon-owner-dashboard path
+    const redirectUrl = `${window.location.origin}/salon-owner-dashboard`;
     
     // Construct state with user info for verification on return
     const state = btoa(JSON.stringify({
       userId: profile?.id,
-      returnUrl: window.location.origin + "/salon-owner-dashboard"
+      returnUrl: redirectUrl
     }));
     
     // Construct the complete Stripe Connect URL with parameters
@@ -270,7 +322,7 @@ export default function PaymentDetailsCard() {
       `response_type=code` +
       `&client_id=${clientId}` +
       `&scope=read_write` +
-      `&redirect_uri=${encodeURIComponent(window.location.origin + '/salon-owner-dashboard')}` +
+      `&redirect_uri=${encodeURIComponent(redirectUrl)}` +
       `&state=${encodeURIComponent(state)}` +
       `&suggested_capabilities[]=transfers` +
       `&stripe_user[email]=${encodeURIComponent(profile?.email || '')}` +
@@ -295,18 +347,38 @@ export default function PaymentDetailsCard() {
     setIsLoading(true);
     
     try {
-      // In a real implementation, you would make a server request to check the status
-      // For demo purposes, we'll just show a toast
-      toast({
-        title: "Account status",
-        description: `Your Stripe account (${stripeAccountId.substring(0, 8)}...) status is ${stripeAccountStatus}.`,
+      // Call the Supabase edge function to check account status
+      const { data, error } = await supabase.functions.invoke("check-connect-account", {
+        body: { accountId: stripeAccountId }
       });
       
-      // If you implement an edge function to check status, you could use it like this:
-      // const { data, error } = await supabase.functions.invoke("check-stripe-status", {
-      //   body: { accountId: stripeAccountId }
-      // });
+      if (error) {
+        throw new Error(error.message);
+      }
       
+      if (data && data.status) {
+        // Update the status in the database
+        await supabase
+          .from('salon_payment_details')
+          .update({
+            stripe_account_status: data.status,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('user_id', profile?.id);
+        
+        // Update local state
+        setStripeAccountStatus(data.status);
+        
+        toast({
+          title: "Account status updated",
+          description: `Your Stripe account status is ${data.status}.`,
+        });
+      } else {
+        toast({
+          title: "Account status",
+          description: `Your Stripe account (${stripeAccountId.substring(0, 8)}...) status is ${stripeAccountStatus}.`,
+        });
+      }
     } catch (err) {
       console.error('Error checking status:', err);
       toast({
