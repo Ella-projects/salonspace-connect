@@ -30,67 +30,90 @@ const handler = async (req: Request): Promise<Response> => {
       throw new Error("Stripe is not configured. Please set up STRIPE_SECRET_KEY in edge function secrets.");
     }
 
-    let requestData;
-    try {
-      requestData = await req.json();
-    } catch (e) {
-      console.error("Failed to parse request JSON:", e);
-      throw new Error("Invalid request format. Please provide JSON data.");
-    }
-
-    const { accountId } = requestData;
-
-    if (!accountId) {
-      throw new Error("Account ID is required");
-    }
-
-    console.log("Checking Stripe Connect account:", accountId);
-
-    // Retrieve the account from Stripe
-    let account;
-    try {
-      account = await stripe.accounts.retrieve(accountId);
-    } catch (stripeError: any) {
-      console.error("Stripe account retrieval error:", stripeError);
-      throw new Error(`Failed to retrieve Stripe account: ${stripeError.message}`);
-    }
-
-    // Determine account status
-    let status = "pending";
-    if (account.charges_enabled && account.payouts_enabled) {
-      status = "active";
-    } else if (account.details_submitted) {
-      status = "submitted";
-    }
-
-    console.log("Account status:", status);
-
-    return new Response(
-      JSON.stringify({
-        success: true,
-        accountId: account.id,
-        status,
-        details_submitted: account.details_submitted,
-        charges_enabled: account.charges_enabled,
-        payouts_enabled: account.payouts_enabled,
-      }),
-      {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+    // Parse the request body
+    const requestData = await req.json();
+    
+    // Case 1: Exchange code for account ID (OAuth redirect handling)
+    if (requestData.code && requestData.redirectUri) {
+      try {
+        console.log("Exchanging code for account ID:", requestData.code);
+        
+        // Exchange the authorization code for an account ID
+        const response = await stripe.oauth.token({
+          grant_type: 'authorization_code',
+          code: requestData.code,
+        });
+        
+        // Get the connected account ID
+        const connectedAccountId = response.stripe_user_id;
+        
+        // Check the account status
+        const account = await stripe.accounts.retrieve(connectedAccountId);
+        
+        console.log("Retrieved account:", {
+          id: account.id,
+          charges_enabled: account.charges_enabled,
+          payouts_enabled: account.payouts_enabled,
+          details_submitted: account.details_submitted
+        });
+        
+        return new Response(
+          JSON.stringify({
+            accountId: connectedAccountId,
+            status: account.details_submitted ? (account.charges_enabled ? 'active' : 'pending') : 'incomplete'
+          }),
+          {
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+            status: 200,
+          }
+        );
+      } catch (error) {
+        console.error("Error exchanging code:", error);
+        throw new Error("Failed to exchange OAuth code");
       }
-    );
+    }
+    
+    // Case 2: Check account status (when accountId is provided)
+    if (requestData.accountId) {
+      try {
+        console.log("Retrieving account status for:", requestData.accountId);
+        
+        // Retrieve the account to check its status
+        const account = await stripe.accounts.retrieve(requestData.accountId);
+        
+        return new Response(
+          JSON.stringify({
+            accountId: account.id,
+            status: account.details_submitted ? (account.charges_enabled ? 'active' : 'pending') : 'incomplete',
+            detailsSubmitted: account.details_submitted,
+            payoutsEnabled: account.payouts_enabled,
+            chargesEnabled: account.charges_enabled
+          }),
+          {
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+            status: 200,
+          }
+        );
+      } catch (error) {
+        console.error("Error retrieving account:", error);
+        throw new Error("Failed to retrieve Stripe account");
+      }
+    }
+    
+    // If neither code nor accountId was provided
+    throw new Error("Missing required parameters: code+redirectUri or accountId");
+    
   } catch (error: any) {
-    console.error("Error checking Stripe Connect account:", error);
+    console.error("Function error:", error);
     
     return new Response(
-      JSON.stringify({ 
-        success: false, 
-        error: error.message,
-        errorDetails: error.toString() 
+      JSON.stringify({
+        success: false,
+        error: error.message || "An unknown error occurred"
       }),
       {
-        status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 500,
       }
     );
   }

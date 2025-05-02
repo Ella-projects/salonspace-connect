@@ -27,38 +27,75 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
 }) => {
   const { toast } = useToast();
 
-  // Handle connecting to Stripe with Standard Connect URL
-  const handleConnectStripe = () => {
-    // Your actual Stripe Connect client ID
-    const clientId = "ca_SEQRDXMYPLHCQxrdbdOMVf8YNy9sTDCd"; 
+  // Handle connecting to Stripe using our Edge Function
+  const handleConnectStripe = async () => {
+    if (!profile?.id || !profile?.email) {
+      toast({
+        title: "Profile information missing",
+        description: "Your profile information is incomplete. Please update your profile first.",
+        variant: "destructive",
+      });
+      return;
+    }
     
-    // Use the redirect URI that's registered with your Stripe application
-    // This should be an allowed URI in your Stripe Connect application settings
-    const redirectUrl = "https://connect.stripe.com/hosted/oauth";
+    setIsLoading(true);
     
-    // Construct state with user info for verification on return
-    // We'll still include the actual return URL we want in the state
-    const actualReturnUrl = `${window.location.origin}/salon-owner-dashboard`;
-    const state = btoa(JSON.stringify({
-      userId: profile?.id,
-      returnUrl: actualReturnUrl
-    }));
-    
-    // Construct the complete Stripe Connect URL with parameters
-    const connectUrl = `https://connect.stripe.com/oauth/authorize?` +
-      `response_type=code` +
-      `&client_id=${clientId}` +
-      `&scope=read_write` +
-      `&redirect_uri=${encodeURIComponent(redirectUrl)}` +
-      `&state=${encodeURIComponent(state)}` +
-      `&suggested_capabilities[]=transfers` +
-      `&stripe_user[email]=${encodeURIComponent(profile?.email || '')}` +
-      `&stripe_user[first_name]=${encodeURIComponent(profile?.full_name?.split(' ')[0] || '')}` +
-      `&stripe_user[last_name]=${encodeURIComponent(profile?.full_name?.split(' ').slice(1).join(' ') || '')}` + 
-      `&stripe_user[business_name]=${encodeURIComponent("Salon Business")}`;
-    
-    // Redirect to Stripe Connect
-    window.location.href = connectUrl;
+    try {
+      // Call our edge function to create a Stripe Connect account and onboarding link
+      const { data, error } = await supabase.functions.invoke("create-connect-account", {
+        body: {
+          userId: profile.id,
+          email: profile.email,
+          name: profile.full_name || "Salon Owner",
+          redirectUrl: `${window.location.origin}/salon-owner-dashboard`
+        }
+      });
+      
+      if (error) {
+        throw new Error(error.message);
+      }
+      
+      if (!data || !data.accountLinkUrl) {
+        throw new Error("Failed to create Stripe Connect account");
+      }
+      
+      // Store the account ID immediately to avoid losing it
+      if (data.accountId) {
+        // Update the database with the account ID
+        const { error: dbError } = await supabase
+          .from('salon_payment_details')
+          .upsert({
+            user_id: profile.id as string,
+            stripe_account_id: data.accountId,
+            stripe_account_status: 'pending',
+            updated_at: new Date().toISOString(),
+            // Include these fields with empty values to satisfy DB requirements
+            account_name: "",
+            account_number: "",
+            bank_name: "", 
+            routing_number: ""
+          }, {
+            onConflict: 'user_id'
+          });
+          
+        if (dbError) {
+          console.error("Error storing Stripe account ID:", dbError);
+        }
+      }
+      
+      // Redirect to the onboarding link
+      window.location.href = data.accountLinkUrl;
+      
+    } catch (err) {
+      console.error('Error connecting to Stripe:', err);
+      toast({
+        title: "Connection Error",
+        description: "Unable to connect to Stripe. Please try again later.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
   
   // Check Stripe account status
