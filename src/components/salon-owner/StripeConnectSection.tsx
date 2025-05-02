@@ -1,4 +1,3 @@
-
 import React from "react";
 import { AlertCircle, CheckCircle, ExternalLink } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -27,8 +26,8 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
 }) => {
   const { toast } = useToast();
 
-  // Hard-coded Stripe Connect onboarding link as requested
-  const stripeConnectUrl = "https://connect.stripe.com/oauth/authorize?redirect_uri=https://connect.stripe.com/hosted/oauth&client_id=ca_SEQRDXMYPLHCQxrdbdOMVf8YNy9sTDCd&state=onbrd_SEqZds1dDnsua5Acx3hSC3tusU&response_type=code&scope=read_write&stripe_user[country]=GB";
+  // Updated Stripe Connect onboarding link as requested
+  const stripeConnectUrl = "https://connect.stripe.com/oauth/authorize?redirect_uri=https://connect.stripe.com/hosted/oauth&client_id=ca_SEQRDXMYPLHCQxrdbdOMVf8YNy9sTDCd&state=onbrd_SEtdYF7L5eDqQict85YPOfoiFQ&response_type=code&scope=read_write&stripe_user[country]=GB";
 
   // Handle connecting to Stripe using the hard-coded link
   const handleConnectStripe = async () => {
