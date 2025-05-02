@@ -50,7 +50,7 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         createdAt: new Date().toISOString()
       }));
       
-      // If we have a salonId and salonOwnerId, try to get the salon owner's Stripe account
+      // If we have a salonId, try to get the salon owner's Stripe account
       let stripeAccountId = null;
       if (salonId) {
         try {
