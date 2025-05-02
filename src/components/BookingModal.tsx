@@ -1,5 +1,6 @@
+
 import { useState, useEffect } from "react";
-import { X, Calendar } from "lucide-react";
+import { X, Calendar, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
@@ -9,6 +10,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { getSupabaseConfig } from "@/lib/supabase";
 import { usePayment } from "@/contexts/PaymentContext";
+import { getSalonOwnerPaymentDetails } from "@/lib/supabase/utils";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface BookingModalProps {
   isOpen: boolean;
@@ -33,6 +36,8 @@ export default function BookingModal({
 }: BookingModalProps) {
   const [date, setDate] = useState<Date | undefined>(undefined);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [paymentReady, setPaymentReady] = useState<boolean | null>(null);
+  const [isCheckingPayment, setIsCheckingPayment] = useState(false);
   const { toast } = useToast();
   const { session, profile } = useAuth();
   const navigate = useNavigate();
@@ -43,6 +48,28 @@ export default function BookingModal({
     const config = getSupabaseConfig();
     console.log("Supabase configuration status:", config.isConfigured);
   }, []);
+
+  // Check if the salon owner has set up their payment details
+  useEffect(() => {
+    const checkPaymentSetup = async () => {
+      if (salonId) {
+        setIsCheckingPayment(true);
+        try {
+          const paymentDetails = await getSalonOwnerPaymentDetails(salonId);
+          setPaymentReady(!!paymentDetails?.stripe_account_id && paymentDetails.stripe_account_status === 'active');
+        } catch (err) {
+          console.error("Error checking payment setup:", err);
+          setPaymentReady(false);
+        } finally {
+          setIsCheckingPayment(false);
+        }
+      }
+    };
+    
+    if (isOpen) {
+      checkPaymentSetup();
+    }
+  }, [salonId, isOpen]);
 
   // Parse availability dates from strings to Date objects
   const fromDate = availabilityFrom ? parseISO(availabilityFrom) : undefined;
@@ -79,6 +106,16 @@ export default function BookingModal({
       // Close the modal and redirect to login
       onClose();
       navigate("/auth/login");
+      return;
+    }
+    
+    // Check if payment is ready
+    if (paymentReady === false) {
+      toast({
+        title: "Payment Not Available",
+        description: "This salon owner has not set up their payment account yet",
+        variant: "destructive",
+      });
       return;
     }
 
@@ -121,7 +158,7 @@ export default function BookingModal({
           userName: profile?.full_name
         }));
         
-        // Proceed to payment, passing the salon ID and owner ID for direct charging
+        // Proceed to payment, requiring the salon ID and owner ID for direct charging
         await initiatePayment(amount, description, salonId, salonOwnerId);
       } else {
         toast({
@@ -160,6 +197,16 @@ export default function BookingModal({
         
         <div className="py-4">
           <h3 className="font-medium mb-3">{salonName}</h3>
+          
+          {/* Payment setup warning */}
+          {paymentReady === false && (
+            <Alert variant="destructive" className="mb-4">
+              <AlertTriangle className="h-4 w-4" />
+              <AlertDescription>
+                This salon owner hasn't completed their payment setup yet. You cannot book at this time.
+              </AlertDescription>
+            </Alert>
+          )}
           
           {(!fromDate && !toDate) ? (
             <div className="bg-amber-50 border border-amber-200 rounded-md p-3 mb-4 text-amber-800 text-sm">
@@ -223,16 +270,18 @@ export default function BookingModal({
           <Button
             variant="secondary"
             onClick={onClose}
-            disabled={isSubmitting || isProcessing}
+            disabled={isSubmitting || isProcessing || isCheckingPayment}
           >
             Cancel
           </Button>
           <Button 
             onClick={handleBooking}
-            disabled={!date || isSubmitting || isProcessing}
+            disabled={!date || isSubmitting || isProcessing || paymentReady === false || isCheckingPayment}
             className="min-w-[120px]"
           >
-            {isSubmitting || isProcessing ? "Processing..." : "Confirm & Pay"}
+            {isSubmitting || isProcessing || isCheckingPayment 
+              ? "Processing..." 
+              : "Confirm & Pay"}
           </Button>
         </DialogFooter>
       </DialogContent>

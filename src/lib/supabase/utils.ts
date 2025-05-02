@@ -1,34 +1,50 @@
 
-import { DateRange } from "react-day-picker";
-import { startOfDay, endOfDay, format, parseISO, add } from "date-fns";
+import { supabase } from "@/integrations/supabase/client";
+import { SalonPaymentDetails } from "./types";
+import { DateRange } from 'react-day-picker';
 
-export function formatDateForStorage(date: Date | undefined): string | null {
-  return date ? format(date, 'yyyy-MM-dd') : null;
-}
-
+// Function to convert date range for storage
 export function convertDateRangeForStorage(dateRange: DateRange | undefined): { from: string | null, to: string | null } {
-  if (!dateRange) {
+  if (!dateRange || !dateRange.from || !dateRange.to) {
     return { from: null, to: null };
   }
-  
-  // If only start date is provided, set end date to 60 days later as default
-  const from = dateRange.from ? formatDateForStorage(dateRange.from) : null;
-  const to = dateRange.to ? formatDateForStorage(dateRange.to) : 
-             (dateRange.from ? formatDateForStorage(add(dateRange.from, { days: 60 })) : null);
-  
-  return { from, to };
+
+  const fromDate = dateRange.from.toISOString();
+  const toDate = dateRange.to.toISOString();
+
+  return { from: fromDate, to: toDate };
 }
 
-export function parseFormattedDate(dateString: string | null): Date | undefined {
-  if (!dateString) return undefined;
-  return parseISO(dateString);
-}
+// Function to get a salon owner's payment details
+export async function getSalonOwnerPaymentDetails(salonId: string): Promise<SalonPaymentDetails | null> {
+  try {
+    // First get the salon owner's ID from the salon
+    const { data: salon, error: salonError } = await supabase
+      .from("salons")
+      .select("owner_id")
+      .eq("id", salonId)
+      .single();
 
-export function convertStoredDateRangeToDateRange(from: string | null, to: string | null): DateRange | undefined {
-  if (!from) return undefined;
-  
-  return {
-    from: parseFormattedDate(from),
-    to: parseFormattedDate(to)
-  };
+    if (salonError || !salon) {
+      console.error("Error getting salon:", salonError);
+      return null;
+    }
+
+    // Now get the payment details for the salon owner
+    const { data: paymentDetails, error: paymentError } = await supabase
+      .from("salon_payment_details")
+      .select("*")
+      .eq("user_id", salon.owner_id)
+      .maybeSingle();
+
+    if (paymentError) {
+      console.error("Error getting payment details:", paymentError);
+      return null;
+    }
+
+    return paymentDetails;
+  } catch (err) {
+    console.error("Error retrieving salon owner payment details:", err);
+    return null;
+  }
 }

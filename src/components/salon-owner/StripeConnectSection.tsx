@@ -1,9 +1,11 @@
+
 import React from "react";
 import { AlertCircle, CheckCircle, ExternalLink } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { createConnectAccount, verifyConnectAccount } from "@/lib/stripe";
 
 interface StripeConnectSectionProps {
   stripeAccountId: string | null;
@@ -26,10 +28,7 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
 }) => {
   const { toast } = useToast();
 
-  // Updated Stripe Connect onboarding link as requested
-  const stripeConnectUrl = "https://connect.stripe.com/oauth/authorize?redirect_uri=https://connect.stripe.com/hosted/oauth&client_id=ca_SEQRDXMYPLHCQxrdbdOMVf8YNy9sTDCd&state=onbrd_SEtdYF7L5eDqQict85YPOfoiFQ&response_type=code&scope=read_write&stripe_user[country]=GB";
-
-  // Handle connecting to Stripe using the hard-coded link
+  // Handle connecting to Stripe using our edge function
   const handleConnectStripe = async () => {
     if (!profile?.id || !profile?.email) {
       toast({
@@ -43,58 +42,92 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
     setIsLoading(true);
     
     try {
-      // Generate a simulated Stripe account ID for demo purposes
-      const simulatedAccountId = `acct_${Math.random().toString(36).substring(2, 15)}`;
+      // Call our edge function to create a Stripe account and get an account link
+      const response = await createConnectAccount({
+        userId: profile.id as string,
+        email: profile.email as string,
+        name: profile.full_name,
+        redirectUrl: `${window.location.origin}/salon-owner-dashboard?tab=payments`,
+      });
       
-      // Store the account ID immediately to avoid losing it
+      if (!response.success) {
+        throw new Error(response.error || "Failed to create Stripe account");
+      }
+      
+      // Store the account ID in the database
       try {
-        const { error: dbError } = await supabase
+        // First check if a record already exists
+        const { data: existingRecord, error: fetchError } = await supabase
           .from('salon_payment_details')
-          .upsert({
-            user_id: profile.id as string,
-            stripe_account_id: simulatedAccountId,
-            stripe_account_status: 'pending',
-            updated_at: new Date().toISOString(),
-            // Include these fields with empty values to satisfy DB requirements
-            account_name: "",
-            account_number: "",
-            bank_name: "", 
-            routing_number: ""
-          }, {
-            onConflict: 'user_id'
-          });
+          .select('user_id')
+          .eq('user_id', profile.id)
+          .maybeSingle();
+          
+        if (fetchError) {
+          console.error('Error checking for existing record:', fetchError);
+        }
+        
+        let dbError;
+        
+        if (existingRecord) {
+          // Update existing record
+          const { error } = await supabase
+            .from('salon_payment_details')
+            .update({
+              stripe_account_id: response.accountId,
+              stripe_account_status: 'pending',
+              updated_at: new Date().toISOString(),
+            })
+            .eq('user_id', profile.id);
             
+          dbError = error;
+        } else {
+          // Create new record
+          const { error } = await supabase
+            .from('salon_payment_details')
+            .insert({
+              user_id: profile.id as string,
+              stripe_account_id: response.accountId,
+              stripe_account_status: 'pending',
+              updated_at: new Date().toISOString(),
+              // Include these fields with default values
+              account_name: "",
+              account_number: "",
+              bank_name: "", 
+              routing_number: ""
+            });
+            
+          dbError = error;
+        }
+        
         if (dbError) {
           console.error("Error storing Stripe account ID:", dbError);
           throw new Error(dbError.message);
         }
-      } catch (dbError) {
+      } catch (dbError: any) {
         console.error("Database error:", dbError);
-        throw new Error("Failed to update database");
+        throw new Error(`Failed to update database: ${dbError.message}`);
       }
       
-      // Save the simulated ID to session storage for the redirect handler to use
-      sessionStorage.setItem('stripe_pending_account_id', simulatedAccountId);
-      
       // Update state
-      setStripeAccountId(simulatedAccountId);
+      setStripeAccountId(response.accountId);
       setStripeAccountStatus('pending');
       
-      // Redirect to the hard-coded onboarding link
-      window.location.href = stripeConnectUrl;
+      // Redirect to the Stripe onboarding URL
+      window.location.href = response.accountLinkUrl;
       
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error connecting to Stripe:', err);
       toast({
         title: "Connection Error",
-        description: "Unable to connect to Stripe. Please try again later.",
+        description: err.message || "Unable to connect to Stripe. Please try again later.",
         variant: "destructive",
       });
       setIsLoading(false);
     }
   };
   
-  // Check Stripe account status
+  // Check Stripe account status using our edge function
   const checkStripeStatus = async () => {
     if (!stripeAccountId) {
       toast({
@@ -107,16 +140,17 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
     setIsLoading(true);
     
     try {
-      // For demo purposes, simulate a successful status check
-      setTimeout(() => {
-        // Update the status in the database
-        updateStripeStatus();
-      }, 1500);
-    } catch (err) {
+      // Call our edge function to check account status
+      const response = await verifyConnectAccount(stripeAccountId);
+      
+      // Update the status in the database and state based on the response
+      await updateStripeStatus(response.status);
+      
+    } catch (err: any) {
       console.error('Error checking status:', err);
       toast({
         title: "Error checking status",
-        description: "Could not retrieve your account status. Please try again.",
+        description: err.message || "Could not retrieve your account status. Please try again.",
         variant: "destructive",
       });
       setIsLoading(false);
@@ -124,12 +158,12 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
   };
   
   // Extract database update to a separate function to properly handle Promise
-  const updateStripeStatus = async () => {
+  const updateStripeStatus = async (status: string) => {
     try {
       const { error } = await supabase
         .from('salon_payment_details')
         .update({
-          stripe_account_status: 'active',
+          stripe_account_status: status,
           updated_at: new Date().toISOString(),
         })
         .eq('user_id', profile?.id);
@@ -139,17 +173,19 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
       }
       
       // Update local state
-      setStripeAccountStatus('active');
+      setStripeAccountStatus(status);
       
       toast({
         title: "Account status updated",
-        description: "Your Stripe account is now active and ready to receive payments.",
+        description: status === 'active' 
+          ? "Your Stripe account is now active and ready to receive payments." 
+          : "Your Stripe account status has been updated.",
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error updating status in database:', error);
       toast({
         title: "Error updating status",
-        description: "Could not update your account status. Please try again.",
+        description: `Could not update your account status: ${error.message}`,
         variant: "destructive",
       });
     } finally {

@@ -5,7 +5,7 @@ import { stripePromise } from '@/lib/stripe';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { getSalonOwnerPaymentDetails } from "@/lib/supabase";
+import { getSalonOwnerPaymentDetails } from "@/lib/supabase/utils";
 
 interface PaymentContextProps {
   initiatePayment: (amount: number, description: string, salonId?: string, salonOwnerId?: string) => Promise<void>;
@@ -50,25 +50,21 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         createdAt: new Date().toISOString()
       }));
       
-      // If we have a salonId and salonOwnerId, try to get the salon owner's Stripe account
-      let stripeAccountId = null;
-      if (salonId) {
-        try {
-          // Get salon owner's payment details
-          const paymentDetails = await getSalonOwnerPaymentDetails(salonId);
-          if (paymentDetails?.stripe_account_id && paymentDetails.stripe_account_status === 'active') {
-            console.log(`Found active Stripe account for salon owner: ${paymentDetails.stripe_account_id}`);
-            stripeAccountId = paymentDetails.stripe_account_id;
-          } else {
-            console.log('Salon owner does not have an active Stripe account');
-          }
-        } catch (err) {
-          console.error('Error retrieving salon owner payment details:', err);
-          // Continue with standard checkout if we can't get the Stripe account
-        }
+      // If we have a salonId, get the salon owner's Stripe account
+      // This is required for the direct charge flow
+      if (!salonId) {
+        throw new Error("Salon ID is required for payments");
       }
       
-      // Create payment session using our Edge Function
+      // Get salon owner's payment details
+      const paymentDetails = await getSalonOwnerPaymentDetails(salonId);
+      if (!paymentDetails?.stripe_account_id || paymentDetails.stripe_account_status !== 'active') {
+        throw new Error("This salon owner has not set up their payment account yet");
+      }
+      
+      console.log(`Using Stripe Connect account for direct charge: ${paymentDetails.stripe_account_id}`);
+      
+      // Create payment session using our Edge Function with direct charge to salon owner
       const { data, error: functionError } = await supabase.functions.invoke("create-checkout-session", {
         body: {
           amount,
@@ -76,8 +72,7 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
           description,
           successUrl: `${window.location.origin}/payment/success`,
           cancelUrl: `${window.location.origin}/payment/cancel`,
-          // Include the stripeAccountId if available
-          stripeAccountId: stripeAccountId
+          stripeAccountId: paymentDetails.stripe_account_id
         },
       });
 

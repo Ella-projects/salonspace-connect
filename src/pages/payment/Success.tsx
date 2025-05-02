@@ -162,12 +162,10 @@ export default function PaymentSuccessPage() {
     updateStep('booking', false);
     
     try {
-      // Check if this is a direct payment to a salon owner with connected Stripe account
-      const isDirectPayment = pendingBooking.salonId && pendingBooking.salonOwnerId;
+      // All payments are direct payments to salon owners with connected Stripe accounts
+      const isDirectPayment = true;
       
       // Create the booking in the database - this operation now runs in the background
-      // For direct payments, we mark the salon_owner_paid=true immediately since 
-      // the money goes directly to their account
       const { success, booking, error } = await createBooking(
         pendingBooking.salonId,
         new Date(pendingBooking.date),
@@ -177,29 +175,27 @@ export default function PaymentSuccessPage() {
       );
       
       if (success && booking) {
-        // If this was a direct payment to the salon owner via Stripe Connect,
+        // Since all payments are direct payments to the salon owner via Stripe Connect,
         // update the booking to reflect that the salon owner has been paid
-        if (isDirectPayment) {
-          try {
-            // Mark the booking as paid to salon owner
-            const { error: updateError } = await supabase
-              .from('bookings')
-              .update({ 
-                salon_owner_paid: true,
-                salon_owner_payment_date: new Date().toISOString(),
-                payment_transfer_status: 'completed',
-                updated_at: new Date().toISOString()
-              })
-              .eq('id', booking.id);
-            
-            if (updateError) {
-              console.error('Error updating booking payment status:', updateError);
-            } else {
-              console.log('Successfully marked booking as paid to salon owner');
-            }
-          } catch (err) {
-            console.error('Error updating booking payment status:', err);
+        try {
+          // Mark the booking as paid to salon owner
+          const { error: updateError } = await supabase
+            .from('bookings')
+            .update({ 
+              salon_owner_paid: true,
+              salon_owner_payment_date: new Date().toISOString(),
+              payment_transfer_status: 'completed',
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', booking.id);
+          
+          if (updateError) {
+            console.error('Error updating booking payment status:', updateError);
+          } else {
+            console.log('Successfully marked booking as paid to salon owner');
           }
+        } catch (err) {
+          console.error('Error updating booking payment status:', err);
         }
         
         // Mark booking step as completed

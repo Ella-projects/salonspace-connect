@@ -111,41 +111,6 @@ export async function getSalonOwnerDetails(salonId: string): Promise<{ email?: s
   }
 }
 
-// Get salon owner payment details
-export async function getSalonOwnerPaymentDetails(salonId: string): Promise<any> {
-  try {
-    // First get the salon owner ID
-    const { data: salonData, error: salonError } = await supabase
-      .from('salons')
-      .select('owner_id')
-      .eq('id', salonId)
-      .single();
-    
-    if (salonError || !salonData) {
-      console.error('Error fetching salon owner ID:', salonError);
-      return null;
-    }
-    
-    // Then get their payment details using custom type assertion to bypass type checking
-    // This is a temporary solution until the generated types are updated
-    const { data: paymentData, error: paymentError } = await (supabase as any)
-      .from('salon_payment_details')
-      .select('*')
-      .eq('user_id', salonData.owner_id)
-      .single();
-    
-    if (paymentError) {
-      console.error('Error fetching salon owner payment details:', paymentError);
-      return null;
-    }
-    
-    return paymentData;
-  } catch (err) {
-    console.error('Unexpected error fetching salon owner payment details:', err);
-    return null;
-  }
-}
-
 // Create a new booking
 export async function createBooking(
   salonId: string,
