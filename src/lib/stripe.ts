@@ -1,5 +1,6 @@
 
 import { loadStripe } from '@stripe/stripe-js';
+import { supabase } from "@/integrations/supabase/client";
 
 // Hardcoded Stripe publishable key for demo purposes
 const stripePublishableKey = 'pk_test_TYooMQauvdEDq54NiTphI7jx';
@@ -29,30 +30,36 @@ export async function createPaymentIntent(data: {
   };
 }
 
+// Function to create a Stripe Connect account
+export async function createConnectAccount(data: {
+  userId: string;
+  email: string;
+  name?: string;
+  redirectUrl: string;
+}) {
+  try {
+    const { data: response, error } = await supabase.functions.invoke("create-connect-account", {
+      body: data,
+    });
+
+    if (error) throw error;
+    return response;
+  } catch (error) {
+    console.error('Error creating Connect account:', error);
+    throw error;
+  }
+}
+
 // Function to verify Stripe Connect account status
 export async function verifyConnectAccount(accountId: string) {
   try {
-    // In a production app, this would call your Supabase Edge Function
-    const response = await fetch('/api/verify-connect-account', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ accountId }),
-    }).catch(() => null);
+    // Call our Supabase Edge Function
+    const { data: response, error } = await supabase.functions.invoke("check-connect-account", {
+      body: { accountId },
+    });
 
-    if (!response || !response.ok) {
-      // If API call fails, use demo mode
-      console.log('Using demo mode for account verification');
-      return {
-        accountId,
-        status: 'pending',
-        detailsSubmitted: true,
-        payoutsEnabled: false,
-      };
-    }
-
-    return await response.json();
+    if (error) throw error;
+    return response;
   } catch (error) {
     console.error('Account verification error:', error);
     
@@ -63,6 +70,21 @@ export async function verifyConnectAccount(accountId: string) {
       detailsSubmitted: true,
       payoutsEnabled: false,
     };
+  }
+}
+
+// Function to handle OAuth redirect from Stripe
+export async function handleStripeOAuthRedirect(code: string, redirectUri: string) {
+  try {
+    const { data: response, error } = await supabase.functions.invoke("check-connect-account", {
+      body: { code, redirectUri },
+    });
+
+    if (error) throw error;
+    return response;
+  } catch (error) {
+    console.error('OAuth redirect handling error:', error);
+    throw error;
   }
 }
 

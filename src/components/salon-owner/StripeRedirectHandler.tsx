@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { handleStripeOAuthRedirect } from "@/lib/stripe";
 
 interface StripeRedirectHandlerProps {
   profile: any; // Using any to match the existing code
@@ -30,31 +31,35 @@ const StripeRedirectHandler: React.FC<StripeRedirectHandlerProps> = ({
     
     // Check if this is a redirect from Stripe Connect
     if (code || location.pathname.includes('/salon-owner-dashboard')) {
-      handleStripeRedirect();
+      handleStripeRedirect(code);
     }
   }, [location]);
   
   // Process the Stripe Connect redirect
-  const handleStripeRedirect = async () => {
+  const handleStripeRedirect = async (code: string | null) => {
+    if (!code || !profile?.id) return;
+    
     try {
       setIsLoading(true);
       
-      // Get the pending account ID from session storage, or generate a new one
-      let simulatedAccountId = sessionStorage.getItem('stripe_pending_account_id');
+      // Exchange the code for an account ID
+      const response = await handleStripeOAuthRedirect(
+        code,
+        `${window.location.origin}/salon-owner-dashboard?tab=payments`
+      );
       
-      if (!simulatedAccountId) {
-        // If no stored ID (e.g., if user refreshed page), create a simulated one
-        simulatedAccountId = `acct_${Math.random().toString(36).substring(2, 15)}`;
+      if (!response || !response.accountId) {
+        throw new Error("Failed to connect Stripe account");
       }
       
       try {
-        // Update the database with the account ID
+        // Update the database with the account ID and status
         const { error } = await supabase
           .from('salon_payment_details')
           .upsert({
-            user_id: profile?.id as string,
-            stripe_account_id: simulatedAccountId,
-            stripe_account_status: 'active', // Set as active for demo purposes
+            user_id: profile.id as string,
+            stripe_account_id: response.accountId,
+            stripe_account_status: response.status || 'pending',
             updated_at: new Date().toISOString(),
             // Include these fields with empty values to satisfy DB requirements
             account_name: "",
@@ -70,16 +75,13 @@ const StripeRedirectHandler: React.FC<StripeRedirectHandlerProps> = ({
         }
         
         // Update the local state
-        setStripeAccountId(simulatedAccountId);
-        setStripeAccountStatus('active');
+        setStripeAccountId(response.accountId);
+        setStripeAccountStatus(response.status || 'pending');
         
         toast({
           title: "Stripe account connected",
-          description: "Your Stripe account has been successfully connected and activated.",
+          description: "Your Stripe account has been successfully connected.",
         });
-        
-        // Remove the stored ID from session storage
-        sessionStorage.removeItem('stripe_pending_account_id');
         
       } catch (exchangeError) {
         console.error('Error processing Stripe connection:', exchangeError);
@@ -95,11 +97,11 @@ const StripeRedirectHandler: React.FC<StripeRedirectHandlerProps> = ({
         window.history.replaceState({}, document.title, window.location.pathname);
       }
       
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error handling Stripe redirect:', err);
       toast({
         title: "Error connecting Stripe account",
-        description: "There was a problem connecting your Stripe account. Please try again.",
+        description: err.message || "There was a problem connecting your Stripe account. Please try again.",
         variant: "destructive",
       });
     } finally {
