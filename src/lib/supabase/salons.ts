@@ -2,7 +2,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { Salon, SalonPhoto } from './types';
 import { DateRange } from 'react-day-picker';
-import { formatDateForStorage } from './utils';
+import { convertDateRangeForStorage } from './utils';
 
 // Create a new salon
 export async function createSalon(salonData: Omit<Salon, 'id' | 'owner_id' | 'created_at' | 'updated_at'>): Promise<{ data: Salon | null, error: any }> {
