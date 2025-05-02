@@ -16,12 +16,31 @@ serve(async (req) => {
   try {
     const { amount, currency, description, successUrl, cancelUrl, stripeAccountId } = await req.json();
 
+    // Validate required parameters
+    if (!amount || !successUrl || !cancelUrl || !stripeAccountId) {
+      return new Response(
+        JSON.stringify({ 
+          error: "Missing required parameters", 
+          details: "amount, successUrl, cancelUrl, and stripeAccountId are required" 
+        }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
     // Initialize Stripe with the secret key from environment variables
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
       apiVersion: "2023-10-16",
     });
 
-    // Define checkout session configuration
+    console.log(`Creating direct charge to Stripe account: ${stripeAccountId}`);
+    
+    // Calculate platform fee (10% of the amount)
+    const applicationFeeAmount = Math.round(amount * 0.1);
+    
+    // Define checkout session configuration for direct charge
     const sessionConfig = {
       payment_method_types: ["card"],
       line_items: [
@@ -39,48 +58,24 @@ serve(async (req) => {
       mode: "payment",
       success_url: successUrl,
       cancel_url: cancelUrl,
+      payment_intent_data: {
+        application_fee_amount: applicationFeeAmount, // 10% fee
+      }
     };
+    
+    // Create checkout session with Stripe-Account header for direct charge
+    const session = await stripe.checkout.sessions.create(
+      sessionConfig, 
+      {
+        stripeAccount: stripeAccountId
+      }
+    );
 
-    // If a stripeAccountId is provided, we're doing a direct charge to the salon owner
-    if (stripeAccountId) {
-      console.log(`Creating direct charge to Stripe account: ${stripeAccountId}`);
-      
-      // Calculate platform fee (10% of the amount)
-      const applicationFeeAmount = Math.round(amount * 0.1);
-      
-      // Add application_fee_amount for platform fee
-      Object.assign(sessionConfig, {
-        payment_intent_data: {
-          application_fee_amount: applicationFeeAmount, // 10% fee
-        }
-      });
-      
-      // Create checkout session with Stripe-Account header for direct charge
-      const session = await stripe.checkout.sessions.create(
-        sessionConfig, 
-        {
-          stripeAccount: stripeAccountId
-        }
-      );
-
-      // Return the session ID to the client
-      return new Response(JSON.stringify({ sessionId: session.id, url: session.url }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 200,
-      });
-    } else {
-      // Standard checkout flow without direct charge
-      console.log("Creating standard checkout session (no connected account)");
-      
-      // Create a checkout session without Stripe-Account header
-      const session = await stripe.checkout.sessions.create(sessionConfig);
-
-      // Return the session ID to the client
-      return new Response(JSON.stringify({ sessionId: session.id, url: session.url }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 200,
-      });
-    }
+    // Return the session ID and URL to the client
+    return new Response(JSON.stringify({ sessionId: session.id, url: session.url }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 200,
+    });
   } catch (error) {
     console.error("Error creating checkout session:", error);
     

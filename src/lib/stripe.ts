@@ -22,12 +22,8 @@ export async function createPaymentIntent(data: {
   currency: string;
   description: string;
 }) {
-  // In a real app, this would call your backend
-  // For demo purposes, we'll simulate a successful response
-  return {
-    clientSecret: 'demo_secret_' + Math.random().toString(36).substring(2, 15),
-    id: 'demo_intent_' + Math.random().toString(36).substring(2, 15),
-  };
+  // This function is replaced by direct calls to the create-checkout-session edge function
+  throw new Error('createPaymentIntent is deprecated. Use direct Stripe Connect charges instead.');
 }
 
 // Function to create a Stripe Connect account
@@ -80,14 +76,7 @@ export async function verifyConnectAccount(accountId: string) {
     return response;
   } catch (error: any) {
     console.error('Account verification error:', error);
-    
-    // For demo purposes only - in production, don't return fake data
-    return {
-      accountId,
-      status: 'pending',
-      detailsSubmitted: true,
-      payoutsEnabled: false,
-    };
+    throw new Error('Failed to verify Stripe Connect account');
   }
 }
 
@@ -114,39 +103,35 @@ export async function handleStripeOAuthRedirect(code: string, redirectUri: strin
   }
 }
 
-// This function would be used in a real implementation with a backend
+// Create payment session using Edge Function (always direct charge)
 export async function createPaymentSession(data: {
   amount: number;
   currency: string;
   description: string;
   successUrl: string;
   cancelUrl: string;
+  stripeAccountId: string;
 }) {
+  if (!data.stripeAccountId) {
+    throw new Error('Stripe account ID is required for direct payments');
+  }
+  
   try {
-    // In a production app, this would call your Supabase Edge Function
-    const response = await fetch('/api/create-checkout-session', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(data),
-    }).catch(() => null);
+    const { data: response, error } = await supabase.functions.invoke("create-checkout-session", {
+      body: data,
+    });
 
-    if (!response || !response.ok) {
-      // If API call fails, use demo mode
-      console.log('Using demo mode for payment session');
-      return {
-        sessionId: 'demo_session_' + Math.random().toString(36).substring(2, 15),
-      };
+    if (error) {
+      throw new Error(`Edge function error: ${error.message}`);
     }
 
-    return await response.json();
-  } catch (error) {
+    if (!response?.url) {
+      throw new Error('No checkout URL returned from payment service');
+    }
+
+    return response;
+  } catch (error: any) {
     console.error('Payment session creation error:', error);
-    
-    // For demo purposes only - in production, don't return fake data
-    return {
-      sessionId: 'demo_session_' + Math.random().toString(36).substring(2, 15),
-    };
+    throw error;
   }
 }
