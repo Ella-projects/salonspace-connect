@@ -1,4 +1,3 @@
-
 import { Database } from '@/integrations/supabase/types';
 import { DateRange } from 'react-day-picker';
 
@@ -73,19 +72,20 @@ export interface Booking {
   salon_owner_payment_date?: string;
 }
 
-// Payment details with Stripe fields
+// Payment details with Stripe fields only
 export interface SalonPaymentDetails {
   id: string;
   user_id: string;
-  account_name: string;
-  account_number: string;
-  bank_name: string;
-  routing_number: string;
   created_at: string;
   updated_at: string;
   stripe_customer_id?: string;
   stripe_account_id?: string;
   stripe_account_status?: string;
+  // These fields will still exist in the database but aren't used in the UI
+  account_name: string;
+  account_number: string;
+  bank_name: string;
+  routing_number: string;
 }
 
 // Messaging type definitions

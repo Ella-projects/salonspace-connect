@@ -88,6 +88,11 @@ const StripeRedirectHandler: React.FC<StripeRedirectHandlerProps> = ({
             stripe_account_id: data.accountId,
             stripe_account_status: data.status || 'pending',
             updated_at: new Date().toISOString(),
+            // Include these fields with empty values to satisfy DB requirements
+            account_name: "",
+            account_number: "",
+            bank_name: "", 
+            routing_number: ""
           }, {
             onConflict: 'user_id'
           });
@@ -118,6 +123,11 @@ const StripeRedirectHandler: React.FC<StripeRedirectHandlerProps> = ({
             stripe_account_id: simulatedAccountId,
             stripe_account_status: 'pending',
             updated_at: new Date().toISOString(),
+            // Include these fields with empty values to satisfy DB requirements
+            account_name: "",
+            account_number: "",
+            bank_name: "", 
+            routing_number: ""
           }, {
             onConflict: 'user_id'
           });
