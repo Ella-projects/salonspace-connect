@@ -1,9 +1,8 @@
-
 import { useState, useEffect } from 'react';
 import { Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import ProfileMenu from '@/components/shared/ProfileMenu';
 
@@ -12,6 +11,7 @@ const NavBar = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const isMobile = useIsMobile();
   const { user, profile, signOut } = useAuth();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -36,11 +36,17 @@ const NavBar = () => {
     setIsMobileMenuOpen(false);
   };
 
+  const handleSignOut = async () => {
+    await signOut();
+    navigate('/');
+    closeMenu();
+  };
+
   const getProfileUrl = () => {
     if (profile?.role === 'salon_owner') {
-      return '/salon-owner-dashboard'; // Fixed: changed from '/salon-owner' to '/salon-owner-dashboard'
+      return '/salon-owner-dashboard';
     } else if (profile?.role === 'hairdresser') {
-      return '/hairdresser-dashboard'; // Ensure consistency with hairdresser route too
+      return '/hairdresser-dashboard';
     }
     return '/';
   };
@@ -74,7 +80,7 @@ const NavBar = () => {
               <div className="flex items-center space-x-2">
                 <ProfileMenu 
                   fullName={profile?.full_name}
-                  handleSignOut={signOut}
+                  handleSignOut={handleSignOut}
                   showEditProfile={profile?.role === "hairdresser"}
                   variant="outline"
                 />
@@ -139,16 +145,20 @@ const NavBar = () => {
                     <>
                       <Link to={getProfileUrl()} onClick={closeMenu}>
                         <Button variant="ghost" className="w-full justify-start py-3 font-medium">
-                          <span>Profile</span>
+                          Dashboard
                         </Button>
                       </Link>
+                      {profile?.role === "hairdresser" && (
+                        <Link to="/hairdresser/edit-profile" onClick={closeMenu}>
+                          <Button variant="ghost" className="w-full justify-start py-3 font-medium">
+                            Edit Profile
+                          </Button>
+                        </Link>
+                      )}
                       <Button 
                         variant="ghost" 
                         className="w-full justify-start py-3 font-medium"
-                        onClick={() => {
-                          closeMenu();
-                          signOut();
-                        }}
+                        onClick={handleSignOut}
                       >
                         <span>Sign Out</span>
                       </Button>

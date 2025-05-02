@@ -1,9 +1,10 @@
 
 import React from "react";
-import { Settings, Scissors, UserRound, LogOut } from "lucide-react";
+import { Settings, Scissors, UserRound, LogOut, LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import ProfileMenu from "@/components/shared/ProfileMenu";
+import { useNavigate } from "react-router-dom";
 
 interface HeaderProps {
   handleSignOut: () => Promise<void>;
@@ -11,6 +12,8 @@ interface HeaderProps {
 }
 
 export default function Header({ handleSignOut, fullName }: HeaderProps) {
+  const navigate = useNavigate();
+
   return (
     <div className="sticky top-0 z-30 w-full border-b backdrop-blur-sm bg-background/90">
       <div className="container mx-auto px-4 py-3">
@@ -36,13 +39,13 @@ export default function Header({ handleSignOut, fullName }: HeaderProps) {
                   </SheetDescription>
                 </SheetHeader>
                 <div className="mt-6 space-y-1">
-                  <Button variant="ghost" className="w-full justify-start" onClick={() => window.location.href = "/hairdresser/edit-profile"}>
+                  <Button variant="ghost" className="w-full justify-start" onClick={() => navigate("/hairdresser-dashboard")}>
+                    <LayoutDashboard className="mr-2 h-4 w-4" />
+                    Dashboard
+                  </Button>
+                  <Button variant="ghost" className="w-full justify-start" onClick={() => navigate("/hairdresser/edit-profile")}>
                     <UserRound className="mr-2 h-4 w-4" />
                     Edit Profile
-                  </Button>
-                  <Button variant="ghost" className="w-full justify-start">
-                    <Settings className="mr-2 h-4 w-4" />
-                    Settings
                   </Button>
                   <Button variant="ghost" className="w-full justify-start" onClick={handleSignOut}>
                     <LogOut className="mr-2 h-4 w-4" />

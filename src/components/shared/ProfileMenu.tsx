@@ -1,7 +1,7 @@
 
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { LogOut, Settings, UserRound } from "lucide-react";
+import { LogOut, Settings, UserRound, LayoutDashboard } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -55,6 +55,14 @@ export default function ProfileMenu({
     // Add other role-based profile edit routes as needed
   };
 
+  const handleDashboardClick = () => {
+    if (profile?.role === "salon_owner") {
+      navigate("/salon-owner-dashboard");
+    } else if (profile?.role === "hairdresser") {
+      navigate("/hairdresser-dashboard");
+    }
+  };
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -68,15 +76,19 @@ export default function ProfileMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuItem onClick={handleDashboardClick}>
+          <LayoutDashboard className="mr-2 h-4 w-4" />
+          Dashboard
+        </DropdownMenuItem>
         {showEditProfile && (
           <>
             <DropdownMenuItem onClick={handleEditProfile}>
               <UserRound className="mr-2 h-4 w-4" />
               Edit Profile
             </DropdownMenuItem>
-            <DropdownMenuSeparator />
           </>
         )}
+        <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => handleSignOut()}>
           <LogOut className="mr-2 h-4 w-4" />
           Sign Out
