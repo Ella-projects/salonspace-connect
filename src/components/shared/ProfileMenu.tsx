@@ -77,7 +77,7 @@ export default function ProfileMenu({
             <DropdownMenuSeparator />
           </>
         )}
-        <DropdownMenuItem onClick={handleSignOut}>
+        <DropdownMenuItem onClick={() => handleSignOut()}>
           <LogOut className="mr-2 h-4 w-4" />
           Sign Out
         </DropdownMenuItem>

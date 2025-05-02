@@ -47,7 +47,11 @@ export default function Header({ handleSignOut, fullName }: HeaderProps) {
                     <Settings className="mr-2 h-4 w-4" />
                     Settings
                   </Button>
-                  <Button variant="ghost" className="w-full justify-start" onClick={handleSignOut}>
+                  <Button 
+                    variant="ghost" 
+                    className="w-full justify-start" 
+                    onClick={handleSignOut}
+                  >
                     <LogOut className="mr-2 h-4 w-4" />
                     Sign Out
                   </Button>
