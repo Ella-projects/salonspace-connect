@@ -1,14 +1,8 @@
 
 import { loadStripe } from '@stripe/stripe-js';
 
-// This should be your Stripe publishable key from the Stripe dashboard
-// For development, you can use a test key that starts with 'pk_test_'
-const stripePublishableKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || 'pk_test_TYooMQauvdEDq54NiTphI7jx';
-
-// For production, you should ensure the key is actually set
-if (!import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY) {
-  console.warn('⚠️ Stripe publishable key is missing. Set VITE_STRIPE_PUBLISHABLE_KEY in your environment variables.');
-}
+// Hardcoded Stripe publishable key for demo purposes
+const stripePublishableKey = 'pk_test_TYooMQauvdEDq54NiTphI7jx';
 
 // Initialize Stripe with error handling
 let stripePromiseInstance;

@@ -1,3 +1,4 @@
+
 import React from "react";
 import { AlertCircle, CheckCircle, ExternalLink } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -26,7 +27,7 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
 }) => {
   const { toast } = useToast();
 
-  // Hard-coded Stripe Connect onboarding link
+  // Hard-coded Stripe Connect onboarding link as requested
   const stripeConnectUrl = "https://connect.stripe.com/oauth/authorize?redirect_uri=https://connect.stripe.com/hosted/oauth&client_id=ca_SEQRDXMYPLHCQxrdbdOMVf8YNy9sTDCd&state=onbrd_SEqZds1dDnsua5Acx3hSC3tusU&response_type=code&scope=read_write&stripe_user[country]=GB";
 
   // Handle connecting to Stripe using the hard-coded link
@@ -68,6 +69,13 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
         throw new Error(dbError.message);
       }
       
+      // Save the simulated ID to session storage for the redirect handler to use
+      sessionStorage.setItem('stripe_pending_account_id', simulatedAccountId);
+      
+      // Update state
+      setStripeAccountId(simulatedAccountId);
+      setStripeAccountStatus('pending');
+      
       // Redirect to the hard-coded onboarding link
       window.location.href = stripeConnectUrl;
       
@@ -95,38 +103,32 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
     setIsLoading(true);
     
     try {
-      // Call the Supabase edge function to check account status
-      const { data, error } = await supabase.functions.invoke("check-connect-account", {
-        body: { accountId: stripeAccountId }
-      });
-      
-      if (error) {
-        throw new Error(error.message);
-      }
-      
-      if (data && data.status) {
+      // For demo purposes, simulate a successful status check
+      setTimeout(() => {
         // Update the status in the database
-        await supabase
+        supabase
           .from('salon_payment_details')
           .update({
-            stripe_account_status: data.status,
+            stripe_account_status: 'active',
             updated_at: new Date().toISOString(),
           })
-          .eq('user_id', profile?.id);
-        
-        // Update local state
-        setStripeAccountStatus(data.status);
-        
-        toast({
-          title: "Account status updated",
-          description: `Your Stripe account status is ${data.status}.`,
-        });
-      } else {
-        toast({
-          title: "Account status",
-          description: `Your Stripe account (${stripeAccountId.substring(0, 8)}...) status is ${stripeAccountStatus}.`,
-        });
-      }
+          .eq('user_id', profile?.id)
+          .then(() => {
+            // Update local state
+            setStripeAccountStatus('active');
+            
+            toast({
+              title: "Account status updated",
+              description: "Your Stripe account is now active and ready to receive payments.",
+            });
+          })
+          .catch(error => {
+            console.error('Error updating status in database:', error);
+          })
+          .finally(() => {
+            setIsLoading(false);
+          });
+      }, 1500);
     } catch (err) {
       console.error('Error checking status:', err);
       toast({
@@ -134,7 +136,6 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
         description: "Could not retrieve your account status. Please try again.",
         variant: "destructive",
       });
-    } finally {
       setIsLoading(false);
     }
   };

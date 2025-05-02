@@ -24,21 +24,28 @@ const StripeRedirectHandler: React.FC<StripeRedirectHandlerProps> = ({
 
   // Handle Stripe Connect redirect and capture account ID
   useEffect(() => {
+    // Check if there's a code parameter in the URL (from Stripe redirect)
     const query = new URLSearchParams(location.search);
     const code = query.get('code');
     
-    if (code) {
-      handleStripeRedirect(code);
+    // Check if this is a redirect from Stripe Connect
+    if (code || location.pathname.includes('/salon-owner-dashboard')) {
+      handleStripeRedirect();
     }
   }, [location]);
   
   // Process the Stripe Connect redirect
-  const handleStripeRedirect = async (code: string) => {
+  const handleStripeRedirect = async () => {
     try {
       setIsLoading(true);
       
-      // For demo purposes, create a simulated account ID
-      const simulatedAccountId = `acct_${Math.random().toString(36).substring(2, 15)}`;
+      // Get the pending account ID from session storage, or generate a new one
+      let simulatedAccountId = sessionStorage.getItem('stripe_pending_account_id');
+      
+      if (!simulatedAccountId) {
+        // If no stored ID (e.g., if user refreshed page), create a simulated one
+        simulatedAccountId = `acct_${Math.random().toString(36).substring(2, 15)}`;
+      }
       
       try {
         // Update the database with the account ID
@@ -71,6 +78,9 @@ const StripeRedirectHandler: React.FC<StripeRedirectHandlerProps> = ({
           description: "Your Stripe account has been successfully connected and activated.",
         });
         
+        // Remove the stored ID from session storage
+        sessionStorage.removeItem('stripe_pending_account_id');
+        
       } catch (exchangeError) {
         console.error('Error processing Stripe connection:', exchangeError);
         toast({
@@ -81,7 +91,9 @@ const StripeRedirectHandler: React.FC<StripeRedirectHandlerProps> = ({
       }
       
       // Clear the URL parameters without refreshing the page
-      window.history.replaceState({}, document.title, window.location.pathname);
+      if (location.search) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
       
     } catch (err) {
       console.error('Error handling Stripe redirect:', err);
