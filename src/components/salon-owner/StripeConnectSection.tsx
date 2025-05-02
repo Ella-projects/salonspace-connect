@@ -111,38 +111,7 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
       // For demo purposes, simulate a successful status check
       setTimeout(() => {
         // Update the status in the database
-        supabase
-          .from('salon_payment_details')
-          .update({
-            stripe_account_status: 'active',
-            updated_at: new Date().toISOString(),
-          })
-          .eq('user_id', profile?.id)
-          .then(({ error }) => {
-            if (error) {
-              console.error('Error updating status in database:', error);
-              throw error;
-            }
-            
-            // Update local state
-            setStripeAccountStatus('active');
-            
-            toast({
-              title: "Account status updated",
-              description: "Your Stripe account is now active and ready to receive payments.",
-            });
-          })
-          .catch(error => {
-            console.error('Error updating status in database:', error);
-            toast({
-              title: "Error updating status",
-              description: "Could not update your account status. Please try again.",
-              variant: "destructive",
-            });
-          })
-          .finally(() => {
-            setIsLoading(false);
-          });
+        updateStripeStatus();
       }, 1500);
     } catch (err) {
       console.error('Error checking status:', err);
@@ -151,6 +120,40 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
         description: "Could not retrieve your account status. Please try again.",
         variant: "destructive",
       });
+      setIsLoading(false);
+    }
+  };
+  
+  // Extract database update to a separate function to properly handle Promise
+  const updateStripeStatus = async () => {
+    try {
+      const { error } = await supabase
+        .from('salon_payment_details')
+        .update({
+          stripe_account_status: 'active',
+          updated_at: new Date().toISOString(),
+        })
+        .eq('user_id', profile?.id);
+      
+      if (error) {
+        throw error;
+      }
+      
+      // Update local state
+      setStripeAccountStatus('active');
+      
+      toast({
+        title: "Account status updated",
+        description: "Your Stripe account is now active and ready to receive payments.",
+      });
+    } catch (error) {
+      console.error('Error updating status in database:', error);
+      toast({
+        title: "Error updating status",
+        description: "Could not update your account status. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
       setIsLoading(false);
     }
   };
