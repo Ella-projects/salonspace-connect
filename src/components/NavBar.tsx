@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -53,7 +54,7 @@ const NavBar = () => {
       <div className="container mx-auto px-4 flex items-center justify-between">
         <Link to="/" className="flex items-center space-x-2 relative z-20">
           <span className="text-lg sm:text-xl font-display font-semibold tracking-tighter">
-            SalonSpace
+            Beauty Connect
           </span>
         </Link>
 

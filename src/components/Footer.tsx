@@ -1,4 +1,3 @@
-
 import { ArrowRight, Instagram, Twitter, Facebook, Linkedin, Mail } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -21,7 +20,7 @@ const Footer = () => {
               Ready to Transform Your Salon Experience?
             </h2>
             <p className="text-base sm:text-lg text-primary-foreground/80 max-w-2xl mx-auto mb-8 sm:mb-10 relative z-10">
-              Join thousands of salon professionals already using SalonSpace to connect, collaborate, and grow their businesses
+              Join thousands of salon professionals already using Beauty Connect to connect, collaborate, and grow their businesses
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4 relative z-10">
               <Link to="/auth/signup">
@@ -46,7 +45,7 @@ const Footer = () => {
             <div className="lg:col-span-1">
               <Link to="/" className="inline-block mb-5 sm:mb-6">
                 <span className="text-xl font-display font-semibold tracking-tighter">
-                  SalonSpace
+                  Beauty Connect
                 </span>
               </Link>
               <p className="text-sm sm:text-base text-primary-foreground/70 mb-6">
@@ -112,7 +111,7 @@ const Footer = () => {
           
           <div className="mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row justify-between items-center">
             <p className="text-xs sm:text-sm text-primary-foreground/70 mb-4 sm:mb-0">
-              © {currentYear} SalonSpace. All rights reserved.
+              © {currentYear} Beauty Connect. All rights reserved.
             </p>
             <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-6 items-center">
               <a href="#" className="text-xs sm:text-sm text-primary-foreground/70 hover:text-white transition-colors">Privacy Policy</a>
