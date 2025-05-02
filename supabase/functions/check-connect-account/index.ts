@@ -2,8 +2,14 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@14.21.0";
 
+// Get Stripe secret key from environment
+const stripeSecretKey = Deno.env.get("STRIPE_SECRET_KEY");
+if (!stripeSecretKey) {
+  console.error("STRIPE_SECRET_KEY is not set in environment variables");
+}
+
 // Initialize Stripe
-const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
+const stripe = new Stripe(stripeSecretKey || "", {
   apiVersion: "2023-10-16",
 });
 
@@ -19,7 +25,20 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    const { accountId } = await req.json();
+    // Check if Stripe is configured
+    if (!stripeSecretKey) {
+      throw new Error("Stripe is not configured. Please set up STRIPE_SECRET_KEY in edge function secrets.");
+    }
+
+    let requestData;
+    try {
+      requestData = await req.json();
+    } catch (e) {
+      console.error("Failed to parse request JSON:", e);
+      throw new Error("Invalid request format. Please provide JSON data.");
+    }
+
+    const { accountId } = requestData;
 
     if (!accountId) {
       throw new Error("Account ID is required");
@@ -28,7 +47,13 @@ const handler = async (req: Request): Promise<Response> => {
     console.log("Checking Stripe Connect account:", accountId);
 
     // Retrieve the account from Stripe
-    const account = await stripe.accounts.retrieve(accountId);
+    let account;
+    try {
+      account = await stripe.accounts.retrieve(accountId);
+    } catch (stripeError: any) {
+      console.error("Stripe account retrieval error:", stripeError);
+      throw new Error(`Failed to retrieve Stripe account: ${stripeError.message}`);
+    }
 
     // Determine account status
     let status = "pending";
@@ -58,7 +83,11 @@ const handler = async (req: Request): Promise<Response> => {
     console.error("Error checking Stripe Connect account:", error);
     
     return new Response(
-      JSON.stringify({ success: false, error: error.message }),
+      JSON.stringify({ 
+        success: false, 
+        error: error.message,
+        errorDetails: error.toString() 
+      }),
       {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

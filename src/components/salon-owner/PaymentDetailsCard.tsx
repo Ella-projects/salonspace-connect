@@ -11,18 +11,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { CreditCard, CheckCircle, AlertCircle, ExternalLink } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { SalonPaymentDetails } from "@/lib/supabase/types";
+import { SalonPaymentDetails as DbSalonPaymentDetails } from "@/lib/supabase/types";
 
-// Define the interface for the payment details that includes Stripe fields
-interface SalonPaymentDetails {
-  account_name: string;
-  account_number: string;
-  bank_name: string;
-  routing_number: string;
-  user_id: string;
-  id: string;
-  created_at: string;
-  updated_at: string;
+// Define an extended interface for the payment details that includes Stripe fields
+interface SalonPaymentDetails extends DbSalonPaymentDetails {
   stripe_customer_id?: string;
   stripe_account_id?: string;
   stripe_account_status?: string;
@@ -176,12 +168,14 @@ export default function PaymentDetailsCard() {
   const handleConnectStripe = async () => {
     try {
       setIsLoading(true);
+      console.log("Starting Stripe Connect process");
       
       const { data: userData } = await supabase.auth.getUser();
       if (!userData?.user) {
         throw new Error("User not authenticated");
       }
       
+      console.log("Calling create-connect-account edge function");
       const { data, error } = await supabase.functions.invoke("create-connect-account", {
         body: {
           userId: profile?.id,
@@ -191,11 +185,18 @@ export default function PaymentDetailsCard() {
         },
       });
       
+      console.log("Edge function response:", { data, error });
+      
       if (error) {
         throw new Error(error.message);
       }
       
+      if (!data || !data.accountId || !data.accountLinkUrl) {
+        throw new Error("Invalid response from Stripe Connect: Missing account data");
+      }
+      
       // Save the Stripe account ID to the database
+      console.log("Saving Stripe account ID to database:", data.accountId);
       const { error: upsertError } = await supabase
         .from('salon_payment_details')
         .upsert({
@@ -210,9 +211,11 @@ export default function PaymentDetailsCard() {
         }, { onConflict: 'user_id' });
       
       if (upsertError) {
+        console.error("Error saving Stripe account ID:", upsertError);
         throw new Error(upsertError.message);
       }
       
+      console.log("Redirecting to Stripe Connect onboarding:", data.accountLinkUrl);
       // Redirect to Stripe Connect onboarding
       window.location.href = data.accountLinkUrl;
       
@@ -228,18 +231,28 @@ export default function PaymentDetailsCard() {
     }
   };
   
-  // Check Stripe account status
+  // Enhanced check Stripe status function with better error handling
   const checkStripeStatus = async () => {
     try {
-      if (!stripeAccountId) return;
+      if (!stripeAccountId) {
+        toast({
+          title: "No Stripe account",
+          description: "You need to connect to Stripe first.",
+          variant: "destructive",
+        });
+        return;
+      }
       
       setIsLoading(true);
+      console.log("Checking Stripe account status for:", stripeAccountId);
       
       const { data, error } = await supabase.functions.invoke("check-connect-account", {
         body: {
           accountId: stripeAccountId,
         },
       });
+      
+      console.log("Stripe status check response:", { data, error });
       
       if (error) {
         throw new Error(error.message);

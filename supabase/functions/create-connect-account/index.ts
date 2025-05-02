@@ -8,8 +8,14 @@ const supabaseUrl = Deno.env.get("SUPABASE_URL") as string;
 const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") as string;
 const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
+// Get Stripe secret key from environment
+const stripeSecretKey = Deno.env.get("STRIPE_SECRET_KEY");
+if (!stripeSecretKey) {
+  console.error("STRIPE_SECRET_KEY is not set in environment variables");
+}
+
 // Initialize Stripe
-const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
+const stripe = new Stripe(stripeSecretKey || "", {
   apiVersion: "2023-10-16",
 });
 
@@ -32,36 +38,66 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    const { userId, email, name, redirectUrl }: ConnectAccountRequest = await req.json();
+    // Check if Stripe is configured
+    if (!stripeSecretKey) {
+      throw new Error("Stripe is not configured. Please set up STRIPE_SECRET_KEY in edge function secrets.");
+    }
+
+    let requestData: ConnectAccountRequest;
+    
+    try {
+      requestData = await req.json();
+    } catch (e) {
+      console.error("Failed to parse request JSON:", e);
+      throw new Error("Invalid request format. Please provide JSON data.");
+    }
+    
+    const { userId, email, name, redirectUrl } = requestData;
+
+    if (!userId || !email || !redirectUrl) {
+      throw new Error("Missing required fields: userId, email, or redirectUrl");
+    }
 
     console.log("Creating Stripe Connect account for:", { userId, email, name });
 
     // Create a Stripe Connect Express account
-    const account = await stripe.accounts.create({
-      type: "express",
-      email,
-      capabilities: {
-        transfers: { requested: true },
-        card_payments: { requested: true },
-      },
-      business_type: "individual",
-      business_profile: {
-        name: name || "Salon Owner",
-      },
-      metadata: {
-        user_id: userId
-      }
-    });
+    let account;
+    try {
+      account = await stripe.accounts.create({
+        type: "express",
+        email,
+        capabilities: {
+          transfers: { requested: true },
+          card_payments: { requested: true },
+        },
+        business_type: "individual",
+        business_profile: {
+          name: name || "Salon Owner",
+        },
+        metadata: {
+          user_id: userId
+        }
+      });
+    } catch (stripeError: any) {
+      console.error("Stripe account creation error:", stripeError);
+      throw new Error(`Stripe account creation failed: ${stripeError.message}`);
+    }
 
     console.log("Created Stripe Connect account:", account.id);
 
     // Create an account link for onboarding
-    const accountLink = await stripe.accountLinks.create({
-      account: account.id,
-      refresh_url: redirectUrl,
-      return_url: redirectUrl,
-      type: "account_onboarding",
-    });
+    let accountLink;
+    try {
+      accountLink = await stripe.accountLinks.create({
+        account: account.id,
+        refresh_url: redirectUrl,
+        return_url: redirectUrl,
+        type: "account_onboarding",
+      });
+    } catch (linkError: any) {
+      console.error("Stripe account link creation error:", linkError);
+      throw new Error(`Failed to create onboarding link: ${linkError.message}`);
+    }
 
     console.log("Created account link with URL:", accountLink.url);
 
@@ -80,7 +116,11 @@ const handler = async (req: Request): Promise<Response> => {
     console.error("Error creating Stripe Connect account:", error);
     
     return new Response(
-      JSON.stringify({ success: false, error: error.message }),
+      JSON.stringify({ 
+        success: false, 
+        error: error.message,
+        errorDetails: error.toString()
+      }),
       {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

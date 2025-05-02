@@ -58,7 +58,7 @@ export interface Booking {
   hairdresser?: {
     full_name: string;
     email: string;
-  };
+  } | null;
   // Additional fields used in UI
   client_name?: string;
   client_email?: string;

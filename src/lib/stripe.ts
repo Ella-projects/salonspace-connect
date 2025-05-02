@@ -7,7 +7,7 @@ const stripePublishableKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || 'pk_
 
 // For production, you should ensure the key is actually set
 if (!import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY) {
-  console.warn('⚠️ Stripe publishable key is missing. Using a placeholder key for development. Payments will work for testing but will not process real charges. Set VITE_STRIPE_PUBLISHABLE_KEY in your environment.');
+  console.warn('⚠️ Stripe publishable key is missing. Set VITE_STRIPE_PUBLISHABLE_KEY in your environment variables.');
 }
 
 // Initialize Stripe with error handling
