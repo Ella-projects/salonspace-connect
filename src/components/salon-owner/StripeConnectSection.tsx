@@ -48,25 +48,30 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
       const simulatedAccountId = `acct_${Math.random().toString(36).substring(2, 15)}`;
       
       // Store the account ID immediately to avoid losing it
-      const { error: dbError } = await supabase
-        .from('salon_payment_details')
-        .upsert({
-          user_id: profile.id as string,
-          stripe_account_id: simulatedAccountId,
-          stripe_account_status: 'pending',
-          updated_at: new Date().toISOString(),
-          // Include these fields with empty values to satisfy DB requirements
-          account_name: "",
-          account_number: "",
-          bank_name: "", 
-          routing_number: ""
-        }, {
-          onConflict: 'user_id'
-        });
-          
-      if (dbError) {
-        console.error("Error storing Stripe account ID:", dbError);
-        throw new Error(dbError.message);
+      try {
+        const { error: dbError } = await supabase
+          .from('salon_payment_details')
+          .upsert({
+            user_id: profile.id as string,
+            stripe_account_id: simulatedAccountId,
+            stripe_account_status: 'pending',
+            updated_at: new Date().toISOString(),
+            // Include these fields with empty values to satisfy DB requirements
+            account_name: "",
+            account_number: "",
+            bank_name: "", 
+            routing_number: ""
+          }, {
+            onConflict: 'user_id'
+          });
+            
+        if (dbError) {
+          console.error("Error storing Stripe account ID:", dbError);
+          throw new Error(dbError.message);
+        }
+      } catch (dbError) {
+        console.error("Database error:", dbError);
+        throw new Error("Failed to update database");
       }
       
       // Save the simulated ID to session storage for the redirect handler to use
@@ -113,7 +118,12 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
             updated_at: new Date().toISOString(),
           })
           .eq('user_id', profile?.id)
-          .then(() => {
+          .then(({ error }) => {
+            if (error) {
+              console.error('Error updating status in database:', error);
+              throw error;
+            }
+            
             // Update local state
             setStripeAccountStatus('active');
             
@@ -124,6 +134,11 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
           })
           .catch(error => {
             console.error('Error updating status in database:', error);
+            toast({
+              title: "Error updating status",
+              description: "Could not update your account status. Please try again.",
+              variant: "destructive",
+            });
           })
           .finally(() => {
             setIsLoading(false);
