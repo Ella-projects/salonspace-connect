@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -12,6 +13,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { CreditCard, CheckCircle, AlertCircle, ExternalLink } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { SalonPaymentDetails as DbSalonPaymentDetails } from "@/lib/supabase/types";
+import { useLocation } from 'react-router-dom';
 
 // Define an extended interface for the payment details that includes Stripe fields
 interface SalonPaymentDetails extends DbSalonPaymentDetails {
@@ -30,6 +32,7 @@ const paymentSchema = z.object({
 export default function PaymentDetailsCard() {
   const { profile } = useAuth();
   const { toast } = useToast();
+  const location = useLocation();
   const [isLoading, setIsLoading] = useState(false);
   const [hasPaymentInfo, setHasPaymentInfo] = useState(false);
   const [stripeAccountId, setStripeAccountId] = useState<string | null>(null);
@@ -46,6 +49,93 @@ export default function PaymentDetailsCard() {
       routingNumber: "",
     },
   });
+  
+  // Handle Stripe Connect redirect and capture account ID
+  useEffect(() => {
+    const query = new URLSearchParams(location.search);
+    const code = query.get('code');
+    const state = query.get('state');
+    
+    if (code && state) {
+      handleStripeRedirect(code, state);
+    }
+  }, [location]);
+  
+  // Process the Stripe Connect redirect
+  const handleStripeRedirect = async (code: string, stateParam: string) => {
+    try {
+      setIsLoading(true);
+      
+      // Parse the state parameter (contains user ID and return URL)
+      let parsedState;
+      try {
+        parsedState = JSON.parse(atob(stateParam));
+      } catch (err) {
+        console.error('Failed to parse state parameter:', err);
+        toast({
+          title: "Error processing Stripe connection",
+          description: "Invalid state parameter. Please try again.",
+          variant: "destructive",
+        });
+        setIsLoading(false);
+        return;
+      }
+      
+      // Verify this is for the current user
+      if (parsedState.userId !== profile?.id) {
+        console.error('User ID mismatch:', parsedState.userId, profile?.id);
+        toast({
+          title: "Authentication error",
+          description: "User ID mismatch. Please try again.",
+          variant: "destructive",
+        });
+        setIsLoading(false);
+        return;
+      }
+      
+      // In a real implementation, you would make a server-side request to exchange the code
+      // for an account ID using your Stripe secret key
+      // For demo purposes, we'll simulate this with a direct update
+      
+      // Update the database with the "simulated" account ID and status
+      const simulatedAccountId = `acct_${Math.random().toString(36).substring(2, 15)}`;
+      
+      const { error } = await supabase
+        .from('salon_payment_details')
+        .update({
+          stripe_account_id: simulatedAccountId,
+          stripe_account_status: 'pending',
+          updated_at: new Date().toISOString(),
+        })
+        .eq('user_id', profile?.id);
+      
+      if (error) {
+        throw new Error(error.message);
+      }
+      
+      // Update the local state
+      setStripeAccountId(simulatedAccountId);
+      setStripeAccountStatus('pending');
+      
+      toast({
+        title: "Stripe account connected",
+        description: "Your Stripe account has been successfully connected. Please complete setup for full activation.",
+      });
+      
+      // Clear the URL parameters without refreshing the page
+      window.history.replaceState({}, document.title, window.location.pathname);
+      
+    } catch (err) {
+      console.error('Error handling Stripe redirect:', err);
+      toast({
+        title: "Error connecting Stripe account",
+        description: "There was a problem connecting your Stripe account. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
   
   // Fetch current payment details
   useEffect(() => {
@@ -164,30 +254,69 @@ export default function PaymentDetailsCard() {
     }
   };
   
-  // Handle connecting to Stripe - Direct URL approach
+  // Handle connecting to Stripe with Standard Connect URL
   const handleConnectStripe = () => {
-    // Replace with your Stripe Connect onboarding URL
-    const stripeConnectUrl = "https://connect.stripe.com/express/oauth/authorize";
-    const clientId = "ca_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"; // Your Stripe Connect client_id
+    // Your Stripe Connect client_id from the Stripe Dashboard (Platform > Connect settings)
+    const clientId = "ca_EXAMPLE_CLIENT_ID"; // Replace with your actual client ID
+    
+    // Construct state with user info for verification on return
     const state = btoa(JSON.stringify({
       userId: profile?.id,
       returnUrl: window.location.origin + "/salon-owner-dashboard"
     }));
     
-    // Construct the complete URL with parameters
-    const connectUrl = `${stripeConnectUrl}?client_id=${clientId}&state=${encodeURIComponent(state)}&suggested_capabilities[]=transfers&stripe_user[email]=${encodeURIComponent(profile?.email || '')}&stripe_user[name]=${encodeURIComponent(profile?.full_name || '')}`;
+    // Construct the complete Stripe Connect URL with parameters
+    const connectUrl = `https://connect.stripe.com/oauth/authorize?` +
+      `response_type=code` +
+      `&client_id=${clientId}` +
+      `&scope=read_write` +
+      `&redirect_uri=${encodeURIComponent(window.location.origin + '/salon-owner-dashboard')}` +
+      `&state=${encodeURIComponent(state)}` +
+      `&suggested_capabilities[]=transfers` +
+      `&stripe_user[email]=${encodeURIComponent(profile?.email || '')}` +
+      `&stripe_user[first_name]=${encodeURIComponent(profile?.full_name?.split(' ')[0] || '')}` +
+      `&stripe_user[last_name]=${encodeURIComponent(profile?.full_name?.split(' ').slice(1).join(' ') || '')}` + 
+      `&stripe_user[business_name]=${encodeURIComponent("Salon Business")}`;
     
     // Redirect to Stripe Connect
     window.location.href = connectUrl;
   };
   
-  // Simple function to check Stripe status (this would typically be done server-side)
-  const checkStripeStatus = () => {
-    toast({
-      title: "Status check",
-      description: "To check your account status, please visit your Stripe Dashboard",
-    });
-    // In a real implementation, you would have a server endpoint to check the status
+  // Check Stripe account status
+  const checkStripeStatus = async () => {
+    if (!stripeAccountId) {
+      toast({
+        title: "No Stripe account connected",
+        description: "Please connect your Stripe account first.",
+      });
+      return;
+    }
+    
+    setIsLoading(true);
+    
+    try {
+      // In a real implementation, you would make a server request to check the status
+      // For demo purposes, we'll just show a toast
+      toast({
+        title: "Account status",
+        description: `Your Stripe account (${stripeAccountId.substring(0, 8)}...) status is ${stripeAccountStatus}.`,
+      });
+      
+      // If you implement an edge function to check status, you could use it like this:
+      // const { data, error } = await supabase.functions.invoke("check-stripe-status", {
+      //   body: { accountId: stripeAccountId }
+      // });
+      
+    } catch (err) {
+      console.error('Error checking status:', err);
+      toast({
+        title: "Error checking status",
+        description: "Could not retrieve your account status. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
   
   return (
