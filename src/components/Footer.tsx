@@ -1,3 +1,4 @@
+
 import { ArrowRight, Instagram, Twitter, Facebook, Linkedin, Mail } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -114,9 +115,9 @@ const Footer = () => {
               © {currentYear} Beauty Connect. All rights reserved.
             </p>
             <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-6 items-center">
-              <a href="#" className="text-xs sm:text-sm text-primary-foreground/70 hover:text-white transition-colors">Privacy Policy</a>
-              <a href="#" className="text-xs sm:text-sm text-primary-foreground/70 hover:text-white transition-colors">Terms of Service</a>
-              <a href="#" className="text-xs sm:text-sm text-primary-foreground/70 hover:text-white transition-colors">Cookies</a>
+              <Link to="/privacy" className="text-xs sm:text-sm text-primary-foreground/70 hover:text-white transition-colors">Privacy Policy</Link>
+              <Link to="/terms" className="text-xs sm:text-sm text-primary-foreground/70 hover:text-white transition-colors">Terms of Service</Link>
+              <Link to="/cookies" className="text-xs sm:text-sm text-primary-foreground/70 hover:text-white transition-colors">Cookies</Link>
             </div>
           </div>
         </div>
