@@ -24,7 +24,7 @@ export default function Header({ handleSignOut, fullName }: HeaderProps) {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Building className="h-5 w-5 text-accent" />
-            <span className="font-semibold text-lg">HairSpace</span>
+            <span className="font-semibold text-lg">Beauty Connect</span>
           </div>
           
           <div className="flex items-center gap-3">
