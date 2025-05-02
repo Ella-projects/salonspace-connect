@@ -38,9 +38,9 @@ const NavBar = () => {
 
   const getProfileUrl = () => {
     if (profile?.role === 'salon_owner') {
-      return '/salon-owner';
+      return '/salon-owner-dashboard'; // Fixed: changed from '/salon-owner' to '/salon-owner-dashboard'
     } else if (profile?.role === 'hairdresser') {
-      return '/hairdresser';
+      return '/hairdresser-dashboard'; // Ensure consistency with hairdresser route too
     }
     return '/';
   };

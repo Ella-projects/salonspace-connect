@@ -12,6 +12,7 @@ import SignupPage from "./pages/auth/Signup";
 import ConfirmSignupPage from "./pages/auth/ConfirmSignup";
 import SalonListingsPage from "./pages/SalonListingsPage";
 import SalonOwnerDashboard from "./pages/SalonOwnerDashboard";
+import SalonOwnerRedirect from "./pages/SalonOwnerRedirect";
 import HairdresserDashboard from "./pages/HairdresserDashboard";
 import ListSalonPage from "./pages/ListSalonPage";
 import EditProfile from "./pages/hairdresser/EditProfile";
@@ -46,6 +47,7 @@ function App() {
                 <Route path="/list-salon" element={<ListSalonPage />} />
                 <Route path="/salon-listings" element={<SalonListingsPage />} />
                 <Route path="/salon-owner-dashboard" element={<SalonOwnerDashboard />} />
+                <Route path="/salon-owner" element={<SalonOwnerRedirect />} />
                 <Route path="/hairdresser-dashboard" element={<HairdresserDashboard />} />
                 <Route path="/hairdresser/edit-profile" element={<EditProfile />} />
                 <Route path="/auth/login" element={<LoginPage />} />
