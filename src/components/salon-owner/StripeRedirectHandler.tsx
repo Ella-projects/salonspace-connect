@@ -66,11 +66,14 @@ const StripeRedirectHandler: React.FC<StripeRedirectHandlerProps> = ({
       }
       
       try {
+        // Use the hosted redirect URI when exchanging the code
+        const redirectUri = "https://connect.stripe.com/hosted/oauth";
+        
         // Call the Supabase Edge Function to exchange the code for an account ID
         const { data, error } = await supabase.functions.invoke("check-connect-account", {
           body: { 
             code: code,
-            redirectUri: parsedState.returnUrl
+            redirectUri: redirectUri
           }
         });
         

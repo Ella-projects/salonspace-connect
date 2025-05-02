@@ -32,13 +32,16 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
     // Your actual Stripe Connect client ID
     const clientId = "ca_SEQRDXMYPLHCQxrdbdOMVf8YNy9sTDCd"; 
     
-    // Determine the redirect URL - use the current origin with the salon-owner-dashboard path
-    const redirectUrl = `${window.location.origin}/salon-owner-dashboard`;
+    // Use the redirect URI that's registered with your Stripe application
+    // This should be an allowed URI in your Stripe Connect application settings
+    const redirectUrl = "https://connect.stripe.com/hosted/oauth";
     
     // Construct state with user info for verification on return
+    // We'll still include the actual return URL we want in the state
+    const actualReturnUrl = `${window.location.origin}/salon-owner-dashboard`;
     const state = btoa(JSON.stringify({
       userId: profile?.id,
-      returnUrl: redirectUrl
+      returnUrl: actualReturnUrl
     }));
     
     // Construct the complete Stripe Connect URL with parameters
