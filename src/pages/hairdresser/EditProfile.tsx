@@ -18,11 +18,11 @@ export default function EditProfilePage() {
   };
 
   const handleProfileUpdated = () => {
-    navigate("/hairdresser");
+    navigate("/hairdresser-dashboard");
   };
 
   const handleCancel = () => {
-    navigate("/hairdresser");
+    navigate("/hairdresser-dashboard");
   };
 
   if (loading) {

@@ -1,10 +1,11 @@
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import ErrorState from "@/components/shared/ErrorState";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import LoadingState from "@/components/shared/LoadingState";
 
 // Import hairdresser components
 import Header from "@/components/hairdresser/Header";
@@ -12,19 +13,31 @@ import SalonSpaces from "@/components/hairdresser/SalonSpaces";
 import MessagingPanel from "@/components/messaging/MessagingPanel";
 
 export default function HairdresserDashboard() {
-  const { profile, signOut } = useAuth();
+  const { profile, signOut, loading } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("spaces");
+
+  useEffect(() => {
+    // If no user is logged in, redirect to login
+    if (!loading && !profile) {
+      navigate("/auth/login");
+    }
+  }, [loading, profile, navigate]);
 
   const handleSignOut = async () => {
     await signOut();
     navigate("/");
   };
 
+  // Show loading while checking auth
+  if (loading) {
+    return <LoadingState />;
+  }
+
   // If no profile, show error
   if (!profile) {
-    return <ErrorState message="Unable to load your profile. Please try logging in again." />;
+    return <ErrorState message="Please log in to access this page" />;
   }
 
   return (

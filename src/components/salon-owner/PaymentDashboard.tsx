@@ -9,7 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { CreditCard, DollarSign, FileText, RefreshCw, AlertCircle } from "lucide-react";
 import { format } from "date-fns";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Booking, SalonPaymentDetails } from "@/lib/supabase/types";
+import { Booking } from "@/lib/supabase/types";
 
 interface PaymentRecord {
   id: string;
@@ -85,11 +85,11 @@ export default function PaymentDashboard() {
           
           if (typeof item.hairdresser === 'object' && item.hairdresser !== null) {
             // Check if the hairdresser object has the required properties
-            // This fixes the TypeScript errors by ensuring we only access properties that exist
-            if ('full_name' in item.hairdresser && 'email' in item.hairdresser) {
+            const hairdresserObj = item.hairdresser as any; // Use 'any' temporarily to avoid TS errors
+            if (hairdresserObj && 'full_name' in hairdresserObj && 'email' in hairdresserObj) {
               hairdresserData = {
-                full_name: String(item.hairdresser.full_name),
-                email: String(item.hairdresser.email)
+                full_name: String(hairdresserObj.full_name || ''),
+                email: String(hairdresserObj.email || '')
               };
             }
           }

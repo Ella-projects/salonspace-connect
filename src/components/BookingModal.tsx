@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { X, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -99,7 +98,8 @@ export default function BookingModal({
         date,
         amount,
         bookingReference,
-        salonName
+        salonName,
+        salonOwnerId
       });
       
       // Check if user is a hairdresser
@@ -121,8 +121,8 @@ export default function BookingModal({
           userName: profile?.full_name
         }));
         
-        // Proceed to payment
-        await initiatePayment(amount, description);
+        // Proceed to payment, passing the salon ID and owner ID for direct charging
+        await initiatePayment(amount, description, salonId, salonOwnerId);
       } else {
         toast({
           title: "Role Error",

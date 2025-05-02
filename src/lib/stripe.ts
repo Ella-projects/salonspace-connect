@@ -1,14 +1,8 @@
 
 import { loadStripe } from '@stripe/stripe-js';
 
-// This should be your Stripe publishable key from the Stripe dashboard
-// For development, you can use a test key that starts with 'pk_test_'
-const stripePublishableKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || 'pk_test_TYooMQauvdEDq54NiTphI7jx';
-
-// For production, you should ensure the key is actually set
-if (!import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY) {
-  console.warn('⚠️ Stripe publishable key is missing. Using a placeholder key for development. Payments will work for testing but will not process real charges. Set VITE_STRIPE_PUBLISHABLE_KEY in your environment.');
-}
+// Hardcoded Stripe publishable key for demo purposes
+const stripePublishableKey = 'pk_test_TYooMQauvdEDq54NiTphI7jx';
 
 // Initialize Stripe with error handling
 let stripePromiseInstance;
@@ -33,6 +27,43 @@ export async function createPaymentIntent(data: {
     clientSecret: 'demo_secret_' + Math.random().toString(36).substring(2, 15),
     id: 'demo_intent_' + Math.random().toString(36).substring(2, 15),
   };
+}
+
+// Function to verify Stripe Connect account status
+export async function verifyConnectAccount(accountId: string) {
+  try {
+    // In a production app, this would call your Supabase Edge Function
+    const response = await fetch('/api/verify-connect-account', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ accountId }),
+    }).catch(() => null);
+
+    if (!response || !response.ok) {
+      // If API call fails, use demo mode
+      console.log('Using demo mode for account verification');
+      return {
+        accountId,
+        status: 'pending',
+        detailsSubmitted: true,
+        payoutsEnabled: false,
+      };
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Account verification error:', error);
+    
+    // For demo purposes only - in production, don't return fake data
+    return {
+      accountId,
+      status: 'pending',
+      detailsSubmitted: true,
+      payoutsEnabled: false,
+    };
+  }
 }
 
 // This function would be used in a real implementation with a backend

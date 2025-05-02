@@ -11,18 +11,30 @@ interface SalonFormActionsProps {
   onSubmit: () => void;
   dateRange?: DateRange;
   formValues?: SalonFormValues;
+  isDisabled?: boolean;
 }
 
 export function SalonFormActions({ 
   isSubmitting, 
   onSubmit,
   dateRange,
-  formValues
+  formValues,
+  isDisabled = false
 }: SalonFormActionsProps) {
   const navigate = useNavigate();
   const { toast } = useToast();
   
   const handleSubmit = () => {
+    // Check if form is disabled (no Stripe)
+    if (isDisabled) {
+      toast({
+        title: "Stripe connection required",
+        description: "Please connect your Stripe account before listing your salon.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     // Only validate dateRange if hasAvailability is true
     if (formValues?.hasAvailability && (!dateRange?.from)) {
       toast({
@@ -50,7 +62,7 @@ export function SalonFormActions({
         type="button"
         onClick={handleSubmit}
         className="sm:min-w-[120px]"
-        disabled={isSubmitting}
+        disabled={isSubmitting || isDisabled}
       >
         {isSubmitting ? (
           <>

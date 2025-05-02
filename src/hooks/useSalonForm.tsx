@@ -8,6 +8,7 @@ import { SalonFormValues } from "@/components/salon/SalonForm";
 import { createSalon } from "@/lib/supabase/salons";
 import { convertDateRangeForStorage } from "@/lib/supabase/utils";
 import { uploadSalonPhoto, addSalonPhoto } from "@/lib/supabase/photos";
+import { supabase } from "@/integrations/supabase/client";
 
 export function useSalonForm() {
   const navigate = useNavigate();
@@ -27,6 +28,27 @@ export function useSalonForm() {
         variant: "destructive",
       });
       navigate("/auth/login");
+      return;
+    }
+
+    // Check if user has connected a Stripe account
+    const { data: stripeAccount, error: stripeError } = await supabase
+      .from('salon_payment_details')
+      .select('stripe_account_id, stripe_account_status')
+      .eq('user_id', user.id)
+      .maybeSingle();
+      
+    if (stripeError) {
+      console.error("Error checking Stripe account:", stripeError);
+    }
+    
+    // Validate Stripe account connection
+    if (!stripeAccount?.stripe_account_id) {
+      toast({
+        title: "Stripe connection required",
+        description: "You must connect your Stripe account before listing a salon.",
+        variant: "destructive",
+      });
       return;
     }
 

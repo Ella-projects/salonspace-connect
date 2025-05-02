@@ -21,7 +21,7 @@ const Footer = () => {
               Ready to Transform Your Salon Experience?
             </h2>
             <p className="text-base sm:text-lg text-primary-foreground/80 max-w-2xl mx-auto mb-8 sm:mb-10 relative z-10">
-              Join thousands of salon professionals already using SalonSpace to connect, collaborate, and grow their businesses
+              Join thousands of salon professionals already using Beauty Connect to connect, collaborate, and grow their businesses
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4 relative z-10">
               <Link to="/auth/signup">
@@ -29,7 +29,7 @@ const Footer = () => {
                   Get Started
                 </Button>
               </Link>
-              <Link to="/auth/login">
+              <Link to="/contact">
                 <Button size={isMobile ? "default" : "lg"} variant="ghost" className="text-white border border-white/20 hover:bg-white/10 w-full sm:w-auto min-w-[160px]">
                   Contact Sales <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
@@ -46,7 +46,7 @@ const Footer = () => {
             <div className="lg:col-span-1">
               <Link to="/" className="inline-block mb-5 sm:mb-6">
                 <span className="text-xl font-display font-semibold tracking-tighter">
-                  SalonSpace
+                  Beauty Connect
                 </span>
               </Link>
               <p className="text-sm sm:text-base text-primary-foreground/70 mb-6">
@@ -71,7 +71,7 @@ const Footer = () => {
             <div>
               <h3 className="text-base sm:text-lg font-semibold mb-4 sm:mb-5">For Hairdressers</h3>
               <ul className="space-y-3">
-                <li><a href="/search" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Find a Space</a></li>
+                <li><Link to="/search" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Find a Space</Link></li>
                 <li><a href="#how-it-works" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">How It Works</a></li>
                 <li><a href="#" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Pricing</a></li>
                 <li><a href="#" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Resources</a></li>
@@ -81,7 +81,7 @@ const Footer = () => {
             <div>
               <h3 className="text-base sm:text-lg font-semibold mb-4 sm:mb-5">For Salon Owners</h3>
               <ul className="space-y-3">
-                <li><a href="/list-salon" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">List Your Space</a></li>
+                <li><Link to="/list-salon" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">List Your Space</Link></li>
                 <li><a href="#testimonials" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Success Stories</a></li>
                 <li><a href="#" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Partner Program</a></li>
                 <li><a href="#" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Business Tools</a></li>
@@ -91,14 +91,14 @@ const Footer = () => {
             <div>
               <h3 className="text-base sm:text-lg font-semibold mb-4 sm:mb-5">Company</h3>
               <ul className="space-y-3">
-                <li><a href="#" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">About Us</a></li>
-                <li><a href="#" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Careers</a></li>
+                <li><Link to="/about-us" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">About Us</Link></li>
+                <li><Link to="/contact" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Contact</Link></li>
                 <li><a href="#" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Blog</a></li>
-                <li><a href="#" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Contact</a></li>
+                <li><a href="#" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Careers</a></li>
               </ul>
             </div>
             
-            {/* New Sitemap Column */}
+            {/* Sitemap Column */}
             <div>
               <h3 className="text-base sm:text-lg font-semibold mb-4 sm:mb-5">Sitemap</h3>
               <ul className="space-y-3">
@@ -112,12 +112,12 @@ const Footer = () => {
           
           <div className="mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row justify-between items-center">
             <p className="text-xs sm:text-sm text-primary-foreground/70 mb-4 sm:mb-0">
-              © {currentYear} SalonSpace. All rights reserved.
+              © {currentYear} Beauty Connect. All rights reserved.
             </p>
             <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-6 items-center">
-              <a href="#" className="text-xs sm:text-sm text-primary-foreground/70 hover:text-white transition-colors">Privacy Policy</a>
-              <a href="#" className="text-xs sm:text-sm text-primary-foreground/70 hover:text-white transition-colors">Terms of Service</a>
-              <a href="#" className="text-xs sm:text-sm text-primary-foreground/70 hover:text-white transition-colors">Cookies</a>
+              <Link to="/privacy" className="text-xs sm:text-sm text-primary-foreground/70 hover:text-white transition-colors">Privacy Policy</Link>
+              <Link to="/terms" className="text-xs sm:text-sm text-primary-foreground/70 hover:text-white transition-colors">Terms of Service</Link>
+              <Link to="/cookies" className="text-xs sm:text-sm text-primary-foreground/70 hover:text-white transition-colors">Cookies</Link>
             </div>
           </div>
         </div>
