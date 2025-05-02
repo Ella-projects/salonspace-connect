@@ -164,129 +164,30 @@ export default function PaymentDetailsCard() {
     }
   };
   
-  // Handle connecting to Stripe
-  const handleConnectStripe = async () => {
-    try {
-      setIsLoading(true);
-      console.log("Starting Stripe Connect process");
-      
-      const { data: userData } = await supabase.auth.getUser();
-      if (!userData?.user) {
-        throw new Error("User not authenticated");
-      }
-      
-      console.log("Calling create-connect-account edge function");
-      const { data, error } = await supabase.functions.invoke("create-connect-account", {
-        body: {
-          userId: profile?.id,
-          email: userData.user.email,
-          name: profile?.full_name || 'Salon Owner',
-          redirectUrl: `${window.location.origin}/salon-owner-dashboard`,
-        },
-      });
-      
-      console.log("Edge function response:", { data, error });
-      
-      if (error) {
-        throw new Error(error.message);
-      }
-      
-      if (!data || !data.accountId || !data.accountLinkUrl) {
-        throw new Error("Invalid response from Stripe Connect: Missing account data");
-      }
-      
-      // Save the Stripe account ID to the database
-      console.log("Saving Stripe account ID to database:", data.accountId);
-      const { error: upsertError } = await supabase
-        .from('salon_payment_details')
-        .upsert({
-          user_id: profile?.id as string,
-          stripe_account_id: data.accountId,
-          stripe_account_status: 'pending',
-          account_name: form.getValues('accountName') || 'Default Account',
-          account_number: await getCurrentAccountNumber() || '000000000000', 
-          bank_name: form.getValues('bankName') || 'Default Bank',
-          routing_number: await getCurrentRoutingNumber() || '000000000',
-          updated_at: new Date().toISOString(),
-        }, { onConflict: 'user_id' });
-      
-      if (upsertError) {
-        console.error("Error saving Stripe account ID:", upsertError);
-        throw new Error(upsertError.message);
-      }
-      
-      console.log("Redirecting to Stripe Connect onboarding:", data.accountLinkUrl);
-      // Redirect to Stripe Connect onboarding
-      window.location.href = data.accountLinkUrl;
-      
-    } catch (err) {
-      console.error('Error connecting to Stripe:', err);
-      toast({
-        title: "Connection error",
-        description: "Failed to connect with Stripe. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
+  // Handle connecting to Stripe - Direct URL approach
+  const handleConnectStripe = () => {
+    // Replace with your Stripe Connect onboarding URL
+    const stripeConnectUrl = "https://connect.stripe.com/express/oauth/authorize";
+    const clientId = "ca_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"; // Your Stripe Connect client_id
+    const state = btoa(JSON.stringify({
+      userId: profile?.id,
+      returnUrl: window.location.origin + "/salon-owner-dashboard"
+    }));
+    
+    // Construct the complete URL with parameters
+    const connectUrl = `${stripeConnectUrl}?client_id=${clientId}&state=${encodeURIComponent(state)}&suggested_capabilities[]=transfers&stripe_user[email]=${encodeURIComponent(profile?.email || '')}&stripe_user[name]=${encodeURIComponent(profile?.full_name || '')}`;
+    
+    // Redirect to Stripe Connect
+    window.location.href = connectUrl;
   };
   
-  // Enhanced check Stripe status function with better error handling
-  const checkStripeStatus = async () => {
-    try {
-      if (!stripeAccountId) {
-        toast({
-          title: "No Stripe account",
-          description: "You need to connect to Stripe first.",
-          variant: "destructive",
-        });
-        return;
-      }
-      
-      setIsLoading(true);
-      console.log("Checking Stripe account status for:", stripeAccountId);
-      
-      const { data, error } = await supabase.functions.invoke("check-connect-account", {
-        body: {
-          accountId: stripeAccountId,
-        },
-      });
-      
-      console.log("Stripe status check response:", { data, error });
-      
-      if (error) {
-        throw new Error(error.message);
-      }
-      
-      setStripeAccountStatus(data.status);
-      
-      // Update the status in the database
-      const { error: updateError } = await supabase
-        .from('salon_payment_details')
-        .update({
-          stripe_account_status: data.status,
-        } as Partial<SalonPaymentDetails>)
-        .eq('user_id', profile?.id);
-      
-      if (updateError) {
-        console.error('Error updating Stripe status:', updateError);
-      }
-      
-      toast({
-        title: "Status updated",
-        description: `Your Stripe account status: ${data.status}`,
-      });
-      
-    } catch (err) {
-      console.error('Error checking Stripe status:', err);
-      toast({
-        title: "Status check failed",
-        description: "Could not check your Stripe account status.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
+  // Simple function to check Stripe status (this would typically be done server-side)
+  const checkStripeStatus = () => {
+    toast({
+      title: "Status check",
+      description: "To check your account status, please visit your Stripe Dashboard",
+    });
+    // In a real implementation, you would have a server endpoint to check the status
   };
   
   return (
