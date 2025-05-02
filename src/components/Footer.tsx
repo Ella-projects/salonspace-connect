@@ -1,3 +1,4 @@
+
 import { ArrowRight, Instagram, Twitter, Facebook, Linkedin, Mail } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -28,7 +29,7 @@ const Footer = () => {
                   Get Started
                 </Button>
               </Link>
-              <Link to="/auth/login">
+              <Link to="/contact">
                 <Button size={isMobile ? "default" : "lg"} variant="ghost" className="text-white border border-white/20 hover:bg-white/10 w-full sm:w-auto min-w-[160px]">
                   Contact Sales <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
@@ -90,14 +91,14 @@ const Footer = () => {
             <div>
               <h3 className="text-base sm:text-lg font-semibold mb-4 sm:mb-5">Company</h3>
               <ul className="space-y-3">
-                <li><a href="#" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">About Us</a></li>
-                <li><a href="#" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Careers</a></li>
+                <li><Link to="/about-us" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">About Us</Link></li>
+                <li><Link to="/contact" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Contact</Link></li>
                 <li><a href="#" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Blog</a></li>
-                <li><a href="#" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Contact</a></li>
+                <li><a href="#" className="text-sm text-primary-foreground/70 hover:text-white transition-colors">Careers</a></li>
               </ul>
             </div>
             
-            {/* New Sitemap Column */}
+            {/* Sitemap Column */}
             <div>
               <h3 className="text-base sm:text-lg font-semibold mb-4 sm:mb-5">Sitemap</h3>
               <ul className="space-y-3">
