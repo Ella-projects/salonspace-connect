@@ -7,13 +7,17 @@ interface PaymentFormProps {
   description: string;
   onSuccess?: () => void;
   onCancel?: () => void;
+  salonId?: string;
+  salonOwnerId?: string;
 }
 
 const PaymentForm: React.FC<PaymentFormProps> = ({ 
   amount, 
   description, 
   onSuccess, 
-  onCancel 
+  onCancel,
+  salonId,
+  salonOwnerId
 }) => {
   return (
     <div className="w-full max-w-md mx-auto">
@@ -21,7 +25,9 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
         amount={amount} 
         description={description} 
         onSuccess={onSuccess} 
-        onCancel={onCancel} 
+        onCancel={onCancel}
+        salonId={salonId}
+        salonOwnerId={salonOwnerId}
       />
     </div>
   );

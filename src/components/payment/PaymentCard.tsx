@@ -4,27 +4,32 @@ import { CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { createPaymentIntent } from '@/lib/stripe';
 import { AlertCircle } from 'lucide-react';
+import { usePayment } from '@/contexts/PaymentContext';
 
 interface PaymentCardProps {
   amount: number;
   onSuccess?: () => void;
   onCancel?: () => void;
   description: string;
+  salonId?: string;
+  salonOwnerId?: string;
 }
 
 const PaymentCard: React.FC<PaymentCardProps> = ({ 
   amount, 
   onSuccess, 
   onCancel,
-  description 
+  description,
+  salonId,
+  salonOwnerId
 }) => {
   const stripe = useStripe();
   const elements = useElements();
   const [loading, setLoading] = useState(false);
   const [stripeReady, setStripeReady] = useState(false);
   const { toast } = useToast();
+  const { initiatePayment } = usePayment();
 
   useEffect(() => {
     // Check if Stripe is properly initialized
@@ -45,11 +50,10 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
       return;
     }
 
-    const cardElement = elements.getElement(CardElement);
-    if (!cardElement) {
+    if (!salonId || !salonOwnerId) {
       toast({
-        title: "Card element not found",
-        description: "Please refresh the page and try again.",
+        title: "Missing information",
+        description: "Salon information is required for payment processing.",
         variant: "destructive",
       });
       return;
@@ -58,29 +62,19 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
     setLoading(true);
 
     try {
-      // Create payment intent
-      const { clientSecret } = await createPaymentIntent({
-        amount,
-        currency: 'usd',
-        description,
-      });
-
-      // For demo purposes, we'll simulate a successful payment
-      setTimeout(() => {
-        toast({
-          title: "Payment successful",
-          description: `Your payment of $${(amount / 100).toFixed(2)} was processed successfully.`,
-        });
-        
-        if (onSuccess) onSuccess();
-      }, 1500);
+      // We now use the initiatePayment method from the PaymentContext
+      // which handles the direct Stripe Connect checkout flow
+      await initiatePayment(amount, description, salonId, salonOwnerId);
+      
+      // If we reach here, it means the user is being redirected to Stripe Checkout
+      // The success/cancel handling will be managed by the PaymentContext and redirect URLs
+      
     } catch (error) {
       toast({
         title: "Payment failed",
         description: typeof error === 'string' ? error : "There was an error processing your payment.",
         variant: "destructive",
       });
-    } finally {
       setLoading(false);
     }
   };
