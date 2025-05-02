@@ -18,6 +18,8 @@ export type Database = {
           id: string
           payment_amount: number
           payment_status: string
+          payment_transfer_id: string | null
+          payment_transfer_status: string | null
           reference: string
           salon_id: string
           salon_owner_paid: boolean | null
@@ -33,6 +35,8 @@ export type Database = {
           id?: string
           payment_amount: number
           payment_status?: string
+          payment_transfer_id?: string | null
+          payment_transfer_status?: string | null
           reference: string
           salon_id: string
           salon_owner_paid?: boolean | null
@@ -48,6 +52,8 @@ export type Database = {
           id?: string
           payment_amount?: number
           payment_status?: string
+          payment_transfer_id?: string | null
+          payment_transfer_status?: string | null
           reference?: string
           salon_id?: string
           salon_owner_paid?: boolean | null
@@ -232,6 +238,9 @@ export type Database = {
           created_at: string | null
           id: string
           routing_number: string
+          stripe_account_id: string | null
+          stripe_account_status: string | null
+          stripe_customer_id: string | null
           updated_at: string | null
           user_id: string
         }
@@ -242,6 +251,9 @@ export type Database = {
           created_at?: string | null
           id?: string
           routing_number: string
+          stripe_account_id?: string | null
+          stripe_account_status?: string | null
+          stripe_customer_id?: string | null
           updated_at?: string | null
           user_id: string
         }
@@ -252,6 +264,9 @@ export type Database = {
           created_at?: string | null
           id?: string
           routing_number?: string
+          stripe_account_id?: string | null
+          stripe_account_status?: string | null
+          stripe_customer_id?: string | null
           updated_at?: string | null
           user_id?: string
         }
@@ -361,6 +376,8 @@ export type Database = {
           id: string
           payment_amount: number
           payment_status: string
+          payment_transfer_id: string | null
+          payment_transfer_status: string | null
           reference: string
           salon_id: string
           salon_owner_paid: boolean | null

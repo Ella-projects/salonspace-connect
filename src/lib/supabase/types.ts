@@ -1,3 +1,4 @@
+
 import { Database } from '@/integrations/supabase/types';
 import { DateRange } from 'react-day-picker';
 
