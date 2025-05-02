@@ -14,6 +14,7 @@ import SalonListingsPage from "./pages/SalonListingsPage";
 import SalonOwnerDashboard from "./pages/SalonOwnerDashboard";
 import SalonOwnerRedirect from "./pages/SalonOwnerRedirect";
 import HairdresserDashboard from "./pages/HairdresserDashboard";
+import HairdresserRedirect from "./pages/HairdresserRedirect";
 import ListSalonPage from "./pages/ListSalonPage";
 import EditProfile from "./pages/hairdresser/EditProfile";
 import SearchPage from "./pages/SearchPage";
@@ -49,6 +50,7 @@ function App() {
                 <Route path="/salon-owner-dashboard" element={<SalonOwnerDashboard />} />
                 <Route path="/salon-owner" element={<SalonOwnerRedirect />} />
                 <Route path="/hairdresser-dashboard" element={<HairdresserDashboard />} />
+                <Route path="/hairdresser" element={<HairdresserRedirect />} />
                 <Route path="/hairdresser/edit-profile" element={<EditProfile />} />
                 <Route path="/auth/login" element={<LoginPage />} />
                 <Route path="/auth/signup" element={<SignupPage />} />
