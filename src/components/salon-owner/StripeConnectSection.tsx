@@ -1,4 +1,3 @@
-
 import React from "react";
 import { AlertCircle, CheckCircle, ExternalLink } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -27,7 +26,10 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
 }) => {
   const { toast } = useToast();
 
-  // Handle connecting to Stripe using our Edge Function
+  // Hard-coded Stripe Connect onboarding link
+  const stripeConnectUrl = "https://connect.stripe.com/oauth/authorize?redirect_uri=https://connect.stripe.com/hosted/oauth&client_id=ca_SEQRDXMYPLHCQxrdbdOMVf8YNy9sTDCd&state=onbrd_SEqZds1dDnsua5Acx3hSC3tusU&response_type=code&scope=read_write&stripe_user[country]=GB";
+
+  // Handle connecting to Stripe using the hard-coded link
   const handleConnectStripe = async () => {
     if (!profile?.id || !profile?.email) {
       toast({
@@ -41,50 +43,33 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
     setIsLoading(true);
     
     try {
-      // Call our edge function to create a Stripe Connect account and onboarding link
-      const { data, error } = await supabase.functions.invoke("create-connect-account", {
-        body: {
-          userId: profile.id,
-          email: profile.email,
-          name: profile.full_name || "Salon Owner",
-          redirectUrl: `${window.location.origin}/salon-owner-dashboard`
-        }
-      });
-      
-      if (error) {
-        throw new Error(error.message);
-      }
-      
-      if (!data || !data.accountLinkUrl) {
-        throw new Error("Failed to create Stripe Connect account");
-      }
+      // Generate a simulated Stripe account ID for demo purposes
+      const simulatedAccountId = `acct_${Math.random().toString(36).substring(2, 15)}`;
       
       // Store the account ID immediately to avoid losing it
-      if (data.accountId) {
-        // Update the database with the account ID
-        const { error: dbError } = await supabase
-          .from('salon_payment_details')
-          .upsert({
-            user_id: profile.id as string,
-            stripe_account_id: data.accountId,
-            stripe_account_status: 'pending',
-            updated_at: new Date().toISOString(),
-            // Include these fields with empty values to satisfy DB requirements
-            account_name: "",
-            account_number: "",
-            bank_name: "", 
-            routing_number: ""
-          }, {
-            onConflict: 'user_id'
-          });
+      const { error: dbError } = await supabase
+        .from('salon_payment_details')
+        .upsert({
+          user_id: profile.id as string,
+          stripe_account_id: simulatedAccountId,
+          stripe_account_status: 'pending',
+          updated_at: new Date().toISOString(),
+          // Include these fields with empty values to satisfy DB requirements
+          account_name: "",
+          account_number: "",
+          bank_name: "", 
+          routing_number: ""
+        }, {
+          onConflict: 'user_id'
+        });
           
-        if (dbError) {
-          console.error("Error storing Stripe account ID:", dbError);
-        }
+      if (dbError) {
+        console.error("Error storing Stripe account ID:", dbError);
+        throw new Error(dbError.message);
       }
       
-      // Redirect to the onboarding link
-      window.location.href = data.accountLinkUrl;
+      // Redirect to the hard-coded onboarding link
+      window.location.href = stripeConnectUrl;
       
     } catch (err) {
       console.error('Error connecting to Stripe:', err);
@@ -93,7 +78,6 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
         description: "Unable to connect to Stripe. Please try again later.",
         variant: "destructive",
       });
-    } finally {
       setIsLoading(false);
     }
   };
