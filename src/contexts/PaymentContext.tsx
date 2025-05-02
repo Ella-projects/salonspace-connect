@@ -5,7 +5,7 @@ import { stripePromise } from '@/lib/stripe';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { getSalonOwnerPaymentDetails } from "@/lib/supabase";
+import { getSalonOwnerPaymentDetails } from "@/lib/supabase/utils";
 
 interface PaymentContextProps {
   initiatePayment: (amount: number, description: string, salonId?: string, salonOwnerId?: string) => Promise<void>;
