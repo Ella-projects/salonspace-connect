@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
@@ -203,8 +204,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       console.log("Sign in successful, session established:", !!data.session);
       
-      // No need for toast here as it will be shown after redirect in the login form
-      
+      toast({
+        title: "Welcome back!",
+        description: "You have successfully signed in.",
+      });
+
       return { error: null };
     } catch (error: any) {
       console.error("Unexpected sign in error:", error);
