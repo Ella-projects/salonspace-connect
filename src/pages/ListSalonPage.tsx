@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import NavBar from "@/components/NavBar";
@@ -113,19 +114,19 @@ export default function ListSalonPage() {
       return;
     }
     
-    // Ensure all required fields are present in the values before submission
+    // Ensure all required fields are present with non-optional types
     const completeValues: SalonFormValues = {
-      name: values.name,
-      address: values.address,
-      city: values.city,
-      dailyRate: values.dailyRate,
-      spaces: values.spaces,
-      description: values.description,
-      hasAvailability: values.hasAvailability || false
+      name: values.name || '', // Ensure name is not undefined
+      address: values.address || '', // Ensure address is not undefined
+      city: values.city || '', // Ensure city is not undefined
+      dailyRate: values.dailyRate || 0, // Ensure dailyRate is not undefined
+      spaces: values.spaces || 1, // Ensure spaces is not undefined
+      description: values.description || '', // Ensure description is not undefined
+      hasAvailability: values.hasAvailability || false // Ensure hasAvailability is not undefined
     };
     
     setFormValues(completeValues);
-    formSubmit(completeValues);
+    formSubmit(completeValues); // Now passing a value that fully matches SalonFormValues
   };
 
   const handleFormButtonClick = () => {
