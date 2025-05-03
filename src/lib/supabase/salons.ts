@@ -63,18 +63,6 @@ export async function getUserSalons(): Promise<{ data: Salon[] | null, error: an
       console.error('Error fetching user salons:', error);
       return { data: null, error };
     }
-
-    // Process the data to properly map salon_photos to photos
-    if (data && data.length > 0) {
-      data.forEach((salon: any) => {
-        if (salon.salon_photos && Array.isArray(salon.salon_photos)) {
-          salon.photos = salon.salon_photos;
-          delete salon.salon_photos; // Remove the original property
-        } else {
-          salon.photos = [];
-        }
-      });
-    }
     
     return { data: data as Salon[], error: null };
   } catch (err) {
@@ -105,7 +93,7 @@ export async function getAllSalons(): Promise<{ data: Salon[] | null, error: any
     
     if (data && data.length > 0) {
       // Process the data to structure photos correctly
-      data.forEach((salon: any) => {
+      data.forEach((salon: Salon) => {
         if (salon.salon_photos && Array.isArray(salon.salon_photos) && salon.salon_photos.length > 0) {
           salon.photos = salon.salon_photos;
           salonsWithPhotos++;
@@ -113,11 +101,8 @@ export async function getAllSalons(): Promise<{ data: Salon[] | null, error: any
           
           // Log each salon's photos for debugging
           console.log(`Salon "${salon.name}" (ID: ${salon.id}) has ${salon.salon_photos.length} photos:`, 
-            salon.salon_photos.map((p: any) => ({ id: p.id, url: p.url?.substring(0, 30) + '...' }))
+            salon.salon_photos.map(p => ({ id: p.id, url: p.url?.substring(0, 30) + '...' }))
           );
-          
-          // Remove the original salon_photos property
-          delete salon.salon_photos;
         } else {
           salon.photos = [];
           console.log(`Salon "${salon.name}" (ID: ${salon.id}) has no photos`);
@@ -146,16 +131,6 @@ export async function getSalonById(salonId: string): Promise<{ data: Salon | nul
     if (error) {
       console.error(`Error fetching salon with ID ${salonId}:`, error);
       return { data: null, error };
-    }
-    
-    // Process salon photos if data exists
-    if (data) {
-      if (data.salon_photos && Array.isArray(data.salon_photos)) {
-        data.photos = data.salon_photos;
-        delete data.salon_photos;
-      } else {
-        data.photos = [];
-      }
     }
     
     return { data: data as Salon, error: null };
