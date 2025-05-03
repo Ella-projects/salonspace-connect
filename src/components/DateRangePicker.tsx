@@ -26,14 +26,33 @@ interface DateRangePickerProps {
   dateRange: DateRange | undefined;
   onDateRangeChange: (dateRange: DateRange | undefined) => void;
   className?: string;
+  minDate?: Date;
+  maxDate?: Date;
 }
 
 export function DateRangePicker({
   dateRange,
   onDateRangeChange,
   className,
+  minDate,
+  maxDate
 }: DateRangePickerProps) {
   const [selectionMode, setSelectionMode] = React.useState<SelectionMode>("range");
+
+  const handleSelect = (selectedRange: DateRange | undefined) => {
+    if (!selectedRange) {
+      onDateRangeChange(undefined);
+      return;
+    }
+    
+    // Make a defensive copy to avoid mutation issues
+    const newRange = {
+      from: selectedRange.from ? new Date(selectedRange.from) : undefined,
+      to: selectedRange.to ? new Date(selectedRange.to) : undefined,
+    };
+    
+    onDateRangeChange(newRange);
+  };
 
   return (
     <div className={cn("grid gap-2", className)}>
@@ -84,9 +103,15 @@ export function DateRangePicker({
               mode="single"
               defaultMonth={dateRange?.from}
               selected={dateRange?.from}
-              onSelect={(date) => onDateRangeChange(date ? { from: date } : undefined)}
+              onSelect={(date) => handleSelect(date ? { from: date } : undefined)}
               numberOfMonths={2}
               className="pointer-events-auto"
+              fromDate={minDate}
+              toDate={maxDate}
+              disabled={(date) => 
+                (minDate && date < minDate) || 
+                (maxDate && date > maxDate)
+              }
             />
           ) : (
             <Calendar
@@ -94,9 +119,15 @@ export function DateRangePicker({
               mode="range"
               defaultMonth={dateRange?.from}
               selected={dateRange}
-              onSelect={onDateRangeChange}
+              onSelect={handleSelect}
               numberOfMonths={2}
               className="pointer-events-auto"
+              fromDate={minDate}
+              toDate={maxDate}
+              disabled={(date) => 
+                (minDate && date < minDate) || 
+                (maxDate && date > maxDate)
+              }
             />
           )}
         </PopoverContent>

@@ -32,7 +32,12 @@ serve(async (req) => {
       successUrlProvided: !!successUrl,
       cancelUrlProvided: !!cancelUrl,
       stripeAccountId: stripeAccountId?.substring(0, 8) + '...', // Only log partial ID for security
-      hasDates: !!dateRange
+      hasDates: !!dateRange,
+      dateRangeInfo: dateRange ? {
+        from: dateRange.from,
+        to: dateRange.to,
+        dayCount: dateRange.dayCount
+      } : 'No date range provided'
     });
 
     // Validate required parameters
@@ -83,6 +88,7 @@ serve(async (req) => {
       const dayCount = dateRange.dayCount || 1;
       productName = `Salon Booking (${dayCount} day${dayCount > 1 ? 's' : ''})`;
       productDescription = `Salon space rental from ${dateRange.from} to ${dateRange.to}`;
+      console.log(`[Stripe Checkout] Date range booking details:`, { productName, productDescription });
     }
 
     // Create checkout session with direct charge configuration

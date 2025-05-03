@@ -72,6 +72,7 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       
       if (salonId && salonOwnerId) {
         console.log(`Creating payment session for direct charge to salon ${salonId} owned by ${salonOwnerId}`);
+        console.log('Date range information:', dateRange);
         
         const baseUrl = window.location.origin;
         const successUrl = `${baseUrl}/payment/success`;
@@ -90,6 +91,8 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         if (!result?.url) {
           throw new Error('No checkout URL returned');
         }
+        
+        console.log('Payment session created successfully, redirecting to:', result.url.substring(0, 50) + '...');
         
         // Redirect to the Stripe checkout
         window.location.href = result.url;

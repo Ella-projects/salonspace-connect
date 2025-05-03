@@ -213,8 +213,21 @@ export default function BookingModal({
         console.log("Stored pendingBooking in sessionStorage");
         console.log("Initiating payment flow with payment context...");
         
+        // Include date range information in the payment initialization
+        const dateRangeInfo = isRangeBooking() ? {
+          from: dateRange?.from?.toISOString(),
+          to: dateRange?.to?.toISOString(),
+          dayCount: getNumberOfDays()
+        } : undefined;
+        
         // Proceed to payment, requiring the salon ID and owner ID for direct charging
-        await initiatePayment(totalAmount, description, salonId, salonOwnerId);
+        await initiatePayment(
+          totalAmount, 
+          description, 
+          salonId, 
+          salonOwnerId,
+          dateRangeInfo
+        );
       } else {
         console.log("User role error - not a hairdresser:", profile?.role);
         toast({
@@ -292,6 +305,8 @@ export default function BookingModal({
                         }
                       }}
                       className="w-full"
+                      minDate={fromDate}
+                      maxDate={toDate}
                     />
                   </div>
                 </div>
@@ -305,6 +320,8 @@ export default function BookingModal({
                       dateRange={dateRange}
                       onDateRangeChange={setDateRange}
                       className="w-full"
+                      minDate={fromDate}
+                      maxDate={toDate}
                     />
                   </div>
                 </div>
