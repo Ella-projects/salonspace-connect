@@ -1,9 +1,25 @@
+
 import { supabase } from "@/integrations/supabase/client";
-import { Salon, SalonFormValues } from "./types";
+import { Salon } from "./types";
 import { convertDateRangeForStorage } from "./utils";
+import { DateRange } from "react-day-picker";
+
+// Define SalonFormValues type
+export interface SalonFormValues {
+  name: string;
+  address: string;
+  city: string;
+  dailyRate: number;
+  spaces: number;
+  description: string;
+  hasAvailability?: boolean;
+  availableDates?: DateRange;
+  availability_date_from?: string | null;
+  availability_date_to?: string | null;
+}
 
 // Function to create a new salon
-export async function createSalon(salon: SalonFormValues, ownerId: string): Promise<Salon | null> {
+export async function createSalon(salon: SalonFormValues, ownerId: string): Promise<{ data: Salon | null, error: any }> {
   try {
     const { from, to } = convertDateRangeForStorage(salon.availableDates);
 
@@ -22,19 +38,29 @@ export async function createSalon(salon: SalonFormValues, ownerId: string): Prom
 
     if (error) {
       console.error("Error creating salon:", error);
-      return null;
+      return { data: null, error };
     }
 
-    return data as Salon;
+    return { data: data as Salon, error: null };
   } catch (err) {
     console.error("Error creating salon:", err);
-    return null;
+    return { data: null, error: err };
   }
 }
 
 // Function to get all salons for a user
-export async function getUserSalons(userId: string): Promise<Salon[] | null> {
+export async function getUserSalons(userId?: string): Promise<{ data: Salon[] | null, error: any }> {
   try {
+    // If userId is not provided, try to get the authenticated user's ID
+    if (!userId) {
+      const { data: authData } = await supabase.auth.getUser();
+      userId = authData?.user?.id;
+      
+      if (!userId) {
+        return { data: null, error: new Error("User ID not provided and no authenticated user found") };
+      }
+    }
+    
     const { data, error } = await supabase
       .from("salons")
       .select("*")
@@ -43,18 +69,18 @@ export async function getUserSalons(userId: string): Promise<Salon[] | null> {
 
     if (error) {
       console.error("Error fetching user salons:", error);
-      return null;
+      return { data: null, error };
     }
 
-    return data as Salon[];
+    return { data: data as Salon[], error: null };
   } catch (err) {
     console.error("Error fetching user salons:", err);
-    return null;
+    return { data: null, error: err };
   }
 }
 
 // Function to get all salons with basic details
-export async function getAllSalons(): Promise<Salon[] | null> {
+export async function getAllSalons(): Promise<{ data: Salon[] | null, error: any }> {
   try {
     // Query salons with photos relationship
     const { data: salonsData, error } = await supabase
@@ -67,7 +93,7 @@ export async function getAllSalons(): Promise<Salon[] | null> {
 
     if (error) {
       console.error("Error fetching salons:", error);
-      return null;
+      return { data: null, error };
     }
 
     // Map the data to match our Salon type
@@ -91,15 +117,15 @@ export async function getAllSalons(): Promise<Salon[] | null> {
     });
 
     console.log(`[getAllSalons] Fetched ${salons.length} salons`);
-    return salons;
+    return { data: salons, error: null };
   } catch (err) {
     console.error("Error in getAllSalons:", err);
-    return null;
+    return { data: null, error: err };
   }
 }
 
 // Function to get a salon by ID
-export async function getSalonById(salonId: string): Promise<Salon | null> {
+export async function getSalonById(salonId: string): Promise<{ data: Salon | null, error: any }> {
   try {
     const { data, error } = await supabase
       .from("salons")
@@ -112,20 +138,22 @@ export async function getSalonById(salonId: string): Promise<Salon | null> {
 
     if (error) {
       console.error("Error fetching salon by ID:", error);
-      return null;
+      return { data: null, error };
     }
 
-    return data as Salon;
+    return { data: data as Salon, error: null };
   } catch (err) {
     console.error("Error fetching salon by ID:", err);
-    return null;
+    return { data: null, error: err };
   }
 }
 
 // Function to update an existing salon
-export async function updateSalon(salonId: string, updates: Partial<SalonFormValues>): Promise<Salon | null> {
+export async function updateSalon(salonId: string, updates: Partial<SalonFormValues>): Promise<{ data: Salon | null, error: any }> {
   try {
-    const { from, to } = convertDateRangeForStorage(updates.availableDates);
+    const { from, to } = updates.availableDates ? 
+      convertDateRangeForStorage(updates.availableDates) : 
+      { from: updates.availability_date_from, to: updates.availability_date_to };
 
     const { data, error } = await supabase
       .from("salons")
@@ -140,18 +168,18 @@ export async function updateSalon(salonId: string, updates: Partial<SalonFormVal
 
     if (error) {
       console.error("Error updating salon:", error);
-      return null;
+      return { data: null, error };
     }
 
-    return data as Salon;
+    return { data: data as Salon, error: null };
   } catch (err) {
     console.error("Error updating salon:", err);
-    return null;
+    return { data: null, error: err };
   }
 }
 
 // Function to delete a salon
-export async function deleteSalon(salonId: string): Promise<boolean> {
+export async function deleteSalon(salonId: string): Promise<{ success: boolean, error: any }> {
   try {
     const { error } = await supabase
       .from("salons")
@@ -160,12 +188,12 @@ export async function deleteSalon(salonId: string): Promise<boolean> {
 
     if (error) {
       console.error("Error deleting salon:", error);
-      return false;
+      return { success: false, error };
     }
 
-    return true;
+    return { success: true, error: null };
   } catch (err) {
     console.error("Error deleting salon:", err);
-    return false;
+    return { success: false, error: err };
   }
 }
