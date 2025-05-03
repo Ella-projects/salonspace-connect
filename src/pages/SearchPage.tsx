@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, MapPin, Calendar, Filter, Eye } from "lucide-react";
@@ -42,6 +41,7 @@ export default function SearchPage() {
   useEffect(() => {
     const fetchSalons = async () => {
       try {
+        console.log("Fetching salons data...");
         const { data: salons, error } = await getAllSalons();
         
         if (error) {
@@ -55,11 +55,28 @@ export default function SearchPage() {
         }
         
         if (salons) {
+          console.log(`Successfully fetched ${salons.length} salons`);
+          console.log("Salon data structure sample:", salons[0] ? JSON.stringify(salons[0], null, 2) : "No salons found");
+          
+          // Log photo data specifically for debugging
+          console.log("Salon photos breakdown:", 
+            salons.map(salon => ({
+              id: salon.id,
+              name: salon.name,
+              photoCount: salon.photos?.length || 0,
+              photoDetails: salon.photos ? salon.photos.map(p => ({
+                id: p.id,
+                url: p.url,
+                valid: !!p.url && typeof p.url === 'string' && p.url.startsWith('http')
+              })) : 'No photos'
+            }))
+          );
+          
           setSalonSpaces(salons);
           setFilteredSalons(salons);
         }
       } catch (err) {
-        console.error("Unexpected error:", err);
+        console.error("Unexpected error fetching salons:", err);
       } finally {
         setIsLoading(false);
       }
@@ -135,6 +152,14 @@ export default function SearchPage() {
   };
 
   const handleViewDetails = (salon: Salon) => {
+    // Log salon photo data for debugging
+    console.log("Viewing salon details:", {
+      id: salon.id,
+      name: salon.name,
+      photosLength: salon.photos?.length || 0,
+      photos: salon.photos || []
+    });
+    
     const formattedSalon = {
       id: salon.id,
       name: salon.name,
@@ -217,11 +242,26 @@ export default function SearchPage() {
                   <div className="aspect-video overflow-hidden bg-muted relative">
                     {salon.photos && salon.photos.length > 0 ? (
                       salon.photos.length === 1 ? (
-                        <img 
-                          src={salon.photos[0].url} 
-                          alt={`${salon.name}`} 
-                          className="w-full h-full object-cover"
-                        />
+                        <>
+                          <img 
+                            src={salon.photos[0].url} 
+                            alt={`${salon.name}`} 
+                            className="w-full h-full object-cover"
+                            onLoad={() => console.log(`Image loaded successfully for salon: ${salon.name}`, salon.photos?.[0])}
+                            onError={(e) => {
+                              console.error(`Image failed to load for salon: ${salon.name}`, {
+                                error: e,
+                                photoUrl: salon.photos?.[0]?.url
+                              });
+                              // Fall back to placeholder
+                              (e.target as HTMLImageElement).src = "https://placehold.co/600x400/e9ecef/495057?text=Salon+Space";
+                            }}
+                          />
+                          {/* Debug info - remove in production */}
+                          <div className="absolute bottom-0 right-0 bg-black/50 text-white text-xs p-1">
+                            Photo URL: {salon.photos[0].url.substring(0, 20)}...
+                          </div>
+                        </>
                       ) : (
                         <Carousel className="w-full">
                           <CarouselContent>
@@ -231,8 +271,20 @@ export default function SearchPage() {
                                   <img 
                                     src={photo.url} 
                                     alt={`${salon.name} - Photo ${index + 1}`}
-                                    className="w-full h-full object-cover" 
+                                    className="w-full h-full object-cover"
+                                    onLoad={() => console.log(`Carousel image ${index} loaded for salon: ${salon.name}`)}
+                                    onError={(e) => {
+                                      console.error(`Carousel image ${index} failed to load for salon: ${salon.name}`, {
+                                        photoUrl: photo.url
+                                      });
+                                      // Fall back to placeholder
+                                      (e.target as HTMLImageElement).src = "https://placehold.co/600x400/e9ecef/495057?text=Salon+Space";
+                                    }}
                                   />
+                                  {/* Debug info - remove in production */}
+                                  <div className="absolute bottom-0 right-0 bg-black/50 text-white text-xs p-1">
+                                    Photo {index+1} URL: {photo.url.substring(0, 20)}...
+                                  </div>
                                 </div>
                               </CarouselItem>
                             ))}

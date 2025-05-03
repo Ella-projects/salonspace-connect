@@ -74,6 +74,8 @@ export async function getUserSalons(): Promise<{ data: Salon[] | null, error: an
 // Get all salons (for search page)
 export async function getAllSalons(): Promise<{ data: Salon[] | null, error: any }> {
   try {
+    console.log("getAllSalons: Fetching all salons with photos");
+    
     const { data, error } = await (supabase as any)
       .from('salons')
       .select('*, salon_photos(*)')
@@ -83,6 +85,32 @@ export async function getAllSalons(): Promise<{ data: Salon[] | null, error: any
       console.error('Error fetching all salons:', error);
       return { data: null, error };
     }
+    
+    // Additional logging to debug photo issues
+    console.log(`getAllSalons: Retrieved ${data.length} salons`);
+    let photosCount = 0;
+    let salonsWithPhotos = 0;
+    
+    if (data && data.length > 0) {
+      // Process the data to structure photos correctly
+      data.forEach((salon: Salon) => {
+        if (salon.salon_photos && Array.isArray(salon.salon_photos) && salon.salon_photos.length > 0) {
+          salon.photos = salon.salon_photos;
+          salonsWithPhotos++;
+          photosCount += salon.salon_photos.length;
+          
+          // Log each salon's photos for debugging
+          console.log(`Salon "${salon.name}" (ID: ${salon.id}) has ${salon.salon_photos.length} photos:`, 
+            salon.salon_photos.map(p => ({ id: p.id, url: p.url?.substring(0, 30) + '...' }))
+          );
+        } else {
+          salon.photos = [];
+          console.log(`Salon "${salon.name}" (ID: ${salon.id}) has no photos`);
+        }
+      });
+    }
+    
+    console.log(`getAllSalons: Summary - ${salonsWithPhotos} out of ${data.length} salons have photos. Total photos: ${photosCount}`);
     
     return { data: data as Salon[], error: null };
   } catch (err) {
