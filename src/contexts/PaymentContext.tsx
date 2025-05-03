@@ -80,11 +80,8 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
       
       // Debug the stripe account status
-      console.log(`Stripe account status: ${paymentDetails.stripe_account_status}`);
-      
-      // Proceed with payment regardless of account status
-      // Stripe will handle any issues with the account during checkout
-      console.log(`Using Stripe Connect account for direct charge: ${paymentDetails.stripe_account_id}`);
+      console.log(`Stripe account ID: ${paymentDetails.stripe_account_id}`);
+      console.log(`Stripe account status: ${paymentDetails.stripe_account_status || 'unknown'}`);
       
       // Create payment session using our Edge Function with direct charge to salon owner
       console.log("Calling create-checkout-session edge function with params:", {
