@@ -97,7 +97,7 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       // Create payment session using our Edge Function with direct charge to salon owner
       console.log("[Payment Context] Calling create-checkout-session edge function with params:", {
         amount: totalAmount, // The edge function will add the application fee on top
-        currency: "usd",
+        currency: "GBP",
         description,
         stripeAccountId: paymentDetails.stripe_account_id
       });
@@ -105,7 +105,7 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const { data, error: functionError } = await supabase.functions.invoke("create-checkout-session", {
         body: {
           amount: totalAmount,
-          currency: "usd",
+          currency: "GBP",
           description,
           successUrl: `${window.location.origin}/payment/success`,
           cancelUrl: `${window.location.origin}/payment/cancel`,

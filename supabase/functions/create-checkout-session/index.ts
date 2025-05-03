@@ -72,7 +72,7 @@ serve(async (req) => {
         line_items: [
           {
             price_data: {
-              currency: currency || "usd",
+              currency: currency || "GBP",
               product_data: {
                 name: description || "Salon Booking",
                 description: "Salon space rental"
@@ -83,7 +83,7 @@ serve(async (req) => {
           },
           {
             price_data: {
-              currency: currency || "usd",
+              currency: currency || "GBP",
               product_data: {
                 name: "Service Fee",
                 description: "Platform service fee (10%)"
