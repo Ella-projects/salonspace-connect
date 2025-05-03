@@ -22,6 +22,9 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const { session, profile } = useAuth();
 
   const initiatePayment = async (amount: number, description: string, salonId?: string, salonOwnerId?: string) => {
+    console.log("=== PAYMENT CONTEXT: initiatePayment called ===");
+    console.log("Payment params:", { amount, description, salonId, salonOwnerId });
+    
     setIsProcessing(true);
     setError(null);
     
@@ -31,6 +34,7 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         userEmail: session?.user?.email || profile?.email || null,
         userName: profile?.full_name || null
       };
+      console.log("User backup info:", userBackupInfo);
       
       // Store payment info in session storage for the success page to retrieve
       const pendingBookingJson = sessionStorage.getItem('pendingBooking');
@@ -41,6 +45,7 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
           ...pendingBooking,
           ...userBackupInfo
         }));
+        console.log("Updated pendingBooking with user info");
       }
       
       // Store last payment info
@@ -49,26 +54,45 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         description,
         createdAt: new Date().toISOString()
       }));
+      console.log("Stored lastPayment info in sessionStorage");
       
       // If we have a salonId, get the salon owner's Stripe account
       // This is required for the direct charge flow
       if (!salonId) {
+        console.error("Missing salonId - required for payments");
         throw new Error("Salon ID is required for payments");
       }
       
       // Get salon owner's payment details
+      console.log("Fetching salon owner payment details for salonId:", salonId);
       const paymentDetails = await getSalonOwnerPaymentDetails(salonId);
-      console.log("Fetched payment details:", paymentDetails);
+      console.log("Payment details received:", paymentDetails);
       
-      if (!paymentDetails?.stripe_account_id) {
+      if (!paymentDetails) {
+        console.error("No payment details found for salon owner");
+        throw new Error("Could not retrieve payment details for this salon");
+      }
+      
+      if (!paymentDetails.stripe_account_id) {
+        console.error("Salon owner has no Stripe account connected");
         throw new Error("This salon owner has not set up their payment account yet");
       }
+      
+      // Debug the stripe account status
+      console.log(`Stripe account status: ${paymentDetails.stripe_account_status}`);
       
       // Even if the account status isn't marked as 'active' in our database, 
       // we'll still attempt the payment since the status might be outdated
       console.log(`Using Stripe Connect account for direct charge: ${paymentDetails.stripe_account_id}`);
       
       // Create payment session using our Edge Function with direct charge to salon owner
+      console.log("Calling create-checkout-session edge function with params:", {
+        amount,
+        currency: "usd",
+        description,
+        stripeAccountId: paymentDetails.stripe_account_id
+      });
+      
       const { data, error: functionError } = await supabase.functions.invoke("create-checkout-session", {
         body: {
           amount,
@@ -86,28 +110,32 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
 
       if (!data) {
+        console.error("No data returned from payment service");
         throw new Error("No data returned from payment service");
       }
       
       if (data.error) {
+        console.error("Payment service error:", data.error);
         throw new Error(data.error || data.message || "Error creating checkout session");
       }
 
       if (!data.url) {
+        console.error("No checkout URL returned - invalid response:", data);
         throw new Error("No checkout URL returned from payment service");
       }
 
+      console.log("Successfully created checkout session, redirecting to:", data.url);
       // Redirect to Stripe Checkout
       window.location.href = data.url;
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Payment processing failed';
+      console.error('Payment error:', err);
       setError(errorMessage);
       toast({
         title: "Payment Error",
         description: errorMessage,
         variant: "destructive",
       });
-      console.error('Payment error:', err);
     } finally {
       setIsProcessing(false);
     }

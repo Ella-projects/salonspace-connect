@@ -33,6 +33,11 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
 
   useEffect(() => {
     // Check if Stripe is properly initialized
+    console.log("PaymentCard: Checking stripe initialization", {
+      stripeAvailable: !!stripe,
+      elementsAvailable: !!elements
+    });
+    
     if (stripe && elements) {
       setStripeReady(true);
     }
@@ -40,8 +45,14 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    console.log("PaymentCard: Submit pressed", {
+      salonId,
+      salonOwnerId,
+      amount
+    });
 
     if (!stripe || !elements) {
+      console.error("PaymentCard: Stripe not loaded");
       toast({
         title: "Stripe not loaded",
         description: "Please try again in a moment.",
@@ -50,7 +61,8 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
       return;
     }
 
-    if (!salonId || !salonOwnerId) {
+    if (!salonId) {
+      console.error("PaymentCard: Missing salonId");
       toast({
         title: "Missing information",
         description: "Salon information is required for payment processing.",
@@ -62,14 +74,16 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
     setLoading(true);
 
     try {
+      console.log("PaymentCard: Starting payment flow through context...");
       // We now use the initiatePayment method from the PaymentContext
       // which handles the direct Stripe Connect checkout flow
       await initiatePayment(amount, description, salonId, salonOwnerId);
       
       // If we reach here, it means the user is being redirected to Stripe Checkout
-      // The success/cancel handling will be managed by the PaymentContext and redirect URLs
+      console.log("PaymentCard: Payment initiated, expecting redirect");
       
     } catch (error) {
+      console.error("PaymentCard: Payment initiation error", error);
       toast({
         title: "Payment failed",
         description: typeof error === 'string' ? error : "There was an error processing your payment.",
@@ -80,6 +94,7 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
   };
 
   if (!stripeReady) {
+    console.log("PaymentCard: Stripe not ready yet, showing loading state");
     return (
       <Card className="w-full">
         <CardHeader>
@@ -98,6 +113,12 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
     );
   }
 
+  console.log("PaymentCard: Rendering payment form", { 
+    amount,
+    isLoading: loading,
+    isProcessing 
+  });
+  
   return (
     <Card className="w-full">
       <CardHeader>
