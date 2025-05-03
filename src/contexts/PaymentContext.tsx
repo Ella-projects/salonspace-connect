@@ -77,10 +77,19 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       });
 
       if (functionError) {
+        console.error("Edge function error:", functionError);
         throw new Error(functionError.message || "Failed to create payment session");
       }
 
-      if (!data?.url) {
+      if (!data) {
+        throw new Error("No data returned from payment service");
+      }
+      
+      if (data.error) {
+        throw new Error(data.error || data.message || "Error creating checkout session");
+      }
+
+      if (!data.url) {
         throw new Error("No checkout URL returned from payment service");
       }
 

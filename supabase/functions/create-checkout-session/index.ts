@@ -63,19 +63,34 @@ serve(async (req) => {
       }
     };
     
-    // Create checkout session with Stripe-Account header for direct charge
-    const session = await stripe.checkout.sessions.create(
-      sessionConfig, 
-      {
-        stripeAccount: stripeAccountId
-      }
-    );
+    try {
+      // Create checkout session with Stripe-Account header for direct charge
+      const session = await stripe.checkout.sessions.create(
+        sessionConfig, 
+        {
+          stripeAccount: stripeAccountId
+        }
+      );
 
-    // Return the session ID and URL to the client
-    return new Response(JSON.stringify({ sessionId: session.id, url: session.url }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-      status: 200,
-    });
+      // Return the session ID and URL to the client
+      return new Response(JSON.stringify({ sessionId: session.id, url: session.url }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200,
+      });
+    } catch (stripeError) {
+      console.error("Stripe error:", stripeError);
+      return new Response(
+        JSON.stringify({ 
+          error: "Stripe error", 
+          message: stripeError.message,
+          code: stripeError.code || stripeError.type,
+        }),
+        {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 400,
+        }
+      );
+    }
   } catch (error) {
     console.error("Error creating checkout session:", error);
     
