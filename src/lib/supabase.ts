@@ -10,7 +10,8 @@ export {
   getSalonById,
   updateSalon,
   deleteSalon,
-  SalonFormValues
+  // Fix TS1205: Use export type for SalonFormValues
+  type SalonFormValues
 } from './supabase/salons';
 export * from './supabase/photos';
 // Export messaging functions

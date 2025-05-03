@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import NavBar from "@/components/NavBar";
@@ -95,7 +94,7 @@ export default function ListSalonPage() {
     checkUserAndStripeAccount();
   }, [session, user, profile, navigate, toast]);
 
-  const handleFormSubmit = (values: SalonFormValues) => {
+  const handleSubmit = async (values: SalonFormValues) => {
     // Prevent form submission if no Stripe account
     if (!stripeAccount.accountId) {
       toast({
@@ -199,7 +198,7 @@ export default function ListSalonPage() {
             </CardHeader>
             <CardContent>
               <SalonForm 
-                onSubmit={handleFormSubmit}
+                onSubmit={handleSubmit}
                 dateRange={dateRange}
                 onDateRangeChange={setDateRange}
                 isSubmitting={isSubmitting}

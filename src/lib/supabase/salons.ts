@@ -4,7 +4,7 @@ import { Salon } from "./types";
 import { convertDateRangeForStorage } from "./utils";
 import { DateRange } from "react-day-picker";
 
-// Define SalonFormValues type
+// Define SalonFormValues type - properly exported
 export interface SalonFormValues {
   name: string;
   address: string;
@@ -23,16 +23,20 @@ export async function createSalon(salon: SalonFormValues, ownerId: string): Prom
   try {
     const { from, to } = convertDateRangeForStorage(salon.availableDates);
 
+    // Fix: Change property names to match database schema and use a single object instead of array
     const { data, error } = await supabase
       .from("salons")
-      .insert([
-        {
-          ...salon,
-          owner_id: ownerId,
-          available_from: from,
-          available_to: to,
-        },
-      ])
+      .insert({
+        name: salon.name,
+        address: salon.address,
+        city: salon.city,
+        daily_rate: salon.dailyRate * 100, // Convert to cents
+        spaces: salon.spaces,
+        description: salon.description,
+        owner_id: ownerId,
+        availability_date_from: from,
+        availability_date_to: to
+      })
       .select()
       .single();
 
@@ -151,17 +155,31 @@ export async function getSalonById(salonId: string): Promise<{ data: Salon | nul
 // Function to update an existing salon
 export async function updateSalon(salonId: string, updates: Partial<SalonFormValues>): Promise<{ data: Salon | null, error: any }> {
   try {
-    const { from, to } = updates.availableDates ? 
-      convertDateRangeForStorage(updates.availableDates) : 
-      { from: updates.availability_date_from, to: updates.availability_date_to };
-
+    // Create an object for the database update
+    const updateData: any = {};
+    
+    // Map the form field names to database column names
+    if (updates.name !== undefined) updateData.name = updates.name;
+    if (updates.address !== undefined) updateData.address = updates.address;
+    if (updates.city !== undefined) updateData.city = updates.city;
+    if (updates.dailyRate !== undefined) updateData.daily_rate = updates.dailyRate * 100; // Convert to cents
+    if (updates.spaces !== undefined) updateData.spaces = updates.spaces;
+    if (updates.description !== undefined) updateData.description = updates.description;
+    
+    // Handle date conversions properly
+    if (updates.availableDates) {
+      const { from, to } = convertDateRangeForStorage(updates.availableDates);
+      updateData.availability_date_from = from;
+      updateData.availability_date_to = to;
+    } else if (updates.availability_date_from !== undefined || updates.availability_date_to !== undefined) {
+      // Use the directly provided dates if available
+      updateData.availability_date_from = updates.availability_date_from;
+      updateData.availability_date_to = updates.availability_date_to;
+    }
+    
     const { data, error } = await supabase
       .from("salons")
-      .update({
-        ...updates,
-        available_from: from,
-        available_to: to,
-      })
+      .update(updateData)
       .eq("id", salonId)
       .select()
       .single();

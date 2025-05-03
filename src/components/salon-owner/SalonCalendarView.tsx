@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { Calendar } from "@/components/ui/calendar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,7 +6,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { format, addMonths, subMonths } from "date-fns";
 import BookingDetailsDialog from "./BookingDetailsDialog";
 import { useToast } from "@/hooks/use-toast";
-import { getSalonBookings, getUserSalons, Booking } from "@/lib/supabase";
+import { getUserSalons, getSalonBookings } from "@/lib/supabase";
 
 export default function SalonCalendarView({ onBackClick }: { onBackClick: () => void }) {
   const [currentMonth, setCurrentMonth] = React.useState<Date>(new Date());
@@ -18,24 +17,26 @@ export default function SalonCalendarView({ onBackClick }: { onBackClick: () => 
   const { toast } = useToast();
   
   useEffect(() => {
-    const fetchBookings = async () => {
+    const fetchSalonsAndBookings = async () => {
       try {
-        // First get the salon ID from the user's salons
-        const { data: userSalons, error: salonError } = await getUserSalons();
+        const result = await getUserSalons();
         
-        if (salonError) {
-          console.error("Error fetching salons:", salonError);
-          setIsLoading(false);
+        if (result.error) {
+          console.error("Error fetching salons:", result.error);
+          // Handle error
           return;
         }
         
-        if (!userSalons || userSalons.length === 0) {
+        // Properly destructure the result with data property
+        const salons = result.data || [];
+        
+        if (!salons || salons.length === 0) {
           setIsLoading(false);
           return;
         }
         
         // Use the first salon ID
-        const salonId = userSalons[0].id;
+        const salonId = salons[0].id;
         
         const { data: fetchedBookings, error } = await getSalonBookings(salonId);
         
@@ -56,8 +57,8 @@ export default function SalonCalendarView({ onBackClick }: { onBackClick: () => 
       }
     };
     
-    fetchBookings();
-  }, [toast]);
+    fetchSalonsAndBookings();
+  }, []);
   
   const handlePreviousMonth = () => {
     setCurrentMonth(prev => subMonths(prev, 1));

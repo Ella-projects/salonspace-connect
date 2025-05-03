@@ -143,7 +143,7 @@ export default function SalonListingsPage() {
     setIsUpdating(true);
     
     try {
-      const dailyRate = parseFloat(dailyRateStr) * 100;
+      const dailyRate = parseFloat(dailyRateStr);
       const spaces = parseInt(spacesStr, 10);
       
       let availabilityDateFrom = null;
@@ -159,7 +159,7 @@ export default function SalonListingsPage() {
         name,
         address,
         city,
-        daily_rate: dailyRate,
+        dailyRate, // This is correct - matches SalonFormValues interface
         spaces,
         description,
         availability_date_from: availabilityDateFrom,
