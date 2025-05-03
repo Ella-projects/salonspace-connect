@@ -231,7 +231,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setSession(null);
       
       // Then call Supabase signOut
-      const { error } = await supabase.auth.signOut();
+      const { error } = await supabase.auth.signOut({
+        scope: 'global' // This ensures all sessions are terminated, not just the current one
+      });
       
       if (error) {
         console.error("Error during sign out:", error);
@@ -250,10 +252,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         description: "You have been signed out successfully.",
       });
       
-      // Double-check local storage to ensure session is gone
+      // Remove all auth-related items from localStorage
       localStorage.removeItem('supabase.auth.token');
       
-      // Force reload Auth state
+      // Clear any other auth-related items that might be causing issues
+      const authKeysToRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && (key.includes('supabase') || key.includes('auth'))) {
+          authKeysToRemove.push(key);
+        }
+      }
+      
+      authKeysToRemove.forEach(key => {
+        localStorage.removeItem(key);
+        console.log(`Removed key from localStorage: ${key}`);
+      });
+      
+      // Force reload to ensure all auth state is completely cleared
       window.location.href = '/';
     } catch (err) {
       console.error("Unexpected error during sign out:", err);
