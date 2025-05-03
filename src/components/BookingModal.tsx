@@ -1,9 +1,10 @@
 
 import { useState, useEffect } from "react";
-import { X, Calendar } from "lucide-react";
+import { X, Calendar, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { format, parseISO } from "date-fns";
 import { useAuth } from "@/contexts/AuthContext";
@@ -58,6 +59,18 @@ export default function BookingModal({
       setDate(undefined);
     }
   }, [date, fromDate, toDate]);
+
+  // Calculate the application fee (10% of the base price)
+  const getApplicationFee = () => {
+    if (!price) return 0;
+    return Math.round(price * 0.1);
+  };
+
+  // Calculate the total amount (base price + application fee)
+  const getTotalAmount = () => {
+    if (!price) return 0;
+    return price + getApplicationFee();
+  };
 
   const handleBooking = async () => {
     if (!date) {
@@ -220,8 +233,35 @@ export default function BookingModal({
 
           {session && date && price && (
             <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-md text-green-800 text-sm">
-              <p className="font-medium">Booking Fee: ${(price / 100).toFixed(2)}</p>
-              <p className="mt-1">You'll be directed to Stripe Checkout after confirming.</p>
+              <div className="space-y-2">
+                <div className="flex justify-between items-center">
+                  <p className="font-medium">Salon Fee:</p>
+                  <p>${(price / 100).toFixed(2)}</p>
+                </div>
+                <div className="flex justify-between items-center">
+                  <div className="flex items-center">
+                    <p>Service Fee:</p>
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className="ml-1 cursor-help">
+                            <Info className="h-3.5 w-3.5 text-muted-foreground" />
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs">
+                          <p>A 10% service fee covers platform maintenance and payment processing.</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>
+                  <p>${(getApplicationFee() / 100).toFixed(2)}</p>
+                </div>
+                <div className="border-t border-green-200 pt-2 mt-2 flex justify-between items-center font-bold">
+                  <p>Total:</p>
+                  <p>${(getTotalAmount() / 100).toFixed(2)}</p>
+                </div>
+                <p className="text-xs mt-1">You'll be directed to secure checkout after confirming.</p>
+              </div>
             </div>
           )}
         </div>

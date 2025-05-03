@@ -53,7 +53,17 @@ serve(async (req) => {
 
     // Calculate application fee (10% of the amount)
     const applicationFeeAmount = Math.round(amount * 0.1);
-    console.log(`[Stripe Checkout] Creating direct charge to Stripe account: ${stripeAccountId.substring(0, 8)}... with fee: ${applicationFeeAmount}`);
+    
+    // IMPORTANT: The salon owner receives the full 'amount' 
+    // The hairdresser pays the original amount plus the application fee
+    const totalAmount = amount + applicationFeeAmount;
+    
+    console.log(`[Stripe Checkout] Creating direct charge with breakdown:`, {
+      originalAmount: amount,
+      applicationFee: applicationFeeAmount,
+      totalChargeToHairdresser: totalAmount,
+      salonOwnerReceives: amount
+    });
 
     // Create checkout session with direct charge configuration
     const session = await stripe.checkout.sessions.create(
@@ -65,21 +75,33 @@ serve(async (req) => {
               currency: currency || "usd",
               product_data: {
                 name: description || "Salon Booking",
+                description: "Salon space rental"
               },
               unit_amount: amount,
             },
             quantity: 1,
           },
+          {
+            price_data: {
+              currency: currency || "usd",
+              product_data: {
+                name: "Service Fee",
+                description: "Platform service fee (10%)"
+              },
+              unit_amount: applicationFeeAmount,
+            },
+            quantity: 1,
+          }
         ],
         mode: "payment",
         success_url: successUrl,
         cancel_url: cancelUrl,
         payment_intent_data: {
           application_fee_amount: applicationFeeAmount,
+          transfer_data: {
+            destination: stripeAccountId,
+          },
         },
-      }, 
-      {
-        stripeAccount: stripeAccountId
       }
     );
 

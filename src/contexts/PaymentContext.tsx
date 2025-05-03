@@ -76,16 +76,27 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       // If the salon owner hasn't connected their Stripe account yet
       if (!paymentDetails.stripe_account_id) {
         console.error("[Payment Context] ❌ Salon owner has not connected a Stripe account");
-        throw new Error("This salon owner has not set up their payment account yet");
+        throw new Error("This salon owner has not set up their payment account yet. Please try another salon or contact the owner.");
       }
       
       // Debug the stripe account status
       console.log(`[Payment Context] Stripe account ID: ${paymentDetails.stripe_account_id}`);
       console.log(`[Payment Context] Stripe account status: ${paymentDetails.stripe_account_status || 'unknown'}`);
       
+      // Calculate application fee (for display purposes only, actual calculation is done in edge function)
+      const applicationFee = Math.round(amount * 0.1);
+      const totalAmount = amount; // We continue passing only the base amount, the edge function will add the fee
+      
+      console.log("[Payment Context] Fee breakdown:", {
+        baseAmount: amount,
+        applicationFee,
+        salonOwnerReceives: amount,
+        platformFee: applicationFee
+      });
+      
       // Create payment session using our Edge Function with direct charge to salon owner
       console.log("[Payment Context] Calling create-checkout-session edge function with params:", {
-        amount,
+        amount: totalAmount, // The edge function will add the application fee on top
         currency: "usd",
         description,
         stripeAccountId: paymentDetails.stripe_account_id
@@ -93,7 +104,7 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       
       const { data, error: functionError } = await supabase.functions.invoke("create-checkout-session", {
         body: {
-          amount,
+          amount: totalAmount,
           currency: "usd",
           description,
           successUrl: `${window.location.origin}/payment/success`,
