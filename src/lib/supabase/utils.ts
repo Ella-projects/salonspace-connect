@@ -35,6 +35,9 @@ export async function getSalonOwnerPaymentDetails(salonId: string): Promise<Salo
     console.log(`[Payment Flow] ✅ Found salon "${salon.name}" owned by user ID: ${salon.owner_id}`);
 
     // Now get only the stripe account ID for the salon owner
+    // Explicitly log the query we're about to run to help debug
+    console.log(`[Payment Flow] 🔍 Looking up payment details for user ID: ${salon.owner_id}`);
+    
     const { data: paymentDetails, error: paymentError } = await supabase
       .from("salon_payment_details")
       .select("stripe_account_id, stripe_account_status")
@@ -45,6 +48,9 @@ export async function getSalonOwnerPaymentDetails(salonId: string): Promise<Salo
       console.error("[Payment Flow] ❌ Error getting payment details:", paymentError.message);
       return null;
     }
+    
+    // Log the raw response to help debug
+    console.log(`[Payment Flow] 📋 Raw payment details response:`, paymentDetails);
     
     if (paymentDetails?.stripe_account_id) {
       console.log(`[Payment Flow] ✅ Found Stripe account ID: ${paymentDetails.stripe_account_id.substring(0, 8)}... (Status: ${paymentDetails.stripe_account_status || 'unknown'})`);
