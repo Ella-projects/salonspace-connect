@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -6,9 +7,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { CreditCard, DollarSign, FileText, RefreshCw, AlertCircle } from "lucide-react";
+import { DollarSign, RefreshCw } from "lucide-react";
 import { format } from "date-fns";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Booking } from "@/lib/supabase/types";
 
 interface PaymentRecord {
@@ -151,13 +151,6 @@ export default function PaymentDashboard() {
       setProcessing(null);
     }
   };
-  
-  // Calculate payment statistics
-  const totalEarnings = payments.reduce((sum, payment) => sum + payment.payment_amount, 0);
-  const paidPayments = payments.filter(p => p.salon_owner_paid);
-  const pendingPayments = payments.filter(p => !p.salon_owner_paid);
-  const totalPaid = paidPayments.reduce((sum, payment) => sum + payment.payment_amount, 0);
-  const totalPending = pendingPayments.reduce((sum, payment) => sum + payment.payment_amount, 0);
 
   return (
     <Card className="shadow-sm">
@@ -177,64 +170,7 @@ export default function PaymentDashboard() {
         </CardDescription>
       </CardHeader>
       
-      <CardContent>
-        {/* Payment stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-          <Card className="bg-green-50 dark:bg-green-900/10 border-green-100 dark:border-green-900/20">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-green-800 dark:text-green-400">Total Earnings</p>
-                <DollarSign className="h-4 w-4 text-green-600" />
-              </div>
-              <p className="text-2xl font-bold text-green-900 dark:text-green-300 mt-2">
-                £{(totalEarnings / 100).toFixed(2)}
-              </p>
-              <p className="text-xs text-green-700 dark:text-green-400 mt-1">
-                {payments.length} bookings
-              </p>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-medium">Paid</p>
-                <CreditCard className="h-4 w-4 text-primary" />
-              </div>
-              <p className="text-2xl font-bold mt-2">
-                £{(totalPaid / 100).toFixed(2)}
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                {paidPayments.length} payments
-              </p>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-medium">Pending</p>
-                <FileText className="h-4 w-4 text-amber-500" />
-              </div>
-              <p className="text-2xl font-bold mt-2">
-                £{(totalPending / 100).toFixed(2)}
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                {pendingPayments.length} payments pending
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-        
-        {pendingPayments.length > 0 && (
-          <Alert className="mb-4 bg-blue-50 dark:bg-blue-900/20 border-blue-100 dark:border-blue-900/30">
-            <AlertCircle className="h-4 w-4 text-blue-500" />
-            <AlertDescription>
-              You have {pendingPayments.length} pending payments. Set up Stripe Connect for automatic payouts or process them manually.
-            </AlertDescription>
-          </Alert>
-        )}
-        
+      <CardContent>        
         {/* Recent payments table */}
         <div className="rounded-md border">
           <Table>

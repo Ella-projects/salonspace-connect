@@ -1,11 +1,11 @@
 
 import React from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Search, CreditCard, Calendar, Star } from "lucide-react";
+import { Search, CreditCard, Calendar } from "lucide-react";
 
 export default function StatisticsCards() {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-8">
       <StatCard 
         title="Available Spaces"
         value="48"
@@ -31,15 +31,6 @@ export default function StatisticsCards() {
         icon={<CreditCard className="h-6 w-6 text-green-500" />}
         gradient="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border-green-200 dark:border-green-800/30"
         iconBg="bg-green-100 dark:bg-green-900/30"
-      />
-      
-      <StatCard 
-        title="Favorite Salons"
-        value="15"
-        description="Saved locations"
-        icon={<Star className="h-6 w-6 text-amber-500" />}
-        gradient="bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-900/20 dark:to-amber-800/20 border-amber-200 dark:border-amber-800/30"
-        iconBg="bg-amber-100 dark:bg-amber-900/30"
       />
     </div>
   );
