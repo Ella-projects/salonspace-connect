@@ -111,6 +111,11 @@ export async function createPaymentSession(data: {
   successUrl: string;
   cancelUrl: string;
   stripeAccountId: string;
+  dateRange?: {
+    from?: string;
+    to?: string;
+    dayCount?: number;
+  };
 }) {
   if (!data.stripeAccountId) {
     throw new Error('Stripe account ID is required for direct payments');
@@ -118,7 +123,10 @@ export async function createPaymentSession(data: {
   
   try {
     const { data: response, error } = await supabase.functions.invoke("create-checkout-session", {
-      body: data,
+      body: {
+        ...data,
+        currency: data.currency || "GBP" // Ensure GBP is the default currency
+      },
     });
 
     if (error) {

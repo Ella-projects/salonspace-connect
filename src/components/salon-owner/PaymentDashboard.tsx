@@ -187,7 +187,7 @@ export default function PaymentDashboard() {
                 <DollarSign className="h-4 w-4 text-green-600" />
               </div>
               <p className="text-2xl font-bold text-green-900 dark:text-green-300 mt-2">
-                ${(totalEarnings / 100).toFixed(2)}
+                £{(totalEarnings / 100).toFixed(2)}
               </p>
               <p className="text-xs text-green-700 dark:text-green-400 mt-1">
                 {payments.length} bookings
@@ -202,7 +202,7 @@ export default function PaymentDashboard() {
                 <CreditCard className="h-4 w-4 text-primary" />
               </div>
               <p className="text-2xl font-bold mt-2">
-                ${(totalPaid / 100).toFixed(2)}
+                £{(totalPaid / 100).toFixed(2)}
               </p>
               <p className="text-xs text-muted-foreground mt-1">
                 {paidPayments.length} payments
@@ -217,7 +217,7 @@ export default function PaymentDashboard() {
                 <FileText className="h-4 w-4 text-amber-500" />
               </div>
               <p className="text-2xl font-bold mt-2">
-                ${(totalPending / 100).toFixed(2)}
+                £{(totalPending / 100).toFixed(2)}
               </p>
               <p className="text-xs text-muted-foreground mt-1">
                 {pendingPayments.length} payments pending
@@ -270,7 +270,7 @@ export default function PaymentDashboard() {
                       {payment.hairdresser?.full_name || 'Unknown Client'}
                     </TableCell>
                     <TableCell>
-                      ${(payment.payment_amount / 100).toFixed(2)}
+                      £{(payment.payment_amount / 100).toFixed(2)}
                     </TableCell>
                     <TableCell>
                       {payment.salon_owner_paid ? (

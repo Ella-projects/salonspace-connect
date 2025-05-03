@@ -39,9 +39,9 @@ function App() {
   return (
     <ThemeProvider defaultTheme="light" storageKey="beauty-connect-theme">
       <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <PaymentProvider>
-            <BrowserRouter>
+        <BrowserRouter>
+          <AuthProvider>
+            <PaymentProvider>
               <Routes>
                 <Route path="/" element={<Index />} />
                 <Route path="/search" element={<SearchPage />} />
@@ -63,9 +63,9 @@ function App() {
                 <Route path="*" element={<NotFound />} />
               </Routes>
               <Toaster />
-            </BrowserRouter>
-          </PaymentProvider>
-        </AuthProvider>
+            </PaymentProvider>
+          </AuthProvider>
+        </BrowserRouter>
       </QueryClientProvider>
     </ThemeProvider>
   );

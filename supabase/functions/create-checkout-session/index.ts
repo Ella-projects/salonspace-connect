@@ -8,26 +8,51 @@ const corsHeaders = {
 };
 
 serve(async (req) => {
-  console.log("=== CREATE-CHECKOUT-SESSION Edge Function Started ===");
-  
   // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const requestBody = await req.json();
-    console.log("Request body:", requestBody);
-    
-    const { amount, currency, description, successUrl, cancelUrl, stripeAccountId } = requestBody;
+    console.log("[Stripe Checkout] Processing checkout request");
+    const { 
+      amount, 
+      currency, 
+      description, 
+      successUrl, 
+      cancelUrl, 
+      stripeAccountId, 
+      dateRange 
+    } = await req.json();
+
+    console.log("[Stripe Checkout] Request parameters:", { 
+      amount, 
+      currency, 
+      description: description?.substring(0, 30) + (description?.length > 30 ? '...' : ''),
+      successUrlProvided: !!successUrl,
+      cancelUrlProvided: !!cancelUrl,
+      stripeAccountId: stripeAccountId?.substring(0, 8) + '...', // Only log partial ID for security
+      hasDates: !!dateRange,
+      dateRangeInfo: dateRange ? {
+        from: dateRange.from,
+        to: dateRange.to,
+        dayCount: dateRange.dayCount
+      } : 'No date range provided'
+    });
 
     // Validate required parameters
     if (!amount || !successUrl || !cancelUrl || !stripeAccountId) {
-      console.error("Missing required parameters", { amount, successUrl, cancelUrl, stripeAccountId });
+      const missingParams = [];
+      if (!amount) missingParams.push('amount');
+      if (!successUrl) missingParams.push('successUrl');
+      if (!cancelUrl) missingParams.push('cancelUrl');
+      if (!stripeAccountId) missingParams.push('stripeAccountId');
+      
+      console.error(`[Stripe Checkout] Missing required parameters: ${missingParams.join(', ')}`);
       return new Response(
         JSON.stringify({ 
-          error: "Missing required parameters", 
-          details: "amount, successUrl, cancelUrl, and stripeAccountId are required" 
+          error: "Missing required parameters",
+          missingParams
         }),
         {
           status: 400,
@@ -36,108 +61,99 @@ serve(async (req) => {
       );
     }
 
-    // Check if we have a Stripe secret key
-    const stripeSecretKey = Deno.env.get("STRIPE_SECRET_KEY");
-    if (!stripeSecretKey) {
-      console.error("STRIPE_SECRET_KEY not set in environment");
-      return new Response(
-        JSON.stringify({ 
-          error: "Stripe is not configured", 
-          details: "STRIPE_SECRET_KEY is missing" 
-        }),
-        {
-          status: 500,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
-    }
-
-    // Initialize Stripe with the secret key from environment variables
-    const stripe = new Stripe(stripeSecretKey, {
+    // Initialize Stripe with the secret key
+    const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
       apiVersion: "2023-10-16",
     });
 
-    console.log(`Creating direct charge to Stripe account: ${stripeAccountId}`);
-    
-    // Calculate platform fee (10% of the amount)
+    // Calculate application fee (10% of the amount)
     const applicationFeeAmount = Math.round(amount * 0.1);
-    console.log(`Application fee (10%): ${applicationFeeAmount}`);
     
-    // Add customer creation - this can help with checkout session creation issues
-    let customerParams = {};
-    // Let Stripe create an anonymous customer for this checkout
+    // IMPORTANT: The salon owner receives the full 'amount' 
+    // The hairdresser pays the original amount plus the application fee
+    const totalAmount = amount + applicationFeeAmount;
     
-    // Define checkout session configuration for direct charge
-    const sessionConfig = {
-      payment_method_types: ["card"],
-      line_items: [
-        {
-          price_data: {
-            currency: currency || "usd",
-            product_data: {
-              name: description || "Salon Booking",
-            },
-            unit_amount: amount, // amount in cents
-          },
-          quantity: 1,
-        },
-      ],
-      mode: "payment",
-      success_url: successUrl,
-      cancel_url: cancelUrl,
-      payment_intent_data: {
-        application_fee_amount: applicationFeeAmount, // 10% fee
-      },
-      ...customerParams
-    };
-    
-    console.log("Creating checkout session with config:", JSON.stringify(sessionConfig));
-    
-    try {
-      // Create checkout session with Stripe-Account header for direct charge
-      const session = await stripe.checkout.sessions.create(
-        sessionConfig, 
-        {
-          stripeAccount: stripeAccountId
-        }
-      );
+    console.log(`[Stripe Checkout] Creating direct charge with breakdown:`, {
+      originalAmount: amount,
+      applicationFee: applicationFeeAmount,
+      totalChargeToHairdresser: totalAmount,
+      salonOwnerReceives: amount
+    });
 
-      console.log("Checkout session created successfully:", { 
-        sessionId: session.id, 
-        url: session.url?.substring(0, 30) + "..." 
-      });
+    // Create product name with date range information if available
+    let productName = "Salon Booking";
+    let productDescription = "Salon space rental";
 
-      // Return the session ID and URL to the client
-      return new Response(JSON.stringify({ sessionId: session.id, url: session.url }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 200,
-      });
-    } catch (stripeError: any) {
-      console.error("Stripe API error:", { 
-        message: stripeError.message,
-        code: stripeError.code || stripeError.type,
-        raw: stripeError
-      });
-      
-      return new Response(
-        JSON.stringify({ 
-          error: "Stripe error", 
-          message: stripeError.message,
-          code: stripeError.code || stripeError.type,
-          detail: stripeError.detail || stripeError.raw?.message || null
-        }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-          status: 400,
-        }
-      );
+    if (dateRange && dateRange.from && dateRange.to) {
+      const dayCount = dateRange.dayCount || 1;
+      productName = `Salon Booking (${dayCount} day${dayCount > 1 ? 's' : ''})`;
+      productDescription = `Salon space rental from ${dateRange.from} to ${dateRange.to}`;
+      console.log(`[Stripe Checkout] Date range booking details:`, { productName, productDescription });
     }
-  } catch (error: any) {
-    console.error("General error creating checkout session:", error);
+
+    // Create checkout session with direct charge configuration
+    const session = await stripe.checkout.sessions.create(
+      {
+        payment_method_types: ["card"],
+        line_items: [
+          {
+            price_data: {
+              currency: currency || "GBP",
+              product_data: {
+                name: description || productName,
+                description: productDescription
+              },
+              unit_amount: amount,
+            },
+            quantity: 1,
+          },
+          {
+            price_data: {
+              currency: currency || "GBP",
+              product_data: {
+                name: "Service Fee",
+                description: "Platform service fee (10%)"
+              },
+              unit_amount: applicationFeeAmount,
+            },
+            quantity: 1,
+          }
+        ],
+        mode: "payment",
+        success_url: successUrl,
+        cancel_url: cancelUrl,
+        payment_intent_data: {
+          application_fee_amount: applicationFeeAmount,
+          transfer_data: {
+            destination: stripeAccountId,
+          },
+        },
+        metadata: dateRange ? {
+          booking_type: dateRange.from && dateRange.to ? 'range' : 'single',
+          date_from: dateRange.from || '',
+          date_to: dateRange.to || '',
+          day_count: dateRange.dayCount?.toString() || '1'
+        } : {
+          booking_type: 'single'
+        }
+      }
+    );
+
+    console.log("[Stripe Checkout] ✅ Checkout session created successfully:", { 
+      sessionId: session.id.substring(0, 10) + '...', 
+      url: session.url?.substring(0, 30) + '...' 
+    });
+
+    return new Response(JSON.stringify({ sessionId: session.id, url: session.url }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 200,
+    });
+  } catch (error) {
+    console.error("[Stripe Checkout] Error creating checkout session:", error);
     
     return new Response(JSON.stringify({ 
-      error: error.message || "Unknown error occurred",
-      timestamp: new Date().toISOString()
+      error: error instanceof Error ? error.message : "Unknown error occurred",
+      errorType: error instanceof Error ? error.constructor.name : "Unknown"
     }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 500,

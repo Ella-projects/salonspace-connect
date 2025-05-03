@@ -12,6 +12,13 @@ import BookingModal from "@/components/BookingModal";
 import SalonDetailsDialog from "@/components/SalonDetailsDialog";
 import { useToast } from "@/hooks/use-toast";
 import { getAllSalons, Salon } from "@/lib/supabase";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel";
 
 export default function SearchPage() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -207,13 +214,35 @@ export default function SearchPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredSalons.map((salon) => (
                 <Card key={salon.id} className="overflow-hidden hover:shadow-lg transition-shadow">
-                  <div className="aspect-video overflow-hidden bg-muted">
-                    {salon.photos?.length ? (
-                      <img 
-                        src={salon.photos[0].url} 
-                        alt={salon.name} 
-                        className="w-full h-full object-cover" 
-                      />
+                  <div className="aspect-video overflow-hidden bg-muted relative">
+                    {salon.photos && salon.photos.length > 0 ? (
+                      salon.photos.length === 1 ? (
+                        <img 
+                          src={salon.photos[0].url} 
+                          alt={`${salon.name}`} 
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <Carousel className="w-full">
+                          <CarouselContent>
+                            {salon.photos.map((photo, index) => (
+                              <CarouselItem key={index}>
+                                <div className="aspect-video w-full">
+                                  <img 
+                                    src={photo.url} 
+                                    alt={`${salon.name} - Photo ${index + 1}`}
+                                    className="w-full h-full object-cover" 
+                                  />
+                                </div>
+                              </CarouselItem>
+                            ))}
+                          </CarouselContent>
+                          <div className="absolute inset-0 flex items-center justify-between px-1 z-10">
+                            <CarouselPrevious className="relative -left-0" />
+                            <CarouselNext className="relative -right-0" />
+                          </div>
+                        </Carousel>
+                      )
                     ) : (
                       <div className="w-full h-full flex items-center justify-center bg-accent/5">
                         <span className="text-muted-foreground">No image available</span>

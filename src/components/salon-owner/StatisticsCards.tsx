@@ -40,7 +40,7 @@ export default function StatisticsCards() {
           <CardTitle className="text-lg">Monthly Revenue</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-3xl font-bold">$1,240</p>
+          <p className="text-3xl font-bold">£1,240</p>
           <p className="text-sm text-muted-foreground">This month</p>
         </CardContent>
       </Card>

@@ -1,432 +1,243 @@
+
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { CheckCircle, Loader2, AlertTriangle } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
+import { ArrowLeft, Check, Calendar } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { usePayment } from '@/contexts/PaymentContext';
+import { createBooking } from '@/lib/supabase';
+import { format, parseISO } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
-import { supabase } from "@/integrations/supabase/client";
-import { createBooking } from "@/lib/supabase";
-import LoadingState from '@/components/shared/LoadingState';
-import { Progress } from '@/components/ui/progress';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 
 interface PendingBooking {
   salonId: string;
   salonOwnerId: string;
-  date: string;
+  date: string | null;
+  dateRangeFrom: string | null;
+  dateRangeTo: string | null;
+  bookingMode: 'single' | 'range';
   amount: number;
+  daysCount: number;
   bookingReference: string;
-  salonName?: string;
-  // Add user fields for backup
+  salonName: string;
   userEmail?: string;
   userName?: string;
 }
 
-interface ProcessingStep {
-  id: string;
-  label: string;
-  completed: boolean;
-  inProgress: boolean;
-  error?: string | null;
-}
-
-const MAX_PROFILE_RETRY = 5;
-const PROFILE_RETRY_DELAY = 800; // milliseconds
-
-export default function PaymentSuccessPage() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { profile, loading: authLoading, session } = useAuth();
+export default function PaymentSuccess() {
+  const [isProcessing, setIsProcessing] = useState(true);
+  const [booking, setBooking] = useState<PendingBooking | null>(null);
+  const [bookingCreated, setBookingCreated] = useState(false);
+  const { session } = useAuth();
+  const { clearPaymentState } = usePayment();
   const { toast } = useToast();
-  const [isRedirecting, setIsRedirecting] = useState(false);
-  const [processingSteps, setProcessingSteps] = useState<ProcessingStep[]>([
-    { id: 'payment', label: 'Payment processing', completed: false, inProgress: true },
-    { id: 'booking', label: 'Creating booking', completed: false, inProgress: false },
-    { id: 'notification', label: 'Sending confirmation', completed: false, inProgress: false }
-  ]);
-  const [overallProgress, setOverallProgress] = useState(0);
-  const [profileRetryCount, setProfileRetryCount] = useState(0);
-  const [loadingTimeout, setLoadingTimeout] = useState<ReturnType<typeof setTimeout> | null>(null);
-  
-  // Parse URL query parameters
-  const queryParams = new URLSearchParams(location.search);
-  const paymentId = queryParams.get('payment_intent') || 'unknown';
 
-  // Show success toast immediately
   useEffect(() => {
-    // Mark payment as complete immediately since we're on the success page
-    updateStep('payment', true);
+    // Clear payment processing state
+    clearPaymentState();
     
-    toast({
-      title: "Payment Successful",
-      description: "Your payment has been processed successfully.",
-    });
+    // Try to get booking info from sessionStorage
+    const pendingBookingData = sessionStorage.getItem('pendingBooking');
+    console.log('Retrieved pendingBooking from sessionStorage:', pendingBookingData ? 'data found' : 'no data');
     
-    // Set timeout to prevent indefinite loading
-    const timeout = setTimeout(() => {
-      if (authLoading) {
-        console.log("Auth loading timeout reached - proceeding with fallback");
-        processBookingCreationWithFallback();
-      }
-    }, 8000); // 8 second timeout for auth loading
-    
-    setLoadingTimeout(timeout);
-    
-    return () => {
-      if (loadingTimeout) clearTimeout(loadingTimeout);
-    };
-  }, []);
-
-  // Update auth state and process booking in the background
-  useEffect(() => {
-    // Clear timeout if auth loading completes
-    if (!authLoading && loadingTimeout) {
-      clearTimeout(loadingTimeout);
-      setLoadingTimeout(null);
-    }
-    
-    if (!authLoading) {
-      // Start a timer for automatic redirection
-      const redirectTimer = setTimeout(() => {
-        setIsRedirecting(true);
-        handleRedirect();
-      }, 5000);
-      
-      // Process booking creation in background
-      processBookingCreation();
-      
-      return () => clearTimeout(redirectTimer);
-    }
-  }, [authLoading, profile]);
-
-  // Function to update step status and overall progress
-  const updateStep = (stepId: string, completed: boolean, error: string | null = null) => {
-    setProcessingSteps(prev => prev.map(step => {
-      // Update current step
-      if (step.id === stepId) {
-        return { ...step, completed, inProgress: !completed, error };
-      }
-      
-      // Start next step if this one completed
-      if (completed && prev.findIndex(s => s.id === stepId) + 1 === prev.findIndex(s => s.id === step.id)) {
-        return { ...step, inProgress: true };
-      }
-      
-      return step;
-    }));
-    
-    // Calculate overall progress (each step is worth ~33%)
-    const completedSteps = processingSteps.filter(step => step.completed).length + (completed ? 1 : 0);
-    setOverallProgress(Math.min(Math.round((completedSteps / processingSteps.length) * 100), 100));
-  };
-
-  // Fallback processing when auth loading fails or times out
-  const processBookingCreationWithFallback = () => {
-    try {
-      // Check for pending booking data in session storage
-      const pendingBookingJson = sessionStorage.getItem('pendingBooking');
-      if (!pendingBookingJson) {
-        console.log('No pending booking data found in session storage');
-        updateStep('booking', true, "No booking data found");
-        updateStep('notification', true, "Skipped");
-        return;
-      }
-      
-      const pendingBooking: PendingBooking = JSON.parse(pendingBookingJson);
-      console.log('Processing booking with fallback data:', pendingBooking);
-      
-      // Extract user info from session if available
-      const userEmail = session?.user?.email || pendingBooking.userEmail;
-      const userName = pendingBooking.userName || "Valued Customer";
-      
-      if (!userEmail) {
-        console.warn("No user email found for confirmation, proceeding with booking only");
-      }
-      
-      // Create the booking in the database
-      processBookingWithData(pendingBooking, userEmail, userName);
-    } catch (err) {
-      console.error("Error in fallback booking creation:", err);
-      updateStep('booking', true, "Booking may be delayed");
-      updateStep('notification', true, "Email may be delayed");
-    }
-  };
-  
-  const processBookingWithData = async (
-    pendingBooking: PendingBooking,
-    userEmail?: string,
-    userName?: string
-  ) => {
-    // Mark booking step as in progress
-    updateStep('booking', false);
-    
-    try {
-      // All payments are direct payments to salon owners with connected Stripe accounts
-      const isDirectPayment = true;
-      
-      // Create the booking in the database - this operation now runs in the background
-      const { success, booking, error } = await createBooking(
-        pendingBooking.salonId,
-        new Date(pendingBooking.date),
-        null, // No specific time for now
-        pendingBooking.amount,
-        pendingBooking.bookingReference
-      );
-      
-      if (success && booking) {
-        // Since all payments are direct payments to the salon owner via Stripe Connect,
-        // update the booking to reflect that the salon owner has been paid
-        try {
-          // Mark the booking as paid to salon owner
-          const { error: updateError } = await supabase
-            .from('bookings')
-            .update({ 
-              salon_owner_paid: true,
-              salon_owner_payment_date: new Date().toISOString(),
-              payment_transfer_status: 'completed',
-              updated_at: new Date().toISOString()
-            })
-            .eq('id', booking.id);
-          
-          if (updateError) {
-            console.error('Error updating booking payment status:', updateError);
-          } else {
-            console.log('Successfully marked booking as paid to salon owner');
+    if (pendingBookingData) {
+      try {
+        const parsedBooking = JSON.parse(pendingBookingData) as PendingBooking;
+        setBooking(parsedBooking);
+        
+        // Process booking creation in Supabase
+        const createBookingRecord = async () => {
+          if (!session) {
+            console.error('No active session found for creating booking record');
+            setIsProcessing(false);
+            return;
           }
-        } catch (err) {
-          console.error('Error updating booking payment status:', err);
-        }
-        
-        // Mark booking step as completed
-        updateStep('booking', true);
-        
-        // Start notification step
-        updateStep('notification', false);
-        
-        // Only attempt to send email if we have an email address
-        if (userEmail) {
-          // Send payment confirmation email (background task)
-          sendPaymentConfirmation(pendingBooking, userEmail, userName)
-            .then(() => {
-              updateStep('notification', true);
+          
+          try {
+            console.log('Creating booking record with data:', {
+              salonId: parsedBooking.salonId,
+              mode: parsedBooking.bookingMode,
+              date: parsedBooking.date,
+              dateRangeFrom: parsedBooking.dateRangeFrom,
+              dateRangeTo: parsedBooking.dateRangeTo,
+              amount: parsedBooking.amount,
+              reference: parsedBooking.bookingReference
+            });
+            
+            let bookingDate;
+            let bookingDateTo = null;
+            
+            if (parsedBooking.bookingMode === 'single' && parsedBooking.date) {
+              bookingDate = parseISO(parsedBooking.date);
+            } else if (parsedBooking.dateRangeFrom && parsedBooking.dateRangeTo) {
+              bookingDate = parseISO(parsedBooking.dateRangeFrom);
+              bookingDateTo = parseISO(parsedBooking.dateRangeTo);
+              console.log("Creating range booking with dates:", 
+                format(bookingDate, 'yyyy-MM-dd'),
+                format(bookingDateTo, 'yyyy-MM-dd')
+              );
+            } else {
+              throw new Error('Invalid booking date information');
+            }
+            
+            const result = await createBooking(
+              parsedBooking.salonId,
+              bookingDate,
+              bookingDateTo,
+              null, // No specific time for now
+              parsedBooking.amount,
+              parsedBooking.bookingReference
+            );
+            
+            if (result.success) {
+              console.log('Successfully created booking record:', result.booking);
+              setBookingCreated(true);
+              toast({
+                title: 'Booking Confirmed',
+                description: 'Your salon space booking has been confirmed.',
+              });
+              
               // Clear the pending booking data
               sessionStorage.removeItem('pendingBooking');
-            })
-            .catch(err => {
-              console.error("Error sending confirmation:", err);
-              updateStep('notification', true, "Email may be delayed");
+            } else {
+              console.error('Error creating booking record:', result.error);
+              toast({
+                title: 'Booking Issue',
+                description: 'Your payment was successful, but we had trouble creating your booking record. Please contact support.',
+                variant: 'destructive'
+              });
+            }
+          } catch (error) {
+            console.error('Error saving booking:', error);
+            toast({
+              title: 'Booking Error',
+              description: 'Your payment was successful, but we encountered an issue finalizing your booking.',
+              variant: 'destructive'
             });
-        } else {
-          console.warn("Skipping email confirmation - no email available");
-          updateStep('notification', true, "No email available");
-        }
-          
-        toast({
-          title: "Booking Confirmed",
-          description: "Your booking has been successfully created.",
-        });
-      } else {
-        console.error("Failed to create booking:", error);
-        updateStep('booking', true, "Booking may be delayed");
+          } finally {
+            setIsProcessing(false);
+          }
+        };
         
-        toast({
-          title: "Booking Processing",
-          description: "Your payment was successful. Your booking confirmation may take a moment to process.",
-        });
+        createBookingRecord();
+      } catch (error) {
+        console.error('Error parsing pending booking data:', error);
+        setIsProcessing(false);
       }
-    } catch (err) {
-      console.error("Error processing booking:", err);
-      updateStep('booking', true, "Booking may be delayed");
+    } else {
+      console.log('No pending booking data found');
+      setIsProcessing(false);
     }
-  };
+  }, [session, clearPaymentState, toast]);
 
-  const processBookingCreation = async () => {
-    // If profile is available, proceed with booking creation
-    if (profile) {
-      try {
-        // Check for pending booking data in session storage
-        const pendingBookingJson = sessionStorage.getItem('pendingBooking');
-        if (!pendingBookingJson) {
-          console.log('No pending booking data found in session storage');
-          updateStep('booking', true);
-          updateStep('notification', true);
-          return;
-        }
-        
-        const pendingBooking: PendingBooking = JSON.parse(pendingBookingJson);
-        console.log('Processing booking with profile data:', { profile, pendingBooking });
-        
-        // Process with full profile data
-        processBookingWithData(pendingBooking, profile.email, profile.full_name);
-      } catch (err) {
-        console.error("Error in profile-based booking creation:", err);
-        // Fall back to session-based approach
-        processBookingCreationWithFallback();
-      }
-      return;
+  const getFormattedDateDisplay = () => {
+    if (!booking) return '';
+    
+    if (booking.bookingMode === 'single' && booking.date) {
+      const bookingDate = parseISO(booking.date);
+      return format(bookingDate, 'EEEE, MMMM do, yyyy');
+    } else if (booking.dateRangeFrom && booking.dateRangeTo) {
+      const fromDate = parseISO(booking.dateRangeFrom);
+      const toDate = parseISO(booking.dateRangeTo);
+      return `${format(fromDate, 'MMMM do')} to ${format(toDate, 'MMMM do, yyyy')}`;
     }
     
-    // If profile not available but we're still under retry limit
-    if (profileRetryCount < MAX_PROFILE_RETRY) {
-      console.log(`Profile not available yet, retrying (${profileRetryCount + 1}/${MAX_PROFILE_RETRY})`);
-      setProfileRetryCount(prev => prev + 1);
-      // Retry with exponential backoff
-      setTimeout(() => processBookingCreation(), PROFILE_RETRY_DELAY * (profileRetryCount + 1));
-      return;
-    }
-    
-    // If we've exceeded retries, use fallback mechanism
-    console.warn(`Max profile retries (${MAX_PROFILE_RETRY}) reached, using fallback mechanism`);
-    processBookingCreationWithFallback();
+    return '';
   };
-
-  // Send payment confirmation in a background task
-  const sendPaymentConfirmation = async (
-    booking: PendingBooking, 
-    email: string,
-    name: string = 'Valued Customer'
-  ) => {
-    try {      
-      // Get payment date
-      const paymentDate = new Date().toISOString();
-      
-      const { data, error } = await supabase.functions.invoke("send-payment-confirmation", {
-        body: {
-          email: email,
-          name: name,
-          amount: booking.amount,
-          description: `Booking at ${booking.salonName || 'Salon'}`,
-          paymentId: paymentId,
-          paymentDate: paymentDate,
-          bookingReference: booking.bookingReference,
-          salonName: booking.salonName
-        },
-      });
-      
-      if (error) {
-        console.error("Error sending payment confirmation:", error);
-        return;
-      }
-      
-      console.log("Payment confirmation sent:", data);
-    } catch (err) {
-      console.error("Error in send confirmation:", err);
-    }
+  
+  const getFormattedAmount = (amount: number) => {
+    return `£${(amount / 100).toFixed(2)}`;
   };
-
-  const handleRedirect = () => {
-    console.log("Redirecting user with role:", profile?.role);
-    
-    // If profile is not available, redirect to home
-    if (!profile?.role) {
-      console.log("No user role found, redirecting to home");
-      navigate('/');
-      return;
-    }
-    
-    // Role-specific redirection
-    switch (profile.role) {
-      case 'salon_owner':
-        navigate('/salon-owner');
-        break;
-      case 'hairdresser':
-        navigate('/hairdresser');
-        break;
-      default:
-        navigate('/');
-        break;
-    }
-  };
-
-  // Show loading state but with a better timeout mechanism
-  if (authLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background p-4">
-        <Card className="w-full max-w-md">
-          <CardHeader>
-            <div className="flex justify-center mb-4">
-              <Loader2 className="h-16 w-16 text-accent animate-spin" />
-            </div>
-            <CardTitle className="text-center text-2xl">Preparing Dashboard</CardTitle>
-            <CardDescription className="text-center">
-              Your payment was successful and we're setting things up...
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Progress value={25} className="h-2 mb-4" />
-            <p className="text-center text-sm text-muted-foreground">
-              Your booking is being processed in the background.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-4">
+    <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
       <Card className="w-full max-w-md">
-        <CardHeader>
-          <div className="flex justify-center mb-4">
-            <CheckCircle className="h-16 w-16 text-green-500" />
+        <CardHeader className="text-center">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-green-100">
+            <Check className="h-6 w-6 text-green-600" />
           </div>
-          <CardTitle className="text-center text-2xl">Payment Successful!</CardTitle>
-          <CardDescription className="text-center">
-            Thank you for your payment. Your transaction has been completed successfully.
+          <CardTitle>Payment Successful!</CardTitle>
+          <CardDescription>
+            Thank you for your booking. Your payment has been processed successfully.
           </CardDescription>
         </CardHeader>
+        
         <CardContent>
-          {/* Progress indicator */}
-          <div className="mb-6">
-            <div className="flex justify-between items-center mb-2">
-              <span className="text-sm text-muted-foreground">Processing</span>
-              <span className="text-sm font-medium">{overallProgress}%</span>
+          {isProcessing ? (
+            <div className="flex flex-col items-center py-6">
+              <div className="h-12 w-12 animate-spin rounded-full border-4 border-muted border-t-primary"></div>
+              <p className="mt-4 text-sm text-muted-foreground">Processing your booking...</p>
             </div>
-            <Progress value={overallProgress} className="h-2" />
-          </div>
-          
-          {/* Processing steps */}
-          <div className="space-y-3">
-            {processingSteps.map(step => (
-              <div key={step.id} className="flex items-center gap-3">
-                {step.completed ? (
-                  <CheckCircle className="h-5 w-5 text-green-500" />
-                ) : step.inProgress ? (
-                  <Loader2 className="h-5 w-5 animate-spin text-blue-500" />
-                ) : (
-                  <div className="h-5 w-5 rounded-full border-2 border-gray-300" />
-                )}
-                <span className={`flex-1 ${step.completed ? 'text-green-700' : 'text-gray-700'}`}>
-                  {step.label}
-                </span>
-                {step.error && (
-                  <span className="text-amber-500 text-xs">({step.error})</span>
+          ) : booking ? (
+            <div className="space-y-4">
+              <div className="rounded-lg bg-muted p-4">
+                <h3 className="font-medium">{booking.salonName}</h3>
+                <div className="mt-2 flex items-center text-sm">
+                  <Calendar className="mr-2 h-4 w-4" />
+                  <span>{getFormattedDateDisplay()}</span>
+                </div>
+                
+                {booking.bookingMode === 'range' && (
+                  <div className="mt-1 text-sm">
+                    <span className="text-muted-foreground">
+                      Total: {booking.daysCount} day{booking.daysCount > 1 ? 's' : ''}
+                    </span>
+                  </div>
                 )}
               </div>
-            ))}
-          </div>
-          
-          {/* Any errors will show in an alert */}
-          {processingSteps.some(step => step.error) && (
-            <Alert className="mt-4 bg-amber-50">
-              <AlertTriangle className="h-4 w-4 text-amber-500 mr-2" />
-              <AlertDescription>
-                Some processes may be delayed. Don't worry, your payment is confirmed and our team will ensure your booking is processed.
-              </AlertDescription>
-            </Alert>
+              
+              <Separator />
+              
+              <div className="space-y-2">
+                <div className="flex justify-between">
+                  <span className="text-sm">Booking Reference:</span>
+                  <span className="text-sm font-medium">{booking.bookingReference}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-sm">Amount Paid:</span>
+                  <span className="text-sm font-medium">{getFormattedAmount(booking.amount)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-sm">Status:</span>
+                  <span className="text-sm font-medium text-green-600">
+                    {bookingCreated ? 'Confirmed' : 'Payment received'}
+                  </span>
+                </div>
+              </div>
+              
+              {!bookingCreated && (
+                <div className="mt-4 rounded-md bg-amber-50 p-3 text-sm text-amber-800">
+                  <p>
+                    Your payment has been processed, but we're having trouble 
+                    finalizing your booking. Please contact support if this issue persists.
+                  </p>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="rounded-md bg-amber-50 p-4 text-sm text-amber-800">
+              <p>
+                We couldn't find your booking details. If you've completed a payment,
+                please contact our support team for assistance.
+              </p>
+            </div>
           )}
-          
-          <p className="text-center mt-6">
-            {isRedirecting 
-              ? "Redirecting to your dashboard..." 
-              : "You will be automatically redirected to your dashboard in a few seconds."}
-          </p>
         </CardContent>
-        <CardFooter className="flex justify-center">
-          <Button onClick={handleRedirect} disabled={isRedirecting}>
-            {isRedirecting ? "Redirecting..." : "Continue to Dashboard"}
-          </Button>
+        
+        <CardFooter>
+          <div className="w-full space-y-2">
+            <Button asChild className="w-full">
+              <Link to="/hairdresser-dashboard">
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Return to Dashboard
+              </Link>
+            </Button>
+            <div className="text-center text-xs text-muted-foreground">
+              A confirmation email will be sent to your registered email address.
+            </div>
+          </div>
         </CardFooter>
       </Card>
     </div>

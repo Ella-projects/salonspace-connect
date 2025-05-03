@@ -1,163 +1,116 @@
 
 import React, { createContext, useContext, useState } from 'react';
-import { Elements } from '@stripe/react-stripe-js';
-import { stripePromise } from '@/lib/stripe';
 import { useToast } from '@/hooks/use-toast';
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
-import { getSalonOwnerPaymentDetails } from "@/lib/supabase/utils";
+import { useNavigate } from 'react-router-dom';
+import { stripePromise, createPaymentSession } from '@/lib/stripe';
+import { Stripe } from '@stripe/stripe-js';
 
-interface PaymentContextProps {
-  initiatePayment: (amount: number, description: string, salonId?: string, salonOwnerId?: string) => Promise<void>;
+interface PaymentContextType {
+  initiatePayment: (
+    amount: number, 
+    description: string, 
+    salonId?: string,
+    salonOwnerId?: string,
+    dateRange?: {
+      from?: string;
+      to?: string;
+      dayCount?: number;
+    }
+  ) => Promise<void>;
   isProcessing: boolean;
-  error: string | null;
+  clearPaymentState: () => void;
 }
 
-const PaymentContext = createContext<PaymentContextProps | undefined>(undefined);
+const PaymentContext = createContext<PaymentContextType>({
+  initiatePayment: async () => {},
+  isProcessing: false,
+  clearPaymentState: () => {}
+});
+
+export const usePayment = () => useContext(PaymentContext);
 
 export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [isProcessing, setIsProcessing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
-  const { session, profile } = useAuth();
+  const navigate = useNavigate();
 
-  const initiatePayment = async (amount: number, description: string, salonId?: string, salonOwnerId?: string) => {
-    console.log("=== PAYMENT CONTEXT: initiatePayment called ===");
-    console.log("Payment params:", { amount, description, salonId, salonOwnerId });
+  const handleError = (error: unknown) => {
+    console.error('Payment initiation error:', error);
     
-    setIsProcessing(true);
-    setError(null);
+    // Extract error message
+    const errorMessage = error instanceof Error 
+      ? error.message 
+      : 'An unexpected error occurred during payment initialization';
     
+    toast({
+      title: 'Payment Error',
+      description: `Couldn't process payment: ${errorMessage}`,
+      variant: 'destructive'
+    });
+    
+    setIsProcessing(false);
+  };
+
+  const initiatePayment = async (
+    amount: number, 
+    description: string, 
+    salonId?: string,
+    salonOwnerId?: string,
+    dateRange?: {
+      from?: string;
+      to?: string;
+      dayCount?: number;
+    }
+  ) => {
     try {
-      // Extract and store user information in session storage as backup
-      const userBackupInfo = {
-        userEmail: session?.user?.email || profile?.email || null,
-        userName: profile?.full_name || null
-      };
-      console.log("User backup info:", userBackupInfo);
+      setIsProcessing(true);
       
-      // Store payment info in session storage for the success page to retrieve
-      const pendingBookingJson = sessionStorage.getItem('pendingBooking');
-      if (pendingBookingJson) {
-        const pendingBooking = JSON.parse(pendingBookingJson);
-        // Merge the user backup info with the pending booking
-        sessionStorage.setItem('pendingBooking', JSON.stringify({
-          ...pendingBooking,
-          ...userBackupInfo
-        }));
-        console.log("Updated pendingBooking with user info");
+      // Basic validation
+      if (!amount || amount <= 0) {
+        throw new Error('Invalid payment amount');
       }
       
-      // Store last payment info
-      sessionStorage.setItem('lastPayment', JSON.stringify({ 
-        amount, 
-        description,
-        createdAt: new Date().toISOString()
-      }));
-      console.log("Stored lastPayment info in sessionStorage");
-      
-      // If we have a salonId, get the salon owner's Stripe account
-      // This is required for the direct charge flow
-      if (!salonId) {
-        console.error("Missing salonId - required for payments");
-        throw new Error("Salon ID is required for payments");
-      }
-      
-      // Get salon owner's payment details
-      console.log("Fetching salon owner payment details for salonId:", salonId);
-      const paymentDetails = await getSalonOwnerPaymentDetails(salonId);
-      console.log("Fetched payment details:", paymentDetails);
-      
-      if (!paymentDetails) {
-        console.error("Could not retrieve payment details - null response");
-        throw new Error("Could not retrieve payment details for this salon");
-      }
-      
-      // If the salon owner hasn't connected their Stripe account yet
-      if (!paymentDetails.stripe_account_id) {
-        console.error("Salon owner has not connected a Stripe account");
-        throw new Error("This salon owner has not set up their payment account yet");
-      }
-      
-      // Debug the stripe account status
-      console.log(`Stripe account ID: ${paymentDetails.stripe_account_id}`);
-      console.log(`Stripe account status: ${paymentDetails.stripe_account_status || 'unknown'}`);
-      
-      // Create payment session using our Edge Function with direct charge to salon owner
-      console.log("Calling create-checkout-session edge function with params:", {
-        amount,
-        currency: "usd",
-        description,
-        stripeAccountId: paymentDetails.stripe_account_id
-      });
-      
-      const { data, error: functionError } = await supabase.functions.invoke("create-checkout-session", {
-        body: {
+      if (salonId && salonOwnerId) {
+        console.log(`Creating payment session for direct charge to salon ${salonId} owned by ${salonOwnerId}`);
+        console.log('Date range information:', dateRange);
+        
+        const baseUrl = window.location.origin;
+        const successUrl = `${baseUrl}/payment/success`;
+        const cancelUrl = `${baseUrl}/payment/cancel`;
+        
+        const result = await createPaymentSession({
           amount,
-          currency: "usd",
+          currency: "GBP",
           description,
-          successUrl: `${window.location.origin}/payment/success`,
-          cancelUrl: `${window.location.origin}/payment/cancel`,
-          stripeAccountId: paymentDetails.stripe_account_id
-        },
-      });
-
-      if (functionError) {
-        console.error("Edge function error:", functionError);
-        throw new Error(functionError.message || "Failed to create payment session");
+          successUrl,
+          cancelUrl,
+          stripeAccountId: salonOwnerId,
+          dateRange
+        });
+        
+        if (!result?.url) {
+          throw new Error('No checkout URL returned');
+        }
+        
+        console.log('Payment session created successfully, redirecting to:', result.url.substring(0, 50) + '...');
+        
+        // Redirect to the Stripe checkout
+        window.location.href = result.url;
+      } else {
+        throw new Error('Missing salon or owner information');
       }
-
-      if (!data) {
-        console.error("No data returned from payment service");
-        throw new Error("No data returned from payment service");
-      }
-      
-      if (data.error) {
-        console.error("Payment service error:", data.error);
-        throw new Error(data.error || data.message || "Error creating checkout session");
-      }
-
-      if (!data.url) {
-        console.error("No checkout URL returned - invalid response:", data);
-        throw new Error("No checkout URL returned from payment service");
-      }
-
-      console.log("Successfully created checkout session, redirecting to:", data.url);
-      // Redirect to Stripe Checkout
-      window.location.href = data.url;
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Payment processing failed';
-      console.error('Payment error:', err);
-      setError(errorMessage);
-      toast({
-        title: "Payment Error",
-        description: errorMessage,
-        variant: "destructive",
-      });
-    } finally {
-      setIsProcessing(false);
+    } catch (error) {
+      handleError(error);
     }
   };
 
-  const value = {
-    initiatePayment,
-    isProcessing,
-    error,
+  const clearPaymentState = () => {
+    setIsProcessing(false);
   };
 
   return (
-    <PaymentContext.Provider value={value}>
-      <Elements stripe={stripePromise}>
-        {children}
-      </Elements>
+    <PaymentContext.Provider value={{ initiatePayment, isProcessing, clearPaymentState }}>
+      {children}
     </PaymentContext.Provider>
   );
-};
-
-export const usePayment = () => {
-  const context = useContext(PaymentContext);
-  if (context === undefined) {
-    throw new Error('usePayment must be used within a PaymentProvider');
-  }
-  return context;
 };

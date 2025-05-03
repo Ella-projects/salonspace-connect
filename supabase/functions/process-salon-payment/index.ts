@@ -106,7 +106,7 @@ const handler = async (req: Request): Promise<Response> => {
       // Create a transfer to the connected Stripe account
       const transfer = await stripe.transfers.create({
         amount: salonOwnerAmount,
-        currency: 'usd',
+        currency: 'GBP',
         destination: paymentDetails.stripe_account_id,
         description: `Payment for booking ${bookingReference}`,
         metadata: {
