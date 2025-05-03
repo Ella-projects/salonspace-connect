@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { Calendar } from "@/components/ui/calendar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,7 +7,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { format, addMonths, subMonths } from "date-fns";
 import BookingDetailsDialog from "./BookingDetailsDialog";
 import { useToast } from "@/hooks/use-toast";
-import { getUserSalons, getSalonBookings } from "@/lib/supabase";
+import { getUserSalons, getSalonBookings, Booking } from "@/lib/supabase";
 
 export default function SalonCalendarView({ onBackClick }: { onBackClick: () => void }) {
   const [currentMonth, setCurrentMonth] = React.useState<Date>(new Date());

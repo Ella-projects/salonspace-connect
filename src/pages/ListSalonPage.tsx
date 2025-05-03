@@ -19,7 +19,15 @@ export default function ListSalonPage() {
   const navigate = useNavigate();
   const { session, user, profile } = useAuth();
   const { toast } = useToast();
-  const [formValues, setFormValues] = useState<SalonFormValues | undefined>();
+  const [formValues, setFormValues] = useState<SalonFormValues>({
+    name: '',
+    address: '',
+    city: '',
+    dailyRate: 0,
+    spaces: 1,
+    description: '',
+    hasAvailability: false
+  });
   const [isLoading, setIsLoading] = useState(true);
   const [stripeAccount, setStripeAccount] = useState<{
     accountId: string | null;
