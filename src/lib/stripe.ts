@@ -3,7 +3,7 @@ import { loadStripe } from '@stripe/stripe-js';
 import { supabase } from "@/integrations/supabase/client";
 
 // Hardcoded Stripe publishable key for demo purposes
-const stripePublishableKey = 'pk_test_TYooMQauvdEDq54NiTphI7jx';
+const stripePublishableKey = 'pk_test_51RKTtOCA0JqZpUdsxnHPghNbQ9C6RGFdg6wMs58kN4tZr5JiE6yjOtIgkiqJ2vHl3OJ1lL2aDIJvCAVX94XQthtM00UJFmr2Ie';
 
 // Initialize Stripe with error handling
 let stripePromiseInstance;
