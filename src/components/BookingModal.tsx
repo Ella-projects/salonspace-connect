@@ -92,7 +92,8 @@ export default function BookingModal({
       const description = `Salon Space: ${salonName} - ${formattedDate}`;
       
       // Generate a unique booking reference with slice(-6)
-      const bookingReference = `${salonName}-${formattedDate}-${Date.now().toString().slice(-6)}`;
+      // Make sure we're using the actual salon name, not account ID
+      const bookingReference = `${salonName.substring(0, 20)}-${formattedDate}-${Date.now().toString().slice(-6)}`;
       
       console.log("=== BOOKING FLOW START ===");
       console.log("Booking data:", {
