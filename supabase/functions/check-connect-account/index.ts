@@ -60,7 +60,9 @@ const handler = async (req: Request): Promise<Response> => {
         return new Response(
           JSON.stringify({
             accountId: connectedAccountId,
-            status: account.details_submitted ? (account.charges_enabled ? 'active' : 'pending') : 'incomplete'
+            status: account.details_submitted ? (account.charges_enabled ? 'active' : 'pending') : 'incomplete',
+            detailsSubmitted: account.details_submitted,
+            chargesEnabled: account.charges_enabled
           }),
           {
             headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -96,7 +98,7 @@ const handler = async (req: Request): Promise<Response> => {
         );
       } catch (error) {
         console.error("Error retrieving account:", error);
-        throw new Error("Failed to retrieve Stripe account");
+        throw new Error(`Failed to retrieve Stripe account: ${error instanceof Error ? error.message : String(error)}`);
       }
     }
     
@@ -109,7 +111,8 @@ const handler = async (req: Request): Promise<Response> => {
     return new Response(
       JSON.stringify({
         success: false,
-        error: error.message || "An unknown error occurred"
+        error: error.message || "An unknown error occurred",
+        errorTimestamp: new Date().toISOString()
       }),
       {
         headers: { ...corsHeaders, "Content-Type": "application/json" },

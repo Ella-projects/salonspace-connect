@@ -18,6 +18,8 @@ export function convertDateRangeForStorage(dateRange: DateRange | undefined): { 
 // Function to get a salon owner's payment details
 export async function getSalonOwnerPaymentDetails(salonId: string): Promise<SalonPaymentDetails | null> {
   try {
+    console.log(`Fetching payment details for salon ID: ${salonId}`);
+    
     // First get the salon owner's ID from the salon
     const { data: salon, error: salonError } = await supabase
       .from("salons")
@@ -29,6 +31,8 @@ export async function getSalonOwnerPaymentDetails(salonId: string): Promise<Salo
       console.error("Error getting salon:", salonError);
       return null;
     }
+    
+    console.log(`Found salon owner ID: ${salon.owner_id}`);
 
     // Now get the payment details for the salon owner
     const { data: paymentDetails, error: paymentError } = await supabase
@@ -41,6 +45,11 @@ export async function getSalonOwnerPaymentDetails(salonId: string): Promise<Salo
       console.error("Error getting payment details:", paymentError);
       return null;
     }
+    
+    console.log(`Payment details found:`, paymentDetails ? {
+      hasStripeAccount: !!paymentDetails.stripe_account_id,
+      accountStatus: paymentDetails.stripe_account_status
+    } : "No payment details");
 
     return paymentDetails;
   } catch (err) {
