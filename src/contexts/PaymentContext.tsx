@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useState } from 'react';
 import { Elements } from '@stripe/react-stripe-js';
 import { stripePromise } from '@/lib/stripe';
@@ -69,13 +70,13 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       
       if (!paymentDetails) {
         console.error("[Payment Context] ❌ Could not retrieve payment details - null response");
-        throw new Error("This salon owner hasn't set up their Stripe account yet. Please try booking another salon or contact the owner.");
+        throw new Error("Could not retrieve payment details for this salon");
       }
       
       // If the salon owner hasn't connected their Stripe account yet
       if (!paymentDetails.stripe_account_id) {
         console.error("[Payment Context] ❌ Salon owner has not connected a Stripe account");
-        throw new Error("This salon owner hasn't completed their Stripe account setup yet. Please try another salon or contact the owner.");
+        throw new Error("This salon owner has not set up their payment account yet");
       }
       
       // Debug the stripe account status

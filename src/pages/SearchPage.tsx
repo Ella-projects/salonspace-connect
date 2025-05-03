@@ -108,7 +108,7 @@ export default function SearchPage() {
   const handleBookClick = (salon: Salon) => {
     setSelectedSalon({
       id: salon.id,
-      name: salon.name, // Correctly use salon.name instead of any account ID
+      name: salon.name,
       ownerId: salon.owner_id,
       price: salon.daily_rate,
       availabilityFrom: salon.availability_date_from,
