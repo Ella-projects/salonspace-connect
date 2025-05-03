@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import NavBar from '@/components/NavBar';
 import Hero from '@/components/Hero';
-import FeatureCards from '@/components/FeatureCards';
+import CustomFeatureCards from '@/components/CustomFeatureCards';
 import HowItWorks from '@/components/HowItWorks';
 import Testimonials from '@/components/Testimonials';
 import Footer from '@/components/Footer';
@@ -40,7 +40,7 @@ const Index = () => {
       <NavBar />
       <main>
         <Hero />
-        <FeatureCards />
+        <CustomFeatureCards />
         <HowItWorks />
         <Testimonials />
       </main>

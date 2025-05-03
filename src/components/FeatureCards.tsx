@@ -1,85 +1,63 @@
-
-import { useInView } from '@/lib/animations';
-import { Search, MessageSquare, Calendar, Star, CreditCard, Bell } from 'lucide-react';
-import { useIsMobile } from '@/hooks/use-mobile';
-
-const features = [
-  {
-    icon: Search,
-    title: 'Advanced Search',
-    description: 'Find the perfect workspace with filters for location, price, and amenities.',
-    color: 'bg-purple-50',
-    iconColor: 'text-accent',
-  },
-  {
-    icon: MessageSquare,
-    title: 'Direct Messaging',
-    description: 'Communicate seamlessly with salon owners to discuss terms and details.',
-    color: 'bg-blue-50',
-    iconColor: 'text-blue-500',
-  },
-  {
-    icon: Calendar,
-    title: 'Booking System',
-    description: 'Reserve your space with an integrated calendar for availability management.',
-    color: 'bg-green-50',
-    iconColor: 'text-green-500',
-  },
-  {
-    icon: Star,
-    title: 'Reviews & Ratings',
-    description: 'Make informed decisions based on verified reviews from other stylists.',
-    color: 'bg-amber-50',
-    iconColor: 'text-amber-500',
-  },
-  {
-    icon: CreditCard,
-    title: 'Secure Payments',
-    description: 'Handle transactions safely with our integrated payment processing.',
-    color: 'bg-rose-50',
-    iconColor: 'text-rose-500',
-  },
-  {
-    icon: Bell,
-    title: 'Notifications',
-    description: 'Stay updated with alerts for messages, bookings, and important events.',
-    color: 'bg-indigo-50',
-    iconColor: 'text-indigo-500',
-  },
-];
+import React from 'react';
+import { 
+  Search, 
+  Building, 
+  CalendarCheck, 
+  MessageSquare, 
+  CreditCard 
+} from 'lucide-react';
 
 const FeatureCards = () => {
-  const [ref, isInView] = useInView({ threshold: 0.1 });
-  const isMobile = useIsMobile();
+  const features = [
+    {
+      icon: <Search className="h-6 w-6 text-accent" />,
+      title: "Find Perfect Spaces",
+      description: "Browse hundreds of salon spaces tailored to your needs and style preferences."
+    },
+    {
+      icon: <Building className="h-6 w-6 text-accent" />,
+      title: "List Your Salon",
+      description: "Salon owners can list their available spaces and get discovered by top professionals."
+    },
+    {
+      icon: <CalendarCheck className="h-6 w-6 text-accent" />,
+      title: "Book and Pay",
+      description: "Securely book spaces and process payments directly through our platform."
+    },
+    {
+      icon: <MessageSquare className="h-6 w-6 text-accent" />,
+      title: "Direct Communication",
+      description: "Connect directly with salon owners to discuss details before making decisions."
+    },
+    {
+      icon: <CreditCard className="h-6 w-6 text-accent" />,
+      title: "Secure Transactions",
+      description: "Enjoy peace of mind with our secure payment processing and fraud protection."
+    }
+  ];
 
   return (
-    <section id="features" className="py-16 sm:py-20 md:py-24 px-4 sm:px-6 bg-secondary/50" ref={ref}>
-      <div className="container mx-auto max-w-6xl">
-        <div className="text-center mb-12 md:mb-16">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold mb-4 md:mb-5">
-            Everything You Need in One Platform
-          </h2>
-          <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto">
-            Streamlined tools to connect, communicate, and close deals between salon owners and hairdressers
+    <section id="features" className="py-16 md:py-24 px-4">
+      <div className="container mx-auto">
+        <div className="text-center mb-12">
+          <h2 className="text-3xl font-bold font-display md:text-4xl mb-4">Why Choose SalonSpace Connect</h2>
+          <p className="text-muted-foreground max-w-2xl mx-auto text-lg">
+            We make finding and booking salon spaces simple, transparent, and stress-free
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {features.map((feature, index) => (
-            <div
-              key={index}
-              className={`glass-card rounded-xl p-6 md:p-7 transition-all duration-500 transform h-full flex flex-col ${
-                isInView
-                  ? 'opacity-100 translate-y-0'
-                  : 'opacity-0 translate-y-10'
-              }`}
-              style={{ transitionDelay: `${index * 100}ms` }}
+            <div 
+              key={index} 
+              className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow duration-300 animate-fade-in"
+              style={{ animationDelay: `${index * 100}ms` }}
             >
-              <div className={`${feature.color} p-3 rounded-lg inline-block mb-4`}>
-                <feature.icon className={`h-5 w-5 ${feature.iconColor}`} />
+              <div className="bg-accent/10 rounded-full p-3 w-12 h-12 flex items-center justify-center mb-4">
+                {feature.icon}
               </div>
-              <h3 className="text-lg sm:text-xl font-semibold mb-3">{feature.title}</h3>
-              <p className="text-sm sm:text-base text-muted-foreground flex-grow">{feature.description}</p>
+              <h3 className="text-xl font-medium mb-2">{feature.title}</h3>
+              <p className="text-muted-foreground">{feature.description}</p>
             </div>
           ))}
         </div>
