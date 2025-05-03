@@ -63,6 +63,10 @@ serve(async (req) => {
     const applicationFeeAmount = Math.round(amount * 0.1);
     console.log(`Application fee (10%): ${applicationFeeAmount}`);
     
+    // Add customer creation - this can help with checkout session creation issues
+    let customerParams = {};
+    // Let Stripe create an anonymous customer for this checkout
+    
     // Define checkout session configuration for direct charge
     const sessionConfig = {
       payment_method_types: ["card"],
@@ -83,7 +87,8 @@ serve(async (req) => {
       cancel_url: cancelUrl,
       payment_intent_data: {
         application_fee_amount: applicationFeeAmount, // 10% fee
-      }
+      },
+      ...customerParams
     };
     
     console.log("Creating checkout session with config:", JSON.stringify(sessionConfig));

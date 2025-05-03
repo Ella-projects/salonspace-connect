@@ -66,23 +66,24 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       // Get salon owner's payment details
       console.log("Fetching salon owner payment details for salonId:", salonId);
       const paymentDetails = await getSalonOwnerPaymentDetails(salonId);
-      console.log("Payment details received:", paymentDetails);
+      console.log("Fetched payment details:", paymentDetails);
       
       if (!paymentDetails) {
-        console.error("No payment details found for salon owner");
+        console.error("Could not retrieve payment details - null response");
         throw new Error("Could not retrieve payment details for this salon");
       }
       
+      // If the salon owner hasn't connected their Stripe account yet
       if (!paymentDetails.stripe_account_id) {
-        console.error("Salon owner has no Stripe account connected");
+        console.error("Salon owner has not connected a Stripe account");
         throw new Error("This salon owner has not set up their payment account yet");
       }
       
       // Debug the stripe account status
       console.log(`Stripe account status: ${paymentDetails.stripe_account_status}`);
       
-      // Even if the account status isn't marked as 'active' in our database, 
-      // we'll still attempt the payment since the status might be outdated
+      // Proceed with payment regardless of account status
+      // Stripe will handle any issues with the account during checkout
       console.log(`Using Stripe Connect account for direct charge: ${paymentDetails.stripe_account_id}`);
       
       // Create payment session using our Edge Function with direct charge to salon owner

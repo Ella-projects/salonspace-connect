@@ -46,10 +46,27 @@ export async function getSalonOwnerPaymentDetails(salonId: string): Promise<Salo
       return null;
     }
     
-    console.log(`Payment details found:`, paymentDetails ? {
+    if (!paymentDetails) {
+      console.log(`No payment details found for salon owner ${salon.owner_id}`);
+      // Create a basic payment details record to avoid null issues
+      return {
+        id: null,
+        user_id: salon.owner_id,
+        stripe_account_id: null,
+        stripe_account_status: 'not_connected',
+        account_name: null,
+        account_number: null,
+        routing_number: null,
+        bank_name: null,
+        created_at: null,
+        updated_at: null
+      };
+    }
+    
+    console.log(`Payment details found:`, {
       hasStripeAccount: !!paymentDetails.stripe_account_id,
       accountStatus: paymentDetails.stripe_account_status
-    } : "No payment details");
+    });
 
     return paymentDetails;
   } catch (err) {
