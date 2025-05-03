@@ -94,13 +94,15 @@ export default function BookingModal({
       // Generate a unique booking reference with slice(-6)
       const bookingReference = `${salonName}-${formattedDate}-${Date.now().toString().slice(-6)}`;
       
-      console.log("Preparing booking data:", {
+      console.log("=== BOOKING FLOW START ===");
+      console.log("Booking data:", {
         salonId,
-        date,
+        salonName,
+        salonOwnerId,
+        date: date.toISOString(),
         amount,
         bookingReference,
-        salonName,
-        salonOwnerId
+        userRole: profile?.role
       });
       
       // Check if user is a hairdresser
@@ -122,9 +124,13 @@ export default function BookingModal({
           userName: profile?.full_name
         }));
         
+        console.log("Stored pendingBooking in sessionStorage");
+        console.log("Initiating payment flow with payment context...");
+        
         // Proceed to payment, requiring the salon ID and owner ID for direct charging
         await initiatePayment(amount, description, salonId, salonOwnerId);
       } else {
+        console.log("User role error - not a hairdresser:", profile?.role);
         toast({
           title: "Role Error",
           description: "Only hairdressers can book salon spaces.",
@@ -134,7 +140,7 @@ export default function BookingModal({
         return;
       }
     } catch (error) {
-      console.error("Booking/payment error:", error);
+      console.error("BookingModal error:", error);
       toast({
         title: "Booking Error",
         description: "There was an issue processing your booking. Please try again.",
