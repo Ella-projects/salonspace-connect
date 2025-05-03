@@ -107,7 +107,7 @@ const handler = async (req: Request): Promise<Response> => {
               <div style="background-color: #f9f9f9; padding: 15px; border-radius: 5px; margin: 20px 0;">
                 <h3 style="margin-top: 0;">Booking Details</h3>
                 <p><strong>Salon:</strong> ${salonName || 'Salon'}</p>
-                <p><strong>Amount:</strong> $${formattedAmount}</p>
+                <p><strong>Amount:</strong> £${formattedAmount}</p>
                 <p><strong>Description:</strong> ${description}</p>
                 <p><strong>Transaction ID:</strong> ${paymentId}</p>
                 <p><strong>Date:</strong> ${formattedDate}</p>

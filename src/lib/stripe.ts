@@ -118,7 +118,10 @@ export async function createPaymentSession(data: {
   
   try {
     const { data: response, error } = await supabase.functions.invoke("create-checkout-session", {
-      body: data,
+      body: {
+        ...data,
+        currency: data.currency || "GBP" // Ensure GBP is the default currency
+      },
     });
 
     if (error) {

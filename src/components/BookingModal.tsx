@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { X, Calendar, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -99,7 +98,7 @@ export default function BookingModal({
     setIsSubmitting(true);
     
     try {
-      // Use the provided price or default to 3500 cents ($35.00)
+      // Use the provided price or default to 3500 cents (£35.00)
       const amount = price ?? 3500;
       const formattedDate = format(date, "MMM dd, yyyy");
       const description = `Salon Space: ${salonName} - ${formattedDate}`;
@@ -236,7 +235,7 @@ export default function BookingModal({
               <div className="space-y-2">
                 <div className="flex justify-between items-center">
                   <p className="font-medium">Salon Fee:</p>
-                  <p>${(price / 100).toFixed(2)}</p>
+                  <p>£{(price / 100).toFixed(2)}</p>
                 </div>
                 <div className="flex justify-between items-center">
                   <div className="flex items-center">
@@ -254,11 +253,11 @@ export default function BookingModal({
                       </Tooltip>
                     </TooltipProvider>
                   </div>
-                  <p>${(getApplicationFee() / 100).toFixed(2)}</p>
+                  <p>£{(getApplicationFee() / 100).toFixed(2)}</p>
                 </div>
                 <div className="border-t border-green-200 pt-2 mt-2 flex justify-between items-center font-bold">
                   <p>Total:</p>
-                  <p>${(getTotalAmount() / 100).toFixed(2)}</p>
+                  <p>£{(getTotalAmount() / 100).toFixed(2)}</p>
                 </div>
                 <p className="text-xs mt-1">You'll be directed to secure checkout after confirming.</p>
               </div>
