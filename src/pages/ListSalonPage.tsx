@@ -113,8 +113,19 @@ export default function ListSalonPage() {
       return;
     }
     
-    setFormValues(values);
-    formSubmit(values);
+    // Ensure all required fields are present in the values before submission
+    const completeValues: SalonFormValues = {
+      name: values.name,
+      address: values.address,
+      city: values.city,
+      dailyRate: values.dailyRate,
+      spaces: values.spaces,
+      description: values.description,
+      hasAvailability: values.hasAvailability || false
+    };
+    
+    setFormValues(completeValues);
+    formSubmit(completeValues);
   };
 
   const handleFormButtonClick = () => {
