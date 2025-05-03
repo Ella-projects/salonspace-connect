@@ -21,12 +21,6 @@ const steps = [
     description: 'Use our messaging system to discuss details, arrange viewings, and negotiate terms.',
     image: 'https://images.unsplash.com/photo-1595867818082-083862f3d630?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1742&q=80',
   },
-  {
-    number: '04',
-    title: 'Book & Pay',
-    description: 'Secure your space with our booking system and handle payments safely through our platform.',
-    image: 'https://images.unsplash.com/photo-1607008829749-c7c509288d02?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1548&q=80',
-  },
 ];
 
 const HowItWorks = () => {
