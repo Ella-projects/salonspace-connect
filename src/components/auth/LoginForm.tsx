@@ -51,19 +51,25 @@ export default function LoginForm() {
       console.log("Redirecting based on role:", profile.role);
       
       if (profile.role === "salon_owner") {
-        navigate("/salon-owner", { replace: true });
+        navigate("/salon-owner-dashboard", { replace: true });
         toast({
           title: "Welcome back!",
           description: "You've been logged in as a salon owner.",
         });
       } else if (profile.role === "hairdresser") {
-        navigate("/hairdresser", { replace: true });
+        navigate("/hairdresser-dashboard", { replace: true });
         toast({
           title: "Welcome back!",
           description: "You've been logged in as a hairdresser.",
         });
       } else {
         console.warn("Unknown user role:", profile.role);
+        // Default fallback for unknown roles
+        navigate("/", { replace: true });
+        toast({
+          title: "Welcome back!",
+          description: "You've been logged in successfully.",
+        });
       }
     }
   }, [profile, session, navigate, toast]);
@@ -79,6 +85,7 @@ export default function LoginForm() {
       if (error) {
         console.error("Login error:", error.message);
         setError(error.message);
+        setIsLoading(false);
         return;
       }
 
@@ -90,7 +97,6 @@ export default function LoginForm() {
     } catch (err: any) {
       console.error("Unexpected login error:", err);
       setError(err.message || "An unexpected error occurred");
-    } finally {
       setIsLoading(false);
     }
   };
