@@ -111,6 +111,11 @@ export async function createPaymentSession(data: {
   successUrl: string;
   cancelUrl: string;
   stripeAccountId: string;
+  dateRange?: {
+    from?: string;
+    to?: string;
+    dayCount?: number;
+  };
 }) {
   if (!data.stripeAccountId) {
     throw new Error('Stripe account ID is required for direct payments');

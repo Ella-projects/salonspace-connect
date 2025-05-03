@@ -12,6 +12,7 @@ export type Database = {
       bookings: {
         Row: {
           booking_date: string
+          booking_date_to: string | null
           booking_time: string | null
           created_at: string | null
           hairdresser_id: string
@@ -29,6 +30,7 @@ export type Database = {
         }
         Insert: {
           booking_date: string
+          booking_date_to?: string | null
           booking_time?: string | null
           created_at?: string | null
           hairdresser_id: string
@@ -46,6 +48,7 @@ export type Database = {
         }
         Update: {
           booking_date?: string
+          booking_date_to?: string | null
           booking_time?: string | null
           created_at?: string | null
           hairdresser_id?: string
@@ -360,16 +363,27 @@ export type Database = {
     }
     Functions: {
       create_booking: {
-        Args: {
-          p_salon_id: string
-          p_hairdresser_id: string
-          p_booking_date: string
-          p_booking_time: string
-          p_payment_amount: number
-          p_reference: string
-        }
+        Args:
+          | {
+              p_salon_id: string
+              p_hairdresser_id: string
+              p_booking_date: string
+              p_booking_date_to: string
+              p_booking_time: string
+              p_payment_amount: number
+              p_reference: string
+            }
+          | {
+              p_salon_id: string
+              p_hairdresser_id: string
+              p_booking_date: string
+              p_booking_time: string
+              p_payment_amount: number
+              p_reference: string
+            }
         Returns: {
           booking_date: string
+          booking_date_to: string | null
           booking_time: string | null
           created_at: string | null
           hairdresser_id: string

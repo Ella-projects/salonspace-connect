@@ -1,3 +1,4 @@
+
 import { supabase } from '@/integrations/supabase/client';
 import { Booking } from './types';
 
@@ -111,10 +112,11 @@ export async function getSalonOwnerDetails(salonId: string): Promise<{ email?: s
   }
 }
 
-// Create a new booking
+// Create a new booking with optional date range support
 export async function createBooking(
   salonId: string,
   bookingDate: Date,
+  bookingDateTo: Date | null,
   bookingTime: string | null,
   paymentAmount: number,
   reference: string
@@ -130,20 +132,36 @@ export async function createBooking(
       salonId,
       hairdresserId: currentUser.user.id,
       bookingDate: bookingDate.toISOString().split('T')[0],
+      bookingDateTo: bookingDateTo ? bookingDateTo.toISOString().split('T')[0] : null,
       bookingTime,
       paymentAmount,
       reference
     });
 
-    // Call the create_booking RPC function
-    const { data, error } = await supabase.rpc('create_booking', {
-      p_salon_id: salonId,
-      p_hairdresser_id: currentUser.user.id,
-      p_booking_date: bookingDate.toISOString().split('T')[0],
-      p_booking_time: bookingTime,
-      p_payment_amount: paymentAmount,
-      p_reference: reference
-    });
+    // Use the correct create_booking RPC function based on whether we have a date range
+    let data, error;
+    if (bookingDateTo) {
+      // Call with date range
+      ({ data, error } = await supabase.rpc('create_booking', {
+        p_salon_id: salonId,
+        p_hairdresser_id: currentUser.user.id,
+        p_booking_date: bookingDate.toISOString().split('T')[0],
+        p_booking_date_to: bookingDateTo.toISOString().split('T')[0],
+        p_booking_time: bookingTime,
+        p_payment_amount: paymentAmount,
+        p_reference: reference
+      }));
+    } else {
+      // Call without date range
+      ({ data, error } = await supabase.rpc('create_booking', {
+        p_salon_id: salonId,
+        p_hairdresser_id: currentUser.user.id,
+        p_booking_date: bookingDate.toISOString().split('T')[0],
+        p_booking_time: bookingTime,
+        p_payment_amount: paymentAmount,
+        p_reference: reference
+      }));
+    }
 
     if (error) {
       console.error('Error creating booking via RPC:', error);

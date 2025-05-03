@@ -15,14 +15,24 @@ serve(async (req) => {
 
   try {
     console.log("[Stripe Checkout] Processing checkout request");
-    const { amount, currency, description, successUrl, cancelUrl, stripeAccountId } = await req.json();
+    const { 
+      amount, 
+      currency, 
+      description, 
+      successUrl, 
+      cancelUrl, 
+      stripeAccountId, 
+      dateRange 
+    } = await req.json();
+
     console.log("[Stripe Checkout] Request parameters:", { 
       amount, 
       currency, 
       description: description?.substring(0, 30) + (description?.length > 30 ? '...' : ''),
       successUrlProvided: !!successUrl,
       cancelUrlProvided: !!cancelUrl,
-      stripeAccountId: stripeAccountId?.substring(0, 8) + '...' // Only log partial ID for security
+      stripeAccountId: stripeAccountId?.substring(0, 8) + '...', // Only log partial ID for security
+      hasDates: !!dateRange
     });
 
     // Validate required parameters
@@ -65,6 +75,16 @@ serve(async (req) => {
       salonOwnerReceives: amount
     });
 
+    // Create product name with date range information if available
+    let productName = "Salon Booking";
+    let productDescription = "Salon space rental";
+
+    if (dateRange && dateRange.from && dateRange.to) {
+      const dayCount = dateRange.dayCount || 1;
+      productName = `Salon Booking (${dayCount} day${dayCount > 1 ? 's' : ''})`;
+      productDescription = `Salon space rental from ${dateRange.from} to ${dateRange.to}`;
+    }
+
     // Create checkout session with direct charge configuration
     const session = await stripe.checkout.sessions.create(
       {
@@ -74,8 +94,8 @@ serve(async (req) => {
             price_data: {
               currency: currency || "GBP",
               product_data: {
-                name: description || "Salon Booking",
-                description: "Salon space rental"
+                name: description || productName,
+                description: productDescription
               },
               unit_amount: amount,
             },
@@ -102,6 +122,14 @@ serve(async (req) => {
             destination: stripeAccountId,
           },
         },
+        metadata: dateRange ? {
+          booking_type: dateRange.from && dateRange.to ? 'range' : 'single',
+          date_from: dateRange.from || '',
+          date_to: dateRange.to || '',
+          day_count: dateRange.dayCount?.toString() || '1'
+        } : {
+          booking_type: 'single'
+        }
       }
     );
 
