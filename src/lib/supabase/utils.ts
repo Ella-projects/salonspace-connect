@@ -18,7 +18,7 @@ export function convertDateRangeForStorage(dateRange: DateRange | undefined): { 
 // Function to get a salon owner's Stripe account ID - that's all we need for direct charges
 export async function getSalonOwnerPaymentDetails(salonId: string): Promise<SalonPaymentDetails | null> {
   try {
-    console.log(`[Payment Flow] Fetching payment details for salon ID: ${salonId}`);
+    console.log(`[Payment Flow] 🔍 Fetching payment details for salon ID: ${salonId}`);
     
     // First get the salon owner's ID from the salon
     const { data: salon, error: salonError } = await supabase
@@ -28,11 +28,11 @@ export async function getSalonOwnerPaymentDetails(salonId: string): Promise<Salo
       .single();
 
     if (salonError || !salon) {
-      console.error("[Payment Flow] Error getting salon:", salonError?.message || "Not found");
+      console.error("[Payment Flow] ❌ Error getting salon:", salonError?.message || "Not found");
       return null;
     }
     
-    console.log(`[Payment Flow] Found salon "${salon.name}" with owner ID: ${salon.owner_id}`);
+    console.log(`[Payment Flow] ✅ Found salon "${salon.name}" owned by user ID: ${salon.owner_id}`);
 
     // Now get only the stripe account ID for the salon owner
     const { data: paymentDetails, error: paymentError } = await supabase
@@ -42,12 +42,12 @@ export async function getSalonOwnerPaymentDetails(salonId: string): Promise<Salo
       .maybeSingle();
 
     if (paymentError) {
-      console.error("[Payment Flow] Error getting payment details:", paymentError.message);
+      console.error("[Payment Flow] ❌ Error getting payment details:", paymentError.message);
       return null;
     }
     
     if (paymentDetails?.stripe_account_id) {
-      console.log(`[Payment Flow] Found Stripe account ID: ${paymentDetails.stripe_account_id} (Status: ${paymentDetails.stripe_account_status || 'unknown'})`);
+      console.log(`[Payment Flow] ✅ Found Stripe account ID: ${paymentDetails.stripe_account_id.substring(0, 8)}... (Status: ${paymentDetails.stripe_account_status || 'unknown'})`);
       
       // Return only the essential Stripe details
       return {
@@ -65,10 +65,10 @@ export async function getSalonOwnerPaymentDetails(salonId: string): Promise<Salo
       };
     }
     
-    console.log("[Payment Flow] ⚠️ No Stripe account ID found for salon owner");
+    console.log(`[Payment Flow] ⚠️ No Stripe account ID found for salon owner (user ID: ${salon.owner_id})`);
     return null;
   } catch (err) {
-    console.error("[Payment Flow] Error retrieving salon owner payment details:", err);
+    console.error("[Payment Flow] ❌ Error retrieving salon owner payment details:", err);
     return null;
   }
 }
