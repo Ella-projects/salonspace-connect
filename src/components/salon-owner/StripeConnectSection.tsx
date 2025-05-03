@@ -195,7 +195,12 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
 
   // Open the Stripe dashboard in a new window
   const openStripeDashboard = () => {
-    window.open('https://dashboard.stripe.com/dashboard', '_blank');
+    // Updated to include the stripeAccountId in the URL
+    if (stripeAccountId) {
+      window.open(`https://dashboard.stripe.com/${stripeAccountId}/dashboard`, '_blank');
+    } else {
+      window.open('https://dashboard.stripe.com/dashboard', '_blank');
+    }
   };
 
   if (stripeAccountId) {
