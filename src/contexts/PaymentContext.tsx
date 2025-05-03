@@ -22,8 +22,8 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const { session, profile } = useAuth();
 
   const initiatePayment = async (amount: number, description: string, salonId?: string, salonOwnerId?: string) => {
-    console.log("=== PAYMENT CONTEXT: initiatePayment called ===");
-    console.log("Payment params:", { amount, description, salonId, salonOwnerId });
+    console.log("[Payment Context] ⭐️ initiatePayment called ⭐️");
+    console.log("[Payment Context] Payment params:", { amount, description, salonId, salonOwnerId });
     
     setIsProcessing(true);
     setError(null);
@@ -34,7 +34,7 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         userEmail: session?.user?.email || profile?.email || null,
         userName: profile?.full_name || null
       };
-      console.log("User backup info:", userBackupInfo);
+      console.log("[Payment Context] User info:", userBackupInfo);
       
       // Store payment info in session storage for the success page to retrieve
       const pendingBookingJson = sessionStorage.getItem('pendingBooking');
@@ -45,7 +45,7 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
           ...pendingBooking,
           ...userBackupInfo
         }));
-        console.log("Updated pendingBooking with user info");
+        console.log("[Payment Context] Updated pendingBooking with user info");
       }
       
       // Store last payment info
@@ -54,37 +54,37 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         description,
         createdAt: new Date().toISOString()
       }));
-      console.log("Stored lastPayment info in sessionStorage");
+      console.log("[Payment Context] Stored lastPayment info in sessionStorage");
       
       // If we have a salonId, get the salon owner's Stripe account
       // This is required for the direct charge flow
       if (!salonId) {
-        console.error("Missing salonId - required for payments");
+        console.error("[Payment Context] ❌ Missing salonId - required for payments");
         throw new Error("Salon ID is required for payments");
       }
       
       // Get salon owner's payment details
-      console.log("Fetching salon owner payment details for salonId:", salonId);
+      console.log("[Payment Context] Fetching salon owner payment details for salonId:", salonId);
       const paymentDetails = await getSalonOwnerPaymentDetails(salonId);
-      console.log("Fetched payment details:", paymentDetails);
+      console.log("[Payment Context] Payment details result:", paymentDetails ? "Found" : "Not found");
       
       if (!paymentDetails) {
-        console.error("Could not retrieve payment details - null response");
+        console.error("[Payment Context] ❌ Could not retrieve payment details - null response");
         throw new Error("Could not retrieve payment details for this salon");
       }
       
       // If the salon owner hasn't connected their Stripe account yet
       if (!paymentDetails.stripe_account_id) {
-        console.error("Salon owner has not connected a Stripe account");
+        console.error("[Payment Context] ❌ Salon owner has not connected a Stripe account");
         throw new Error("This salon owner has not set up their payment account yet");
       }
       
       // Debug the stripe account status
-      console.log(`Stripe account ID: ${paymentDetails.stripe_account_id}`);
-      console.log(`Stripe account status: ${paymentDetails.stripe_account_status || 'unknown'}`);
+      console.log(`[Payment Context] Stripe account ID: ${paymentDetails.stripe_account_id}`);
+      console.log(`[Payment Context] Stripe account status: ${paymentDetails.stripe_account_status || 'unknown'}`);
       
       // Create payment session using our Edge Function with direct charge to salon owner
-      console.log("Calling create-checkout-session edge function with params:", {
+      console.log("[Payment Context] Calling create-checkout-session edge function with params:", {
         amount,
         currency: "usd",
         description,
@@ -103,39 +103,40 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       });
 
       if (functionError) {
-        console.error("Edge function error:", functionError);
+        console.error("[Payment Context] ❌ Edge function error:", functionError);
         throw new Error(functionError.message || "Failed to create payment session");
       }
 
       if (!data) {
-        console.error("No data returned from payment service");
+        console.error("[Payment Context] ❌ No data returned from payment service");
         throw new Error("No data returned from payment service");
       }
       
       if (data.error) {
-        console.error("Payment service error:", data.error);
+        console.error("[Payment Context] ❌ Payment service error:", data.error);
         throw new Error(data.error || data.message || "Error creating checkout session");
       }
 
       if (!data.url) {
-        console.error("No checkout URL returned - invalid response:", data);
+        console.error("[Payment Context] ❌ No checkout URL returned - invalid response:", data);
         throw new Error("No checkout URL returned from payment service");
       }
 
-      console.log("Successfully created checkout session, redirecting to:", data.url);
+      console.log("[Payment Context] ✅ Successfully created checkout session, redirecting to:", data.url.substring(0, 50) + '...');
       // Redirect to Stripe Checkout
       window.location.href = data.url;
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Payment processing failed';
-      console.error('Payment error:', err);
+      console.error('[Payment Context] ❌ Payment error:', err);
       setError(errorMessage);
       toast({
         title: "Payment Error",
         description: errorMessage,
         variant: "destructive",
       });
-    } finally {
-      setIsProcessing(false);
+      
+      setIsProcessing(false); // Important: reset processing state on error
+      throw err; // Rethrow for the component to handle
     }
   };
 

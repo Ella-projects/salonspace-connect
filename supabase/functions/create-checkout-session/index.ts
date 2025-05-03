@@ -14,14 +14,31 @@ serve(async (req) => {
   }
 
   try {
+    console.log("[Stripe Checkout] Processing checkout request");
     const { amount, currency, description, successUrl, cancelUrl, stripeAccountId } = await req.json();
-    console.log("Request parameters:", { amount, currency, description, successUrl, cancelUrl, stripeAccountId });
+    console.log("[Stripe Checkout] Request parameters:", { 
+      amount, 
+      currency, 
+      description: description?.substring(0, 30) + (description?.length > 30 ? '...' : ''),
+      successUrlProvided: !!successUrl,
+      cancelUrlProvided: !!cancelUrl,
+      stripeAccountId: stripeAccountId?.substring(0, 8) + '...' // Only log partial ID for security
+    });
 
     // Validate required parameters
     if (!amount || !successUrl || !cancelUrl || !stripeAccountId) {
-      console.error("Missing required parameters");
+      const missingParams = [];
+      if (!amount) missingParams.push('amount');
+      if (!successUrl) missingParams.push('successUrl');
+      if (!cancelUrl) missingParams.push('cancelUrl');
+      if (!stripeAccountId) missingParams.push('stripeAccountId');
+      
+      console.error(`[Stripe Checkout] Missing required parameters: ${missingParams.join(', ')}`);
       return new Response(
-        JSON.stringify({ error: "Missing required parameters" }),
+        JSON.stringify({ 
+          error: "Missing required parameters",
+          missingParams
+        }),
         {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -36,7 +53,7 @@ serve(async (req) => {
 
     // Calculate application fee (10% of the amount)
     const applicationFeeAmount = Math.round(amount * 0.1);
-    console.log(`Creating direct charge to Stripe account: ${stripeAccountId} with fee: ${applicationFeeAmount}`);
+    console.log(`[Stripe Checkout] Creating direct charge to Stripe account: ${stripeAccountId.substring(0, 8)}... with fee: ${applicationFeeAmount}`);
 
     // Create checkout session with direct charge configuration
     const session = await stripe.checkout.sessions.create(
@@ -66,9 +83,9 @@ serve(async (req) => {
       }
     );
 
-    console.log("Checkout session created successfully:", { 
-      sessionId: session.id, 
-      url: session.url 
+    console.log("[Stripe Checkout] ✅ Checkout session created successfully:", { 
+      sessionId: session.id.substring(0, 10) + '...', 
+      url: session.url?.substring(0, 30) + '...' 
     });
 
     return new Response(JSON.stringify({ sessionId: session.id, url: session.url }), {
@@ -76,10 +93,11 @@ serve(async (req) => {
       status: 200,
     });
   } catch (error) {
-    console.error("Error creating checkout session:", error);
+    console.error("[Stripe Checkout] Error creating checkout session:", error);
     
     return new Response(JSON.stringify({ 
-      error: error instanceof Error ? error.message : "Unknown error occurred"
+      error: error instanceof Error ? error.message : "Unknown error occurred",
+      errorType: error instanceof Error ? error.constructor.name : "Unknown"
     }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 500,
