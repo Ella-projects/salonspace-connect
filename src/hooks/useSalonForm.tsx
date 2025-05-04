@@ -1,10 +1,9 @@
-
 import { useState } from "react";
 import { DateRange } from "react-day-picker";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { SalonFormValues } from "@/components/salon/SalonForm";
+import { SalonFormValues } from "@/lib/supabase/salons";
 import { createSalon } from "@/lib/supabase/salons";
 import { convertDateRangeForStorage } from "@/lib/supabase/utils";
 import { uploadSalonPhoto, addSalonPhoto } from "@/lib/supabase/photos";
@@ -75,27 +74,30 @@ export function useSalonForm() {
       // Log the dates being saved
       console.log("Saving salon with dates:", { availabilityDateFrom, availabilityDateTo });
 
-      const { data: salon, error } = await createSalon({
+      // Create salon with proper values object structure
+      const result = await createSalon({
         name: values.name,
         address: values.address,
         city: values.city,
-        daily_rate: values.dailyRate * 100, // Store in cents
+        dailyRate: values.dailyRate, // No multiplication here, handled in createSalon
         spaces: values.spaces,
         description: values.description,
         availability_date_from: availabilityDateFrom,
         availability_date_to: availabilityDateTo,
-      });
+      }, user.id);
 
-      if (error || !salon) {
-        console.error("Error creating salon:", error);
+      if (result.error || !result.data) {
+        console.error("Error creating salon:", result.error);
         toast({
           title: "Error creating listing",
-          description: error?.message || "There was a problem creating your salon listing.",
+          description: result.error?.message || "There was a problem creating your salon listing.",
           variant: "destructive",
         });
         setIsSubmitting(false);
         return;
       }
+
+      const salon = result.data;
 
       if (salonPhotos.length > 0) {
         let uploadedCount = 0;

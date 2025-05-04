@@ -2,14 +2,15 @@
 // Re-export all functions and types from the modularized files
 export * from './supabase/types';
 export * from './supabase/users';
-// Export everything from salons except convertDateRangeForStorage to avoid ambiguity
+// Export everything from salons including SalonFormValues
 export { 
   createSalon,
   getUserSalons,
   getAllSalons,
   getSalonById,
   updateSalon,
-  deleteSalon
+  deleteSalon,
+  type SalonFormValues
 } from './supabase/salons';
 export * from './supabase/photos';
 // Export messaging functions

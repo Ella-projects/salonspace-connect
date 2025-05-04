@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { DateRange } from "react-day-picker";
-import { SalonFormValues } from "@/components/salon/SalonForm";
+import { SalonFormValues } from "@/lib/supabase/salons";
 
 interface SalonFormActionsProps {
   isSubmitting: boolean;

@@ -21,10 +21,10 @@ export default function ManageSalonCard() {
   useEffect(() => {
     const fetchSalonsAndBookings = async () => {
       try {
-        const { data: userSalons, error: salonError } = await getUserSalons();
+        const result = await getUserSalons();
         
-        if (salonError) {
-          console.error("Error fetching salons:", salonError);
+        if (result.error) {
+          console.error("Error fetching salons:", result.error);
           toast({
             title: "Error loading salons",
             description: "Could not load your salon listings",
@@ -34,16 +34,16 @@ export default function ManageSalonCard() {
           return;
         }
         
-        setSalons(userSalons || []);
+        setSalons(result.data || []);
         
         // If there are salons, fetch bookings for the first salon
-        if (userSalons && userSalons.length > 0) {
-          const { data: salonBookings, error: bookingsError } = await getSalonBookings(userSalons[0].id);
+        if (result.data && result.data.length > 0) {
+          const bookingsResult = await getSalonBookings(result.data[0].id);
           
-          if (bookingsError) {
-            console.error("Error fetching bookings:", bookingsError);
+          if (bookingsResult.error) {
+            console.error("Error fetching bookings:", bookingsResult.error);
           } else {
-            setBookings(salonBookings || []);
+            setBookings(bookingsResult.data || []);
           }
         }
         

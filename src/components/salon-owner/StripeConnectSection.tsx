@@ -193,6 +193,16 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
     }
   };
 
+  // Open the Stripe dashboard in a new window
+  const openStripeDashboard = () => {
+    // Updated to include the stripeAccountId in the URL
+    if (stripeAccountId) {
+      window.open(`https://dashboard.stripe.com/${stripeAccountId}/dashboard`, '_blank');
+    } else {
+      window.open('https://dashboard.stripe.com/dashboard', '_blank');
+    }
+  };
+
   if (stripeAccountId) {
     return (
       <Alert className={`mb-4 ${stripeAccountStatus === 'active' ? 'bg-green-50 border-green-100' : 'bg-amber-50 border-amber-100'}`}>
@@ -208,6 +218,16 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
               : 'Your Stripe Connect account is pending setup. Complete onboarding to receive payments automatically.'}
           </span>
           <div className="flex gap-2">
+            {stripeAccountStatus === 'active' && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="border-green-200 hover:bg-green-50"
+                onClick={openStripeDashboard}
+              >
+                Stripe Dashboard <ExternalLink className="h-3 w-3 ml-1" />
+              </Button>
+            )}
             <Button 
               variant="outline" 
               size="sm" 

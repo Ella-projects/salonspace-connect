@@ -12,7 +12,6 @@ import ManageSalonCard from "@/components/salon-owner/ManageSalonCard";
 import MessagingPanel from "@/components/messaging/MessagingPanel";
 import PaymentDetailsCard from "@/components/salon-owner/PaymentDetailsCard";
 import PaymentDashboard from "@/components/salon-owner/PaymentDashboard";
-import StatisticsCards from "@/components/salon-owner/StatisticsCards";
 
 export default function SalonOwnerDashboard() {
   const { profile, signOut } = useAuth();
@@ -73,13 +72,11 @@ export default function SalonOwnerDashboard() {
               </TabsList>
               
               <TabsContent value="salons" className="mt-0">
-                <StatisticsCards />
                 <ManageSalonCard />
               </TabsContent>
               
               <TabsContent value="payments" className="mt-0">
                 <div className="grid grid-cols-1 gap-6">
-                  <PaymentDashboard />
                   <PaymentDetailsCard />
                 </div>
               </TabsContent>

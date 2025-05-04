@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
@@ -28,40 +29,65 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       isSupabaseInitialized: !!supabase
     });
 
-    // Fetch the current session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      console.log("Initial session check:", session ? "Session found" : "No session");
-      setSession(session);
-      setUser(session?.user || null);
-      
-      if (session?.user) {
-        getUserProfile(session.user.id).then(profile => {
-          console.log("Retrieved user profile:", profile);
-          setProfile(profile);
-        });
-      }
-      
-      setLoading(false);
-    });
-
-    // Listen for auth changes
+    // Set up auth state listener FIRST (before checking session)
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        console.log("Auth state changed:", event, session ? "Session present" : "No session");
-        setSession(session);
-        setUser(session?.user || null);
+      async (event, newSession) => {
+        console.log("Auth state changed:", event, newSession ? "Session present" : "No session");
         
-        if (session?.user) {
-          const profile = await getUserProfile(session.user.id);
-          console.log("Profile retrieved on auth change:", profile);
-          setProfile(profile);
+        if (event === 'SIGNED_OUT') {
+          // Clear all session data
+          setSession(null);
+          setUser(null);
+          setProfile(null);
+          console.log("Session cleared after sign out");
+        } else if (newSession?.user) {
+          // Only set session and user if we have a valid user
+          setSession(newSession);
+          setUser(newSession.user);
+          
+          try {
+            const profile = await getUserProfile(newSession.user.id);
+            console.log("Profile retrieved on auth change:", profile);
+            setProfile(profile);
+          } catch (error) {
+            console.error("Error retrieving user profile:", error);
+            setProfile(null);
+          }
         } else {
+          // No user in the session, consider as unauthenticated
+          setSession(null);
+          setUser(null);
           setProfile(null);
         }
         
         setLoading(false);
       }
     );
+
+    // THEN check for existing session
+    supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
+      console.log("Initial session check:", initialSession ? "Session found" : "No session");
+      
+      if (initialSession?.user) {
+        setSession(initialSession);
+        setUser(initialSession.user);
+        
+        getUserProfile(initialSession.user.id).then(profile => {
+          console.log("Retrieved user profile:", profile);
+          setProfile(profile);
+        }).catch(error => {
+          console.error("Error retrieving initial user profile:", error);
+          setProfile(null);
+        });
+      } else {
+        // Ensure we clear any potentially invalid session data
+        setSession(null);
+        setUser(null);
+        setProfile(null);
+      }
+      
+      setLoading(false);
+    });
 
     return () => {
       subscription.unsubscribe();
@@ -196,15 +222,47 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signOut = async () => {
-    await supabase.auth.signOut();
-    setUser(null);
-    setProfile(null);
-    setSession(null);
+    console.log("Signing out user");
     
-    toast({
-      title: "Signed out",
-      description: "You have been signed out successfully.",
-    });
+    try {
+      // First clear local state
+      setUser(null);
+      setProfile(null);
+      setSession(null);
+      
+      // Then call Supabase signOut
+      const { error } = await supabase.auth.signOut();
+      
+      if (error) {
+        console.error("Error during sign out:", error);
+        toast({
+          title: "Sign out failed",
+          description: "There was an issue signing you out: " + error.message,
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      // Successfully signed out
+      console.log("Successfully signed out");
+      toast({
+        title: "Signed out",
+        description: "You have been signed out successfully.",
+      });
+      
+      // Double-check local storage to ensure session is gone
+      localStorage.removeItem('supabase.auth.token');
+      
+      // Force reload Auth state
+      window.location.href = '/';
+    } catch (err) {
+      console.error("Unexpected error during sign out:", err);
+      toast({
+        title: "Sign out failed",
+        description: "An unexpected error occurred while signing out.",
+        variant: "destructive",
+      });
+    }
   };
 
   const value = {

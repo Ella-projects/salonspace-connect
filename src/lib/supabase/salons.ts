@@ -1,158 +1,217 @@
 
-import { supabase } from '@/integrations/supabase/client';
-import { Salon, SalonPhoto } from './types';
-import { DateRange } from 'react-day-picker';
-import { convertDateRangeForStorage } from './utils';
+import { supabase } from "@/integrations/supabase/client";
+import { Salon } from "./types";
+import { convertDateRangeForStorage } from "./utils";
+import { DateRange } from "react-day-picker";
 
-// Create a new salon
-export async function createSalon(salonData: Omit<Salon, 'id' | 'owner_id' | 'created_at' | 'updated_at'>): Promise<{ data: Salon | null, error: any }> {
+// Define SalonFormValues type - properly exported
+export interface SalonFormValues {
+  name: string;
+  address: string;
+  city: string;
+  dailyRate: number;
+  spaces: number;
+  description: string;
+  hasAvailability?: boolean;
+  availableDates?: DateRange;
+  availability_date_from?: string | null;
+  availability_date_to?: string | null;
+}
+
+// Function to create a new salon
+export async function createSalon(salon: SalonFormValues, ownerId: string): Promise<{ data: Salon | null, error: any }> {
   try {
-    const { data: userData, error: userError } = await supabase.auth.getUser();
-    
-    if (userError || !userData.user) {
-      console.error('Error getting user:', userError);
-      return { data: null, error: userError || new Error('No authenticated user') };
-    }
-    
-    const salonWithOwner = {
-      ...salonData,
-      owner_id: userData.user.id,
-      // Handle availability dates
-      availability_date_from: salonData.availability_date_from,
-      availability_date_to: salonData.availability_date_to,
-    };
-    
-    // Log what we're sending to the database
-    console.log('Creating salon with data:', salonWithOwner);
-    
-    const { data, error } = await (supabase as any)
-      .from('salons')
-      .insert([salonWithOwner])
-      .select('*')
+    const { from, to } = convertDateRangeForStorage(salon.availableDates);
+
+    // Fix: Change property names to match database schema and use a single object instead of array
+    const { data, error } = await supabase
+      .from("salons")
+      .insert({
+        name: salon.name,
+        address: salon.address,
+        city: salon.city,
+        daily_rate: salon.dailyRate * 100, // Convert to cents
+        spaces: salon.spaces,
+        description: salon.description,
+        owner_id: ownerId,
+        availability_date_from: from,
+        availability_date_to: to
+      })
+      .select()
       .single();
-    
+
     if (error) {
-      console.error('Error creating salon:', error);
+      console.error("Error creating salon:", error);
       return { data: null, error };
     }
-    
+
     return { data: data as Salon, error: null };
   } catch (err) {
-    console.error('Unexpected error creating salon:', err);
+    console.error("Error creating salon:", err);
     return { data: null, error: err };
   }
 }
 
-// Get salons for the current user
-export async function getUserSalons(): Promise<{ data: Salon[] | null, error: any }> {
+// Function to get all salons for a user
+export async function getUserSalons(userId?: string): Promise<{ data: Salon[] | null, error: any }> {
   try {
-    const { data: userData, error: userError } = await supabase.auth.getUser();
-    
-    if (userError || !userData.user) {
-      console.error('Error getting user:', userError);
-      return { data: null, error: userError || new Error('No authenticated user') };
+    // If userId is not provided, try to get the authenticated user's ID
+    if (!userId) {
+      const { data: authData } = await supabase.auth.getUser();
+      userId = authData?.user?.id;
+      
+      if (!userId) {
+        return { data: null, error: new Error("User ID not provided and no authenticated user found") };
+      }
     }
     
-    const { data, error } = await (supabase as any)
-      .from('salons')
-      .select('*, salon_photos(*)')
-      .eq('owner_id', userData.user.id)
-      .order('created_at', { ascending: false });
-    
+    const { data, error } = await supabase
+      .from("salons")
+      .select("*")
+      .eq("owner_id", userId)
+      .order("created_at", { ascending: false });
+
     if (error) {
-      console.error('Error fetching user salons:', error);
+      console.error("Error fetching user salons:", error);
       return { data: null, error };
     }
-    
+
     return { data: data as Salon[], error: null };
   } catch (err) {
-    console.error('Unexpected error fetching user salons:', err);
+    console.error("Error fetching user salons:", err);
     return { data: null, error: err };
   }
 }
 
-// Get all salons (for search page)
+// Function to get all salons with basic details
 export async function getAllSalons(): Promise<{ data: Salon[] | null, error: any }> {
   try {
-    const { data, error } = await (supabase as any)
-      .from('salons')
-      .select('*, salon_photos(*)')
-      .order('created_at', { ascending: false });
-    
+    // Query salons with photos relationship
+    const { data: salonsData, error } = await supabase
+      .from("salons")
+      .select(`
+        *,
+        photos:salon_photos(*)
+      `)
+      .order("created_at", { ascending: false });
+
     if (error) {
-      console.error('Error fetching all salons:', error);
+      console.error("Error fetching salons:", error);
       return { data: null, error };
     }
-    
-    return { data: data as Salon[], error: null };
+
+    // Map the data to match our Salon type
+    const salons: Salon[] = salonsData.map((salon: any) => {
+      // Fix: Properly map salon_photos to photos property
+      const photos = salon.photos || [];
+      console.log(`[Salon ${salon.id}] Found ${photos.length} photos`);
+      
+      // Log photo URLs for debugging
+      if (photos.length > 0) {
+        console.log(`[Salon ${salon.id}] First photo URL: ${photos[0]?.url || 'undefined'}`);
+      } else {
+        console.log(`[Salon ${salon.id}] No photos found`);
+      }
+      
+      // Return mapped salon with properly mapped photos
+      return {
+        ...salon,
+        photos: photos
+      };
+    });
+
+    console.log(`[getAllSalons] Fetched ${salons.length} salons`);
+    return { data: salons, error: null };
   } catch (err) {
-    console.error('Unexpected error fetching all salons:', err);
+    console.error("Error in getAllSalons:", err);
     return { data: null, error: err };
   }
 }
 
-// Get a specific salon by ID
+// Function to get a salon by ID
 export async function getSalonById(salonId: string): Promise<{ data: Salon | null, error: any }> {
   try {
-    const { data, error } = await (supabase as any)
-      .from('salons')
-      .select('*, salon_photos(*)')
-      .eq('id', salonId)
-      .maybeSingle();
-    
+    const { data, error } = await supabase
+      .from("salons")
+      .select(`
+        *,
+        photos:salon_photos(*)
+      `)
+      .eq("id", salonId)
+      .single();
+
     if (error) {
-      console.error(`Error fetching salon with ID ${salonId}:`, error);
+      console.error("Error fetching salon by ID:", error);
       return { data: null, error };
     }
-    
+
     return { data: data as Salon, error: null };
   } catch (err) {
-    console.error(`Unexpected error fetching salon with ID ${salonId}:`, err);
+    console.error("Error fetching salon by ID:", err);
     return { data: null, error: err };
   }
 }
 
-// Update an existing salon
-export async function updateSalon(salonId: string, updates: Partial<Salon>): Promise<{ data: Salon | null, error: any }> {
+// Function to update an existing salon
+export async function updateSalon(salonId: string, updates: Partial<SalonFormValues>): Promise<{ data: Salon | null, error: any }> {
   try {
-    // Log what we're updating
-    console.log(`Updating salon ${salonId} with data:`, updates);
-
-    const { data, error } = await (supabase as any)
-      .from('salons')
-      .update(updates)
-      .eq('id', salonId)
-      .select('*')
-      .maybeSingle();
+    // Create an object for the database update
+    const updateData: any = {};
     
-    if (error) {
-      console.error(`Error updating salon with ID ${salonId}:`, error);
-      return { data: null, error };
+    // Map the form field names to database column names
+    if (updates.name !== undefined) updateData.name = updates.name;
+    if (updates.address !== undefined) updateData.address = updates.address;
+    if (updates.city !== undefined) updateData.city = updates.city;
+    if (updates.dailyRate !== undefined) updateData.daily_rate = updates.dailyRate * 100; // Convert to cents
+    if (updates.spaces !== undefined) updateData.spaces = updates.spaces;
+    if (updates.description !== undefined) updateData.description = updates.description;
+    
+    // Handle date conversions properly
+    if (updates.availableDates) {
+      const { from, to } = convertDateRangeForStorage(updates.availableDates);
+      updateData.availability_date_from = from;
+      updateData.availability_date_to = to;
+    } else if (updates.availability_date_from !== undefined || updates.availability_date_to !== undefined) {
+      // Use the directly provided dates if available
+      updateData.availability_date_from = updates.availability_date_from;
+      updateData.availability_date_to = updates.availability_date_to;
     }
     
+    const { data, error } = await supabase
+      .from("salons")
+      .update(updateData)
+      .eq("id", salonId)
+      .select()
+      .single();
+
+    if (error) {
+      console.error("Error updating salon:", error);
+      return { data: null, error };
+    }
+
     return { data: data as Salon, error: null };
   } catch (err) {
-    console.error(`Unexpected error updating salon with ID ${salonId}:`, err);
+    console.error("Error updating salon:", err);
     return { data: null, error: err };
   }
 }
 
-// Delete a salon
-export async function deleteSalon(salonId: string): Promise<{ error: any }> {
+// Function to delete a salon
+export async function deleteSalon(salonId: string): Promise<{ success: boolean, error: any }> {
   try {
-    const { error } = await (supabase as any)
-      .from('salons')
+    const { error } = await supabase
+      .from("salons")
       .delete()
-      .eq('id', salonId);
-    
+      .eq("id", salonId);
+
     if (error) {
-      console.error(`Error deleting salon with ID ${salonId}:`, error);
-      return { error };
+      console.error("Error deleting salon:", error);
+      return { success: false, error };
     }
-    
-    return { error: null };
+
+    return { success: true, error: null };
   } catch (err) {
-    console.error(`Unexpected error deleting salon with ID ${salonId}:`, err);
-    return { error: err };
+    console.error("Error deleting salon:", err);
+    return { success: false, error: err };
   }
 }
