@@ -5,13 +5,13 @@ import { useIsMobile } from '@/hooks/use-mobile';
 
 const testimonials = [
   {
-    quote: "SalonSpace helped me find the perfect chair rental in a prime location. The booking process was seamless, and I was able to grow my client base within weeks.",
+    quote: "Beauty Connect helped me find the perfect chair rental in a prime location. The booking process was seamless, and I was able to grow my client base within weeks.",
     author: "Alex Johnson",
     role: "Independent Stylist",
     avatar: "https://randomuser.me/api/portraits/women/32.jpg",
   },
   {
-    quote: "As a salon owner, I was struggling to fill empty chairs during slow periods. SalonSpace connected me with qualified stylists who now rent my space regularly.",
+    quote: "As a salon owner, I was struggling to fill empty chairs during slow periods. Beauty Connect connected me with qualified stylists who now rent my space regularly.",
     author: "Michael Chen",
     role: "Salon Owner",
     avatar: "https://randomuser.me/api/portraits/men/45.jpg",
@@ -23,7 +23,7 @@ const testimonials = [
     avatar: "https://randomuser.me/api/portraits/women/68.jpg",
   },
   {
-    quote: "I appreciate how thoroughly the stylists are vetted. Everyone who has rented my space through SalonSpace has been professional and respectful.",
+    quote: "I appreciate how thoroughly the stylists are vetted. Everyone who has rented my space through Beauty Connect has been professional and respectful.",
     author: "David Wilson",
     role: "Boutique Salon Owner",
     avatar: "https://randomuser.me/api/portraits/men/22.jpg",
