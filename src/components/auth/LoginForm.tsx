@@ -47,7 +47,13 @@ export default function LoginForm() {
     // Debug output to help troubleshoot redirection
     console.log("Auth state update - Session:", !!session, "Profile:", profile);
     
-    if (session && profile) {
+    if (session) {
+      // If we have a session but no profile yet, it might still be loading
+      if (!profile) {
+        console.log("Session available but profile not loaded yet");
+        return;
+      }
+      
       console.log("Redirecting based on role:", profile.role);
       
       if (profile.role === "salon_owner") {
@@ -79,18 +85,32 @@ export default function LoginForm() {
       if (error) {
         console.error("Login error:", error.message);
         setError(error.message);
+        toast({
+          title: "Login failed",
+          description: error.message,
+          variant: "destructive",
+        });
+        setIsLoading(false);
         return;
       }
 
       // Auth was successful - now we wait for the profile to be loaded
       // The redirection will happen in the useEffect above
       console.log("Login successful, waiting for profile to be set");
+      toast({
+        title: "Login successful",
+        description: "Redirecting to your dashboard...",
+      });
       
       // No need to manually navigate here as the useEffect will handle it
+      // However, let's set a timeout to ensure we're not stuck in loading state
+      setTimeout(() => {
+        setIsLoading(false);
+      }, 2000);
+      
     } catch (err: any) {
       console.error("Unexpected login error:", err);
       setError(err.message || "An unexpected error occurred");
-    } finally {
       setIsLoading(false);
     }
   };
