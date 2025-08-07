@@ -1,69 +1,96 @@
-# Welcome to your Lovable project
+🏢 Project Overview
 
-## Project info
+Beauty Connect is the premier digital marketplace connecting salon owners with independent hairdressers, revolutionizing how workspace solutions are found and managed in the beauty industry. Our platform bridges the gap between salon owners with available chair space and professional hairdressers seeking flexible, high-quality workspace solutions.
 
-**URL**: https://lovable.dev/projects/baf33c7c-c111-416e-8e1f-bbb1566aa5d1
+Deployed: https://prisma-innovation.com
 
-## How can I edit this code?
+📈 Platform Statistics
 
-There are several ways of editing your application.
+1,500+ Salon Partners
+8,000+ Professional Hairdressers
+30+ Cities Covered
+12,000+ Successful Bookings
+98% User Satisfaction Rate
+✨ Core Features
 
-**Use Lovable**
+For Salon Owners
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/baf33c7c-c111-416e-8e1f-bbb1566aa5d1) and start prompting.
+Space Listing Management - Create detailed listings with photos, pricing, and availability
+Revenue Dashboard - Track earnings, booking analytics, and payment history
+Stripe Connect Integration - Secure payment processing with automatic transfers
+Calendar Management - Real-time availability tracking and booking oversight
+Direct Messaging - Communicate seamlessly with hairdressers
+For Hairdressers
 
-Changes made via Lovable will be committed automatically to this repo.
+Advanced Search & Filtering - Find spaces by location, price, amenities, and availability
+Booking System - Reserve spaces with integrated calendar functionality
+Secure Payments - Process transactions safely through Stripe integration
+Profile Management - Showcase your skills with portfolio photos and professional details
+Review System - Make informed decisions based on verified user reviews
+Universal Features
 
-**Use your preferred IDE**
+Real-time Messaging - Built-in communication system for all users
+Multi-role Authentication - Separate dashboards and features for salon owners and hairdressers
+Responsive Design - Fully optimized for desktop, tablet, and mobile devices
+Notification System - Stay updated with booking alerts and important updates
+🛠️ Technology Stack
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+Frontend
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+React 18 - Modern UI framework with hooks and functional components
+TypeScript - Type-safe development with enhanced code reliability
+Tailwind CSS - Utility-first styling with custom design system
+Shadcn/UI - High-quality, accessible component library
+React Router - Client-side routing and navigation
+React Hook Form - Performant form handling with validation
+Lucide React - Beautiful, customizable icons
+Backend & Infrastructure
 
-Follow these steps:
+Supabase - Backend-as-a-Service with PostgreSQL database
+Supabase Auth - Secure user authentication and authorization
+Supabase Storage - File upload and management for photos
+Stripe - Payment processing and financial transactions
+Edge Functions - Serverless functions for backend logic
+Development Tools
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+Vite - Fast build tool and development server
+ESLint - Code linting and quality enforcement
+PostCSS - CSS processing and optimization
+React Query - Server state management and caching
+🚀 Key Capabilities
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+Booking & Payment System
 
-# Step 3: Install the necessary dependencies.
-npm i
+Single and multi-day booking options
+Secure payment processing with Stripe
+Automatic payment transfers to salon owners
+Booking confirmation and management
+Payment history and transaction tracking
+Communication Platform
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
-```
+Real-time messaging between users
+Conversation history and management
+Booking-specific communication threads
+Notification system for messages and updates
+User Management
 
-**Edit a file directly in GitHub**
+Role-based access control (salon owners vs. hairdressers)
+Comprehensive user profiles with portfolios
+Authentication with email confirmation
+Password reset and account recovery
+Business Intelligence
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+Revenue tracking and analytics
+Booking statistics and trends
+User engagement metrics
+Performance dashboards
+🏗️ Architecture
 
-**Use GitHub Codespaces**
+The platform follows a modern, scalable architecture:
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+Frontend: Single-page React application with TypeScript
+Backend: Supabase provides database, authentication, and real-time subscriptions
+Payments: Stripe integration for secure payment processing
+Storage: Supabase Storage for image and file management
+Deployment: Optimized for modern web deployment platforms
 
-## What technologies are used for this project?
-
-This project is built with .
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/baf33c7c-c111-416e-8e1f-bbb1566aa5d1) and click on Share -> Publish.
-
-## I want to use a custom domain - is that possible?
-
-We don't support custom domains (yet). If you want to deploy your project under your own domain then we recommend using Netlify. Visit our docs for more details: [Custom domains](https://docs.lovable.dev/tips-tricks/custom-domain/)
