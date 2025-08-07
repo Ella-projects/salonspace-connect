@@ -1,10 +1,10 @@
-🏢 Project Overview
+**🏢 Project Overview**
 
 Beauty Connect is the premier digital marketplace connecting salon owners with independent hairdressers, revolutionizing how workspace solutions are found and managed in the beauty industry. Our platform bridges the gap between salon owners with available chair space and professional hairdressers seeking flexible, high-quality workspace solutions.
 
 Deployed: https://prisma-innovation.com
 
-📈 Platform Statistics
+**📈 Platform Statistics**
 
 1,500+ Salon Partners
 8,000+ Professional Hairdressers
@@ -13,7 +13,7 @@ Deployed: https://prisma-innovation.com
 98% User Satisfaction Rate
 ✨ Core Features
 
-For Salon Owners
+**For Salon Owners**
 
 Space Listing Management - Create detailed listings with photos, pricing, and availability
 Revenue Dashboard - Track earnings, booking analytics, and payment history
@@ -33,7 +33,8 @@ Real-time Messaging - Built-in communication system for all users
 Multi-role Authentication - Separate dashboards and features for salon owners and hairdressers
 Responsive Design - Fully optimized for desktop, tablet, and mobile devices
 Notification System - Stay updated with booking alerts and important updates
-🛠️ Technology Stack
+
+**🛠️ Technology Stack**
 
 Frontend
 
@@ -57,7 +58,8 @@ Vite - Fast build tool and development server
 ESLint - Code linting and quality enforcement
 PostCSS - CSS processing and optimization
 React Query - Server state management and caching
-🚀 Key Capabilities
+
+**🚀 Key Capabilities**
 
 Booking & Payment System
 
@@ -84,7 +86,8 @@ Revenue tracking and analytics
 Booking statistics and trends
 User engagement metrics
 Performance dashboards
-🏗️ Architecture
+
+**🏗️ Architecture**
 
 The platform follows a modern, scalable architecture:
 
