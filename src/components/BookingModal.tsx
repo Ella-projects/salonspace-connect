@@ -169,9 +169,6 @@ export default function BookingModal({
       
       const description = `Salon Space: ${salonName} - ${formattedDateInfo}`;
       
-      // Generate a unique booking reference with slice(-6)
-      const bookingReference = `${salonName}-${Date.now().toString().slice(-6)}`;
-      
       console.log("=== BOOKING FLOW START ===");
       console.log("Booking data:", {
         salonId,
@@ -184,7 +181,6 @@ export default function BookingModal({
         amount: totalAmount,
         baseAmount,
         daysCount: isRangeBooking() ? getNumberOfDays() : 1,
-        bookingReference,
         userRole: profile?.role
       });
       
@@ -193,32 +189,13 @@ export default function BookingModal({
         // Close modal before payment to avoid UI confusion
         onClose();
         
-        // Store booking details in session storage for access after successful payment
-        sessionStorage.setItem('pendingBooking', JSON.stringify({
-          salonId,
-          salonOwnerId,
-          date: bookingMode === "single" ? date?.toISOString() : null,
-          dateRangeFrom: dateRange?.from ? dateRange.from.toISOString() : null,
-          dateRangeTo: dateRange?.to ? dateRange.to.toISOString() : null,
-          bookingMode,
-          amount: totalAmount,
-          daysCount: isRangeBooking() ? getNumberOfDays() : 1,
-          bookingReference,
-          salonName,
-          // Store essential user info as backup
-          userEmail: session.user.email,
-          userName: profile?.full_name
-        }));
-        
-        console.log("Stored pendingBooking in sessionStorage");
-        console.log("Initiating payment flow with payment context...");
-        
-        // Include date range information in the payment initialization
-        const dateRangeInfo = isRangeBooking() ? {
-          from: dateRange?.from?.toISOString(),
-          to: dateRange?.to?.toISOString(),
-          dayCount: getNumberOfDays()
-        } : undefined;
+        // Calendar days, so the time zone cannot shift them
+        const from = bookingMode === "single" ? date! : dateRange!.from!;
+        const to = bookingMode === "single" ? date! : dateRange!.to!;
+        const dateRangeInfo = {
+          from: format(from, "yyyy-MM-dd"),
+          to: format(to, "yyyy-MM-dd")
+        };
         
         // Proceed to payment, requiring the salon ID and owner ID for direct charging
         await initiatePayment(

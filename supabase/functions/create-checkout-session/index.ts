@@ -71,6 +71,11 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
+    // The booking belongs to whoever is signed in, not to an ID sent by the browser
+    const token = req.headers.get("Authorization")?.replace("Bearer ", "") ?? "";
+    const { data: { user } } = await supabase.auth.getUser(token);
+    if (!user) return reject("Please sign in to book");
+
     const { data: salon, error: salonError } = await supabase
       .from("salons")
       .select("owner_id, daily_rate")
@@ -92,15 +97,15 @@ serve(async (req) => {
       return reject("This salon owner is not set up to receive payments yet");
     }
 
-    // Rounding absorbs the 23 or 25 hour days at clock changes
-    let dayCount = 1;
-    if (dateRange?.from && dateRange?.to) {
-      dayCount = Math.round(
-        (Date.parse(dateRange.to) - Date.parse(dateRange.from)) / 86_400_000
-      ) + 1;
-      if (!Number.isInteger(dayCount) || dayCount < 1) {
-        return reject("Invalid date range");
-      }
+    const isDay = (value: unknown) =>
+      typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+    if (!isDay(dateRange?.from) || !isDay(dateRange?.to)) {
+      return reject("Booking dates are required");
+    }
+    const dayCount =
+      (Date.parse(dateRange.to) - Date.parse(dateRange.from)) / 86_400_000 + 1;
+    if (!Number.isInteger(dayCount) || dayCount < 1) {
+      return reject("Invalid date range");
     }
     const amount = salon.daily_rate * dayCount;
     const currency = "GBP";
@@ -128,7 +133,7 @@ serve(async (req) => {
     let productName = "Salon Booking";
     let productDescription = "Salon space rental";
 
-    if (dateRange && dateRange.from && dateRange.to) {
+    if (dayCount > 1) {
       productName = `Salon Booking (${dayCount} day${dayCount > 1 ? 's' : ''})`;
       productDescription = `Salon space rental from ${dateRange.from} to ${dateRange.to}`;
       console.log(`[Stripe Checkout] Date range booking details:`, { productName, productDescription });
@@ -163,7 +168,7 @@ serve(async (req) => {
           }
         ],
         mode: "payment",
-        success_url: successUrl,
+        success_url: `${successUrl}?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: cancelUrl,
         payment_intent_data: {
           application_fee_amount: applicationFeeAmount,
@@ -171,13 +176,13 @@ serve(async (req) => {
             destination: stripeAccountId,
           },
         },
-        metadata: dateRange ? {
-          booking_type: dateRange.from && dateRange.to ? 'range' : 'single',
-          date_from: dateRange.from || '',
-          date_to: dateRange.to || '',
-          day_count: dayCount.toString()
-        } : {
-          booking_type: 'single'
+        // Read by the stripe-webhook function to create the booking
+        metadata: {
+          salon_id: salonId,
+          hairdresser_id: user.id,
+          date_from: dateRange.from,
+          date_to: dateRange.to,
+          salon_amount: amount.toString()
         }
       }
     );

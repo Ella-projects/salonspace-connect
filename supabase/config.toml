@@ -53,3 +53,6 @@ secret = "env(SUPABASE_AUTH_GOOGLE_SECRET)"
 
 [functions.process-salon-payment]
 verify_jwt = true
+
+[functions.stripe-webhook]
+verify_jwt = false

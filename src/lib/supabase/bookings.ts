@@ -1,6 +1,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { Booking } from './types';
+import { format } from 'date-fns';
 
 // Get bookings for the current user (hairdresser)
 export async function getHairdresserBookings(): Promise<Booking[]> {
@@ -131,8 +132,8 @@ export async function createBooking(
     console.log('Creating booking with:', {
       salonId,
       hairdresserId: currentUser.user.id,
-      bookingDate: bookingDate.toISOString().split('T')[0],
-      bookingDateTo: bookingDateTo ? bookingDateTo.toISOString().split('T')[0] : null,
+      bookingDate: format(bookingDate, 'yyyy-MM-dd'),
+      bookingDateTo: bookingDateTo ? format(bookingDateTo, 'yyyy-MM-dd') : null,
       bookingTime,
       paymentAmount,
       reference
@@ -145,8 +146,8 @@ export async function createBooking(
       ({ data, error } = await supabase.rpc('create_booking', {
         p_salon_id: salonId,
         p_hairdresser_id: currentUser.user.id,
-        p_booking_date: bookingDate.toISOString().split('T')[0],
-        p_booking_date_to: bookingDateTo.toISOString().split('T')[0],
+        p_booking_date: format(bookingDate, 'yyyy-MM-dd'),
+        p_booking_date_to: format(bookingDateTo, 'yyyy-MM-dd'),
         p_booking_time: bookingTime,
         p_payment_amount: paymentAmount,
         p_reference: reference
@@ -156,7 +157,7 @@ export async function createBooking(
       ({ data, error } = await supabase.rpc('create_booking', {
         p_salon_id: salonId,
         p_hairdresser_id: currentUser.user.id,
-        p_booking_date: bookingDate.toISOString().split('T')[0],
+        p_booking_date: format(bookingDate, 'yyyy-MM-dd'),
         p_booking_time: bookingTime,
         p_payment_amount: paymentAmount,
         p_reference: reference
