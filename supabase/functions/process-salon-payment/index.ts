@@ -30,6 +30,19 @@ const handler = async (req: Request): Promise<Response> => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  // Server-only: this moves money, so a valid JWT (including the public anon key
+  // or any signed-in user's token) is not enough. Require the service role key.
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!serviceRoleKey || req.headers.get("Authorization") !== `Bearer ${serviceRoleKey}`) {
+    return new Response(
+      JSON.stringify({ success: false, error: "Not authorized" }),
+      {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  }
+
   try {
     const { salonId, amount, bookingReference }: PaymentRequest = await req.json();
 

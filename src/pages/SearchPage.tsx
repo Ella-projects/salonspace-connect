@@ -377,7 +377,10 @@ export default function SearchPage() {
         open={isDetailsDialogOpen}
         onOpenChange={setIsDetailsDialogOpen}
         salon={detailsSalon}
-        onBookClick={(salon: any) => handleBookClick(salonSpaces.find(s => parseInt(s.id) === salon.id)!)}
+        onBookClick={(details: any) => {
+          const salon = salonSpaces.find(s => s.id === details.id);
+          if (salon) handleBookClick(salon);
+        }}
       />
     </div>
   );

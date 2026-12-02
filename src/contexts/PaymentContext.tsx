@@ -79,12 +79,10 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const cancelUrl = `${baseUrl}/payment/cancel`;
         
         const result = await createPaymentSession({
-          amount,
-          currency: "GBP",
+          salonId,
           description,
           successUrl,
           cancelUrl,
-          stripeAccountId: salonOwnerId,
           dateRange
         });
         

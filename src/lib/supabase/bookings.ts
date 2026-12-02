@@ -175,8 +175,6 @@ export async function createBooking(
     console.error('Unexpected error creating booking:', err);
     return { success: false, error: err };
   }
-
-  await notifySalonOwner(pendingBooking.salonId, pendingBooking.amount);
 }
 
 // Transfer payment to salon owner (this would be called from edge function in a real implementation)

@@ -1,6 +1,7 @@
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@14.21.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -15,23 +16,20 @@ serve(async (req) => {
 
   try {
     console.log("[Stripe Checkout] Processing checkout request");
+    // The price and destination account are looked up below, never taken from the browser
     const { 
-      amount, 
-      currency, 
+      salonId,
       description, 
       successUrl, 
       cancelUrl, 
-      stripeAccountId, 
       dateRange 
     } = await req.json();
 
     console.log("[Stripe Checkout] Request parameters:", { 
-      amount, 
-      currency, 
+      salonId,
       description: description?.substring(0, 30) + (description?.length > 30 ? '...' : ''),
       successUrlProvided: !!successUrl,
       cancelUrlProvided: !!cancelUrl,
-      stripeAccountId: stripeAccountId?.substring(0, 8) + '...', // Only log partial ID for security
       hasDates: !!dateRange,
       dateRangeInfo: dateRange ? {
         from: dateRange.from,
@@ -41,12 +39,11 @@ serve(async (req) => {
     });
 
     // Validate required parameters
-    if (!amount || !successUrl || !cancelUrl || !stripeAccountId) {
+    if (!salonId || !successUrl || !cancelUrl) {
       const missingParams = [];
-      if (!amount) missingParams.push('amount');
+      if (!salonId) missingParams.push('salonId');
       if (!successUrl) missingParams.push('successUrl');
       if (!cancelUrl) missingParams.push('cancelUrl');
-      if (!stripeAccountId) missingParams.push('stripeAccountId');
       
       console.error(`[Stripe Checkout] Missing required parameters: ${missingParams.join(', ')}`);
       return new Response(
@@ -60,6 +57,53 @@ serve(async (req) => {
         }
       );
     }
+
+    const reject = (message: string) =>
+      new Response(JSON.stringify({ error: message }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+
+    // Service role: the payer is not allowed to be trusted with, or need access to,
+    // the owner's payment details
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+    );
+
+    const { data: salon, error: salonError } = await supabase
+      .from("salons")
+      .select("owner_id, daily_rate")
+      .eq("id", salonId)
+      .maybeSingle();
+    if (salonError) throw new Error(`Salon lookup failed: ${salonError.message}`);
+    if (!salon?.daily_rate || salon.daily_rate <= 0) {
+      return reject("Salon not found or has no price");
+    }
+
+    const { data: payment, error: paymentError } = await supabase
+      .from("salon_payment_details")
+      .select("stripe_account_id")
+      .eq("user_id", salon.owner_id)
+      .maybeSingle();
+    if (paymentError) throw new Error(`Payment details lookup failed: ${paymentError.message}`);
+    const stripeAccountId = payment?.stripe_account_id;
+    if (!stripeAccountId) {
+      return reject("This salon owner is not set up to receive payments yet");
+    }
+
+    // Rounding absorbs the 23 or 25 hour days at clock changes
+    let dayCount = 1;
+    if (dateRange?.from && dateRange?.to) {
+      dayCount = Math.round(
+        (Date.parse(dateRange.to) - Date.parse(dateRange.from)) / 86_400_000
+      ) + 1;
+      if (!Number.isInteger(dayCount) || dayCount < 1) {
+        return reject("Invalid date range");
+      }
+    }
+    const amount = salon.daily_rate * dayCount;
+    const currency = "GBP";
 
     // Initialize Stripe with the secret key
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
@@ -85,7 +129,6 @@ serve(async (req) => {
     let productDescription = "Salon space rental";
 
     if (dateRange && dateRange.from && dateRange.to) {
-      const dayCount = dateRange.dayCount || 1;
       productName = `Salon Booking (${dayCount} day${dayCount > 1 ? 's' : ''})`;
       productDescription = `Salon space rental from ${dateRange.from} to ${dateRange.to}`;
       console.log(`[Stripe Checkout] Date range booking details:`, { productName, productDescription });
@@ -98,7 +141,7 @@ serve(async (req) => {
         line_items: [
           {
             price_data: {
-              currency: currency || "GBP",
+              currency,
               product_data: {
                 name: description || productName,
                 description: productDescription
@@ -109,7 +152,7 @@ serve(async (req) => {
           },
           {
             price_data: {
-              currency: currency || "GBP",
+              currency,
               product_data: {
                 name: "Service Fee",
                 description: "Platform service fee (10%)"
@@ -132,7 +175,7 @@ serve(async (req) => {
           booking_type: dateRange.from && dateRange.to ? 'range' : 'single',
           date_from: dateRange.from || '',
           date_to: dateRange.to || '',
-          day_count: dateRange.dayCount?.toString() || '1'
+          day_count: dayCount.toString()
         } : {
           booking_type: 'single'
         }

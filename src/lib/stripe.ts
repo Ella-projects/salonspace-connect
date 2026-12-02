@@ -105,28 +105,23 @@ export async function handleStripeOAuthRedirect(code: string, redirectUri: strin
 
 // Create payment session using Edge Function (always direct charge)
 export async function createPaymentSession(data: {
-  amount: number;
-  currency: string;
+  salonId: string;
   description: string;
   successUrl: string;
   cancelUrl: string;
-  stripeAccountId: string;
   dateRange?: {
     from?: string;
     to?: string;
     dayCount?: number;
   };
 }) {
-  if (!data.stripeAccountId) {
-    throw new Error('Stripe account ID is required for direct payments');
+  if (!data.salonId) {
+    throw new Error('Salon ID is required for payments');
   }
   
   try {
     const { data: response, error } = await supabase.functions.invoke("create-checkout-session", {
-      body: {
-        ...data,
-        currency: data.currency || "GBP" // Ensure GBP is the default currency
-      },
+      body: data,
     });
 
     if (error) {
