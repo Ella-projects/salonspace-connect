@@ -60,30 +60,57 @@ const handler = async (req: Request): Promise<Response> => {
 
     console.log("Creating Stripe Connect account for:", { userId, email, name });
 
-    // Create a Stripe Connect Express account
+    // Resume the signed-in user's existing account, if there is one. The ID is read
+    // from the database for the verified user, never taken from the browser.
     let account;
-    try {
-      account = await stripe.accounts.create({
-        type: "express",
-        email,
-        capabilities: {
-          transfers: { requested: true },
-          card_payments: { requested: true },
-        },
-        business_type: "individual",
-        business_profile: {
-          name: name || "Salon Owner",
-        },
-        metadata: {
-          user_id: userId
+    const token = req.headers.get("Authorization")?.replace("Bearer ", "") ?? "";
+    const admin = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+    const { data: { user } } = await admin.auth.getUser(token);
+    if (user) {
+      const { data: saved, error: savedError } = await admin
+        .from("salon_payment_details")
+        .select("stripe_account_id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      // Stop here rather than risk replacing an account we could not look up
+      if (savedError) throw new Error(`Payment details lookup failed: ${savedError.message}`);
+      if (saved?.stripe_account_id) {
+        try {
+          account = await stripe.accounts.retrieve(saved.stripe_account_id);
+        } catch (retrieveError: any) {
+          // Only replace an account this Stripe key cannot access
+          if (!["account_invalid", "resource_missing"].includes(retrieveError.code)) {
+            throw retrieveError;
+          }
         }
-      });
-    } catch (stripeError: any) {
-      console.error("Stripe account creation error:", stripeError);
-      throw new Error(`Stripe account creation failed: ${stripeError.message}`);
+      }
     }
 
-    console.log("Created Stripe Connect account:", account.id);
+    // Otherwise create a Stripe Connect Express account
+    if (!account) {
+      try {
+        account = await stripe.accounts.create({
+          type: "express",
+          email,
+          capabilities: {
+            transfers: { requested: true },
+            card_payments: { requested: true },
+          },
+          business_type: "individual",
+          business_profile: {
+            name: name || "Salon Owner",
+          },
+          metadata: {
+            user_id: userId
+          }
+        });
+      } catch (stripeError: any) {
+        console.error("Stripe account creation error:", stripeError);
+        throw new Error(`Stripe account creation failed: ${stripeError.message}`);
+      }
+    }
+
+    console.log("Using Stripe Connect account:", account.id);
 
     // Create an account link for onboarding
     let accountLink;

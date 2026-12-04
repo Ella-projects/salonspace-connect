@@ -125,7 +125,9 @@ export async function createPaymentSession(data: {
     });
 
     if (error) {
-      throw new Error(`Edge function error: ${error.message}`);
+      // The function explains the failure in the response body
+      const body = await (error as any).context?.json?.().catch(() => null);
+      throw new Error(body?.error || body?.message || `Edge function error: ${error.message}`);
     }
 
     if (!response?.url) {

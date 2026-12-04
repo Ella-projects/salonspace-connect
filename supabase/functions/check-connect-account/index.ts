@@ -50,7 +50,7 @@ serve(async (req) => {
         JSON.stringify({
           success: true,
           accountId: stripeAccountId,
-          status: account.details_submitted ? 'active' : 'pending',
+          status: account.capabilities?.transfers === 'active' ? 'active' : 'pending',
           message: "Successfully connected Stripe account"
         }),
         {
@@ -69,7 +69,8 @@ serve(async (req) => {
       
       // Determine account status
       let status = 'pending';
-      if (account.details_submitted) {
+      // A submitted form is not enough: payments need the transfers capability
+      if (account.capabilities?.transfers === 'active') {
         status = 'active';
       } else if (account.requirements?.disabled_reason) {
         status = 'disabled';

@@ -33,6 +33,6 @@ export {
 export function getSupabaseConfig() {
   return {
     isConfigured: true,
-    url: "https://ykulmcfttssbtsoakvoo.supabase.co",
+    url: "https://xnjxwckdoluojvvlrcjx.supabase.co",
   };
 }

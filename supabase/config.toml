@@ -1,5 +1,5 @@
 
-project_id = "ykulmcfttssbtsoakvoo"
+project_id = "xnjxwckdoluojvvlrcjx"
 
 [api]
 enabled = true
@@ -26,7 +26,7 @@ enabled = true
 port = 54323
 api_url = "http://localhost"
 
-[inbucket]
+[local_smtp]
 enabled = true
 port = 54324
 

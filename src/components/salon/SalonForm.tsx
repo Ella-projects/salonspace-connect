@@ -148,7 +148,7 @@ export function SalonForm({
                     </FormControl>
                   </div>
                   <FormDescription>
-                    Enter the daily rate in dollars
+                    Enter the daily rate in pounds
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
