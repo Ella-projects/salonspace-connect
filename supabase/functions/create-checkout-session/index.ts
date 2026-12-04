@@ -107,6 +107,19 @@ serve(async (req) => {
     if (!Number.isInteger(dayCount) || dayCount < 1) {
       return reject("Invalid date range");
     }
+    // Don't take payment for dates that are already full
+    const { data: available, error: availabilityError } = await supabase.rpc("dates_available", {
+      p_salon_id: salonId,
+      p_from: dateRange.from,
+      p_to: dateRange.to,
+    });
+    if (availabilityError) {
+      throw new Error(`Availability check failed: ${availabilityError.message}`);
+    }
+    if (!available) {
+      return reject("Those dates are fully booked. Please choose different dates.");
+    }
+
     const amount = salon.daily_rate * dayCount;
     const currency = "GBP";
 

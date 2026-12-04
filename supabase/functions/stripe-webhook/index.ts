@@ -54,6 +54,22 @@ serve(async (req) => {
     return new Response("Already booked", { status: 200 });
   }
 
+  // A refunded payment must never become a booking, however late Stripe redelivers it
+  const paymentIntentId = session.payment_intent as string;
+  let refunded: boolean;
+  try {
+    const intent = await stripe.paymentIntents.retrieve(paymentIntentId, {
+      expand: ["latest_charge"],
+    });
+    refunded = (intent.latest_charge as Stripe.Charge | null)?.refunded ?? false;
+  } catch (intentError) {
+    console.error("[stripe-webhook] Payment lookup failed:", intentError);
+    return new Response("Payment lookup failed", { status: 500 });
+  }
+  if (refunded) {
+    return new Response("Already refunded", { status: 200 });
+  }
+
   const { error } = await supabase.rpc("create_booking", {
     p_salon_id: meta.salon_id,
     p_hairdresser_id: meta.hairdresser_id,
@@ -63,6 +79,21 @@ serve(async (req) => {
     p_payment_amount: Number(meta.salon_amount),
     p_reference: reference,
   });
+  // Someone else took the last space while this person was paying: give the money back,
+  // including the salon's share and the service fee
+  if (error?.message === "SALON_FULL") {
+    try {
+      await stripe.refunds.create(
+        { payment_intent: paymentIntentId, reverse_transfer: true, refund_application_fee: true },
+        { idempotencyKey: `refund-${session.id}` }
+      );
+    } catch (refundError) {
+      console.error("[stripe-webhook] Refund failed:", refundError);
+      return new Response("Refund failed", { status: 500 });
+    }
+    console.log("[stripe-webhook] Dates full, payment refunded:", reference);
+    return new Response("Dates full, refunded", { status: 200 });
+  }
   if (error) {
     // A non-2xx response makes Stripe retry
     console.error("[stripe-webhook] Booking creation failed:", error);

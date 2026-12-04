@@ -81,8 +81,9 @@ export default function PaymentSuccess() {
           ) : (
             <div className="rounded-md bg-amber-50 p-4 text-sm text-amber-800">
               <p>
-                We can't show your booking yet. Check your dashboard shortly, and
-                contact support if it doesn't appear.
+                We can't show your booking yet. Check your dashboard shortly. If the
+                dates filled up while you were paying, your payment is refunded
+                automatically. Otherwise, contact support if it doesn't appear.
               </p>
             </div>
           )}
