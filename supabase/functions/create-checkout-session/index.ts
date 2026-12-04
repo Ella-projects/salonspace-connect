@@ -78,7 +78,7 @@ serve(async (req) => {
 
     const { data: salon, error: salonError } = await supabase
       .from("salons")
-      .select("owner_id, daily_rate")
+      .select("owner_id, daily_rate, availability_date_from, availability_date_to")
       .eq("id", salonId)
       .maybeSingle();
     if (salonError) throw new Error(`Salon lookup failed: ${salonError.message}`);
@@ -107,6 +107,16 @@ serve(async (req) => {
     if (!Number.isInteger(dayCount) || dayCount < 1) {
       return reject("Invalid date range");
     }
+    // Dates are yyyy-MM-dd, so they compare correctly as text
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date());
+    if (dateRange.from < today) {
+      return reject("Those dates are in the past. Please choose different dates.");
+    }
+    const { availability_date_from: opens, availability_date_to: closes } = salon;
+    if ((opens && dateRange.from < opens) || (closes && dateRange.to > closes)) {
+      return reject("Those dates are outside the salon's availability. Please choose different dates.");
+    }
+
     // Don't take payment for dates that are already full
     const { data: available, error: availabilityError } = await supabase.rpc("dates_available", {
       p_salon_id: salonId,

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
-import { format, parseISO, differenceInDays, addDays } from "date-fns";
+import { format, parseISO, differenceInDays, addDays, max, startOfToday } from "date-fns";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { getSupabaseConfig } from "@/lib/supabase";
@@ -53,6 +53,8 @@ export default function BookingModal({
   // Parse availability dates from strings to Date objects
   const fromDate = availabilityFrom ? parseISO(availabilityFrom) : undefined;
   const toDate = availabilityTo ? parseISO(availabilityTo) : undefined;
+  // Past days can't be picked, even if the salon's window opened earlier
+  const earliestDate = fromDate ? max([fromDate, startOfToday()]) : startOfToday();
   
   // Reset selections when changing booking mode
   useEffect(() => {
@@ -282,7 +284,7 @@ export default function BookingModal({
                         }
                       }}
                       className="w-full"
-                      minDate={fromDate}
+                      minDate={earliestDate}
                       maxDate={toDate}
                     />
                   </div>
@@ -297,7 +299,7 @@ export default function BookingModal({
                       dateRange={dateRange}
                       onDateRangeChange={setDateRange}
                       className="w-full"
-                      minDate={fromDate}
+                      minDate={earliestDate}
                       maxDate={toDate}
                     />
                   </div>
