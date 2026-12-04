@@ -1,7 +1,7 @@
 
 import React from "react";
 import { format } from "date-fns";
-import { X, MapPin, Calendar, DollarSign, Users } from "lucide-react";
+import { X, MapPin, Calendar, PoundSterling, Users } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";

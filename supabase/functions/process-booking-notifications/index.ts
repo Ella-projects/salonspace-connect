@@ -175,7 +175,7 @@ async function processBooking(booking: any, supabase: any) {
             <p><strong>Salon:</strong> ${salonName}</p>
             <p><strong>Date:</strong> ${formattedDate}</p>
             ${booking.booking_time ? `<p><strong>Time:</strong> ${booking.booking_time}</p>` : ''}
-            <p><strong>Amount:</strong> $${amount}</p>
+            <p><strong>Amount:</strong> £${amount}</p>
             <p><strong>Reference:</strong> ${booking.reference}</p>
           </div>
           

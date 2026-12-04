@@ -165,7 +165,7 @@ export default function SearchPage() {
       name: salon.name,
       location: `${salon.address}, ${salon.city}`,
       price: salon.daily_rate,
-      displayPrice: `$${(salon.daily_rate / 100).toFixed(2)}/day`,
+      displayPrice: `£${(salon.daily_rate / 100).toFixed(2)}/day`,
       rating: 4.7,
       image: salon.photos?.length ? salon.photos[0].url : "https://placehold.co/600x400/e9ecef/495057?text=Salon+Space",
       photos: salon.photos || [],

@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { ArrowLeft, Building, Calendar, Camera, CheckCircle, DollarSign, Info, MapPin, PlusCircle, Users } from "lucide-react";
+import { ArrowLeft, Building, Calendar, Camera, CheckCircle, PoundSterling, Info, MapPin, PlusCircle, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Label } from "@/components/ui/label";
@@ -237,7 +237,7 @@ export default function SalonListingsPage() {
                       <div className="mt-4 flex justify-between">
                         <div>
                           <p className="text-sm text-muted-foreground">Daily Rate</p>
-                          <p className="font-medium">${(salon.daily_rate / 100).toFixed(2)}</p>
+                          <p className="font-medium">£{(salon.daily_rate / 100).toFixed(2)}</p>
                         </div>
                         <div>
                           <p className="text-sm text-muted-foreground">Available From-To</p>
@@ -305,8 +305,8 @@ export default function SalonListingsPage() {
                   <div>
                     <p className="text-sm font-medium">Daily Rate</p>
                     <div className="flex items-center mt-1">
-                      <DollarSign className="h-4 w-4 text-muted-foreground mr-1" />
-                      <span>${(selectedSalon.daily_rate / 100).toFixed(2)}</span>
+                      <PoundSterling className="h-4 w-4 text-muted-foreground mr-1" />
+                      <span>£{(selectedSalon.daily_rate / 100).toFixed(2)}</span>
                     </div>
                   </div>
                   <div>
@@ -471,9 +471,9 @@ export default function SalonListingsPage() {
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="price">Daily Rate ($)</Label>
+                    <Label htmlFor="price">Daily Rate (£)</Label>
                     <div className="relative">
-                      <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                      <PoundSterling className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
                       <Input 
                         id="price" 
                         name="price"

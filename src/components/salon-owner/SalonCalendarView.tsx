@@ -221,7 +221,7 @@ export default function SalonCalendarView({ onBackClick }: { onBackClick: () => 
           status: selectedBooking.status === "confirmed" ? "Confirmed" : "Pending",
           date: selectedBooking.start_date ? format(new Date(selectedBooking.start_date), 'EEEE, MMMM d, yyyy') : "",
           duration: "2 hours", // This would need to be calculated from start_date and end_date
-          price: `$${((selectedBooking.amount || selectedBooking.payment_amount) / 100).toFixed(2)}`,
+          price: `£${((selectedBooking.amount || selectedBooking.payment_amount) / 100).toFixed(2)}`,
           email: selectedBooking.client_email || "",
           phone: selectedBooking.client_phone || ""
         } : null}
