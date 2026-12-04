@@ -66,7 +66,7 @@ export default function BookingDetailsDialog({
           <div className="flex items-start space-x-3">
             <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" />
             <div>
-              <p className="font-medium">Date & Time</p>
+              <p className="font-medium">Dates</p>
               <p className="text-sm text-muted-foreground">{booking.date || booking.time}</p>
             </div>
           </div>

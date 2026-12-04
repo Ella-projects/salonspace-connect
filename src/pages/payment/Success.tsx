@@ -7,7 +7,7 @@ import { ArrowLeft, Check, Calendar } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePayment } from '@/contexts/PaymentContext';
 import { getHairdresserBookings } from '@/lib/supabase';
-import { format, parseISO } from 'date-fns';
+import { formatBookingDates } from '@/lib/bookingDates';
 
 type ConfirmedBooking = Awaited<ReturnType<typeof getHairdresserBookings>>[number];
 
@@ -71,7 +71,7 @@ export default function PaymentSuccess() {
             <div className="space-y-2">
               <div className="flex items-center text-sm">
                 <Calendar className="mr-2 h-4 w-4" />
-                <span>{format(parseISO(booking.booking_date), 'EEEE, MMMM do, yyyy')}</span>
+                <span>{formatBookingDates(booking, 'EEEE, MMMM do, yyyy')}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span>Booking Reference:</span>

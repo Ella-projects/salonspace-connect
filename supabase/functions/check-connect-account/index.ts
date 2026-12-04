@@ -4,8 +4,6 @@ import Stripe from "https://esm.sh/stripe@14.21.0";
 
 // Initialize Supabase client
 const supabaseUrl = Deno.env.get("SUPABASE_URL") as string;
-const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") as string;
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 // Initialize Stripe
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
@@ -24,6 +22,17 @@ serve(async (req) => {
   }
 
   try {
+    const refuse = (message: string, status: number) =>
+      new Response(JSON.stringify({ success: false, error: message }), {
+        status,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+
+    const token = req.headers.get("Authorization")?.replace("Bearer ", "") ?? "";
+    const admin = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+    const { data: { user } } = await admin.auth.getUser(token);
+    if (!user) return refuse("Please sign in", 401);
+
     const { accountId, code, redirectUri } = await req.json();
 
     // If we have a code, this is an OAuth redirect flow
@@ -62,6 +71,17 @@ serve(async (req) => {
     
     // If we have an accountId, this is a status check
     if (accountId) {
+      // People can only look up the account saved against their own profile
+      const { data: saved, error: savedError } = await admin
+        .from("salon_payment_details")
+        .select("stripe_account_id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (savedError) throw new Error(`Payment details lookup failed: ${savedError.message}`);
+      if (saved?.stripe_account_id !== accountId) {
+        return refuse("That is not your Stripe account", 403);
+      }
+
       console.log(`Checking status for Stripe account: ${accountId}`);
       
       // Retrieve the account to check its status

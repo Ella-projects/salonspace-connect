@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { Clock, MapPin } from "lucide-react";
 import { getHairdresserBookings } from "@/lib/supabase";
+import { formatBookingDates } from "@/lib/bookingDates";
 import { format, isToday, isTomorrow, parseISO } from "date-fns";
 
 export default function UpcomingBookings() {
@@ -59,7 +60,9 @@ export default function UpcomingBookings() {
             <div>
               <p className="font-medium">{booking.salon?.name || "Unnamed Salon"}</p>
               <p className="text-sm text-muted-foreground">
-                {formatBookingDate(booking.booking_date)}
+                {booking.booking_date_to
+                  ? formatBookingDates(booking)
+                  : formatBookingDate(booking.booking_date)}
                 {booking.booking_time && `, ${booking.booking_time}`}
               </p>
               <div className="flex items-center mt-1 text-xs text-muted-foreground">

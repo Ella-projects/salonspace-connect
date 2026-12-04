@@ -46,6 +46,7 @@ export interface Booking {
   hairdresser_id: string;
   salon_id: string;
   booking_date: string;
+  booking_date_to?: string | null;
   booking_time?: string;
   status: 'confirmed' | 'cancelled' | 'completed' | 'pending';
   payment_amount: number;

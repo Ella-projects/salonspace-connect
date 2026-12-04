@@ -4,6 +4,10 @@ import { Resend } from "npm:resend@2.0.0";
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 
+// Names are typed by users, so keep them from being read as HTML
+const escapeHtml = (value: unknown) =>
+  String(value ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -26,6 +30,15 @@ const handler = async (req: Request): Promise<Response> => {
   // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
+  }
+
+  // Server only: this sends email, so it requires the service role key
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!serviceKey || req.headers.get("Authorization") !== `Bearer ${serviceKey}`) {
+    return new Response(JSON.stringify({ success: false, error: "Forbidden" }), {
+      status: 403,
+      headers: { "Content-Type": "application/json", ...corsHeaders },
+    });
   }
 
   try {
@@ -101,17 +114,17 @@ const handler = async (req: Request): Promise<Response> => {
           html: `
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
               <h2 style="color: #4CAF50;">Booking Successful!</h2>
-              <p>Hello ${name || 'valued customer'},</p>
+              <p>Hello ${escapeHtml(name || 'valued customer')},</p>
               <p>Thank you for your booking. Your payment has been completed successfully.</p>
               
               <div style="background-color: #f9f9f9; padding: 15px; border-radius: 5px; margin: 20px 0;">
                 <h3 style="margin-top: 0;">Booking Details</h3>
-                <p><strong>Salon:</strong> ${salonName || 'Salon'}</p>
+                <p><strong>Salon:</strong> ${escapeHtml(salonName || 'Salon')}</p>
                 <p><strong>Amount:</strong> £${formattedAmount}</p>
-                <p><strong>Description:</strong> ${description}</p>
-                <p><strong>Transaction ID:</strong> ${paymentId}</p>
+                <p><strong>Description:</strong> ${escapeHtml(description)}</p>
+                <p><strong>Transaction ID:</strong> ${escapeHtml(paymentId)}</p>
                 <p><strong>Date:</strong> ${formattedDate}</p>
-                ${bookingReference ? `<p><strong>Reference:</strong> ${bookingReference}</p>` : ''}
+                ${bookingReference ? `<p><strong>Reference:</strong> ${escapeHtml(bookingReference)}</p>` : ''}
               </div>
               
               <p>A conversation with the salon owner has been started automatically. You can contact them directly through the messaging system in your dashboard.</p>

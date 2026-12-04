@@ -6,6 +6,7 @@ import { Building, PlusCircle, Calendar, ChevronRight, Clock } from "lucide-reac
 import { Link } from "react-router-dom";
 import SalonCalendarView from "./SalonCalendarView";
 import BookingDetailsDialog from "./BookingDetailsDialog";
+import { formatBookingDates, formatBookingDuration } from "@/lib/bookingDates";
 import { useToast } from "@/hooks/use-toast";
 import { getUserSalons, getSalonBookings, Salon, Booking } from "@/lib/supabase";
 
@@ -115,7 +116,7 @@ export default function ManageSalonCard() {
                         <div className="flex flex-col sm:flex-row sm:gap-3">
                           <p className="text-sm text-muted-foreground">{booking.salon_name || "Salon"}</p>
                           <p className="text-sm text-muted-foreground">
-                            {booking.start_date ? new Date(booking.start_date).toLocaleString() : "Date not specified"}
+                            {formatBookingDates(booking)}
                           </p>
                         </div>
                       </div>
@@ -165,8 +166,8 @@ export default function ManageSalonCard() {
           space: selectedBooking.salon_name || "Salon",
           time: selectedBooking.start_date ? new Date(selectedBooking.start_date).toLocaleTimeString() : "",
           status: selectedBooking.status === "confirmed" ? "Confirmed" : "Pending",
-          date: selectedBooking.start_date ? new Date(selectedBooking.start_date).toLocaleDateString() : "",
-          duration: "2 hours", // This would need to be calculated from start_date and end_date
+          date: formatBookingDates(selectedBooking),
+          duration: formatBookingDuration(selectedBooking),
           price: `£${(selectedBooking.amount || selectedBooking.payment_amount) / 100}`,
           email: selectedBooking.client_email || "",
           phone: selectedBooking.client_phone || ""

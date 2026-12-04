@@ -8,6 +8,42 @@ const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
   apiVersion: "2023-10-16",
 });
 
+async function sendConfirmationEmails(
+  supabase: ReturnType<typeof createClient>,
+  session: Stripe.Checkout.Session,
+  meta: Stripe.Metadata,
+  reference: string
+) {
+  const [{ data: hairdresser }, { data: salon }] = await Promise.all([
+    supabase.from("profiles").select("email, full_name").eq("id", meta.hairdresser_id).maybeSingle(),
+    supabase.from("salons").select("name").eq("id", meta.salon_id).maybeSingle(),
+  ]);
+  const dates = meta.date_to !== meta.date_from
+    ? `${meta.date_from} to ${meta.date_to}`
+    : meta.date_from;
+
+  const results = await Promise.all([
+    // Hairdresser
+    supabase.functions.invoke("send-payment-confirmation", {
+      body: {
+        email: hairdresser?.email,
+        name: hairdresser?.full_name,
+        amount: session.amount_total, // what they paid, including the service fee
+        description: `Salon space rental, ${dates}`,
+        paymentId: session.payment_intent,
+        paymentDate: new Date(session.created * 1000).toISOString(),
+        bookingReference: reference,
+        salonName: salon?.name,
+      },
+    }),
+    // Salon owner. This also records what it sent, so the scheduled job won't repeat it.
+    supabase.functions.invoke("process-booking-notifications", { body: {} }),
+  ]);
+  for (const { error } of results) {
+    if (error) console.error("[stripe-webhook] Email function failed:", error);
+  }
+}
+
 serve(async (req) => {
   let event: Stripe.Event;
   try {
@@ -98,6 +134,13 @@ serve(async (req) => {
     // A non-2xx response makes Stripe retry
     console.error("[stripe-webhook] Booking creation failed:", error);
     return new Response("Booking failed", { status: 500 });
+  }
+
+  // The booking is saved. An email problem must not make Stripe retry or undo it.
+  try {
+    await sendConfirmationEmails(supabase, session, meta, reference);
+  } catch (emailError) {
+    console.error("[stripe-webhook] Confirmation emails failed:", emailError);
   }
 
   return new Response("Booked", { status: 200 });
