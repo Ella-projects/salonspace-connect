@@ -27,12 +27,14 @@ interface BookingDetailsDialogProps {
     email?: string;
     phone?: string;
   } | null;
+  action?: React.ReactNode;
 }
 
 export default function BookingDetailsDialog({
   open,
   onOpenChange,
   booking,
+  action,
 }: BookingDetailsDialogProps) {
   if (!booking) return null;
 
@@ -101,6 +103,7 @@ export default function BookingDetailsDialog({
               Close
             </Button>
           </DialogClose>
+          {action}
         </DialogFooter>
       </DialogContent>
     </Dialog>

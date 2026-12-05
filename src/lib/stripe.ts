@@ -117,3 +117,18 @@ export async function createPaymentSession(data: {
     throw error;
   }
 }
+
+// With confirm false this only returns what the refund would be
+export async function cancelBooking(
+  bookingId: string,
+  options: { confirm: boolean; expectedRefund?: number }
+): Promise<{ refundAmount: number }> {
+  const { data, error } = await supabase.functions.invoke("cancel-booking", {
+    body: { bookingId, ...options },
+  });
+  if (error) {
+    const body = await (error as any).context?.json?.().catch(() => null);
+    throw new Error(body?.error || "Please try again");
+  }
+  return data;
+}

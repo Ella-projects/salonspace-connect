@@ -1,5 +1,6 @@
 import NavBar from "@/components/NavBar";
 import Footer from "@/components/Footer";
+import { cancellationPolicy } from "@/lib/cancellationPolicy";
 
 // Add a real support address or a working form here before launch
 const questions = [
@@ -17,6 +18,10 @@ const questions = [
     question: "How do I list my salon?",
     answer:
       "Sign up as a salon owner, connect a Stripe account from your dashboard, then add your salon with its rate and available dates.",
+  },
+  {
+    question: "Can I cancel a booking?",
+    answer: cancellationPolicy,
   },
   {
     question: "How are payments handled?",

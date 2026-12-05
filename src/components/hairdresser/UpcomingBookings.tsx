@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from "react";
+import CancelBookingButton, { canCancel } from "@/components/CancelBookingButton";
 import { getHairdresserBookings } from "@/lib/supabase";
 import { formatBookingDates, formatBookingDuration } from "@/lib/bookingDates";
 import { format, isToday, isTomorrow, parseISO } from "date-fns";
@@ -66,6 +67,19 @@ export default function UpcomingBookings() {
             {booking.salon?.name || "Unnamed salon"} · {booking.salon?.city || "Unknown location"} · {formatBookingDuration(booking)}
           </p>
           <p className="text-right text-sm capitalize text-muted-foreground">{booking.status}</p>
+          {canCancel(booking) && (
+            <div className="col-span-2">
+              <CancelBookingButton
+                bookingId={booking.id}
+                as="hairdresser"
+                onCancelled={() =>
+                  setBookings((all) =>
+                    all.map((b) => (b.id === booking.id ? { ...b, status: "cancelled" } : b))
+                  )
+                }
+              />
+            </div>
+          )}
         </li>
       ))}
     </ul>

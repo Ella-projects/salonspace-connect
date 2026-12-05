@@ -51,6 +51,8 @@ export interface Booking {
   status: 'confirmed' | 'cancelled' | 'completed' | 'pending';
   payment_amount: number;
   payment_status: 'paid' | 'pending' | 'refunded';
+  payment_intent_id?: string | null;
+  refund_amount?: number | null;
   reference: string;
   created_at: string;
   updated_at: string;

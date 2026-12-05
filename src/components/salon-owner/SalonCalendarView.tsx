@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { format, addMonths, subMonths } from "date-fns";
 import BookingDetailsDialog from "./BookingDetailsDialog";
+import CancelBookingButton, { canCancel } from "@/components/CancelBookingButton";
 import { bookingCoversDay, formatBookingDates, formatBookingDuration } from "@/lib/bookingDates";
 import { useToast } from "@/hooks/use-toast";
 import { getUserSalons, getSalonBookings, Booking } from "@/lib/supabase";
@@ -72,7 +73,7 @@ export default function SalonCalendarView({ onBackClick }: { onBackClick: () => 
 
   // A multi-day booking counts on every day it covers
   const countBookingsForDate = (date: Date) =>
-    bookings.filter(booking => bookingCoversDay(booking, date)).length;
+    bookings.filter(booking => booking.status !== 'cancelled' && bookingCoversDay(booking, date)).length;
   
   const handleViewDetails = (booking: Booking) => {
     setSelectedBooking(booking);
@@ -167,6 +168,7 @@ export default function SalonCalendarView({ onBackClick }: { onBackClick: () => 
                         </p>
                         <p className="text-sm text-muted-foreground">
                           {booking.salon_name || "Salon"} - {formatBookingDuration(booking)}
+                          {booking.status === "cancelled" && " - Cancelled"}
                         </p>
                       </div>
                       <Button 
@@ -192,6 +194,18 @@ export default function SalonCalendarView({ onBackClick }: { onBackClick: () => 
       <BookingDetailsDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
+        action={selectedBooking && canCancel(selectedBooking) ? (
+          <CancelBookingButton
+            bookingId={selectedBooking.id}
+            as="salon"
+            onCancelled={() => {
+              setBookings((all) =>
+                all.map((b) => (b.id === selectedBooking.id ? { ...b, status: "cancelled" } : b))
+              );
+              setDialogOpen(false);
+            }}
+          />
+        ) : null}
         booking={selectedBooking ? {
           id: selectedBooking.id,
           name: selectedBooking.client_name || "Client",

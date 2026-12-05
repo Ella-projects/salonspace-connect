@@ -10,6 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { getSupabaseConfig } from "@/lib/supabase";
 import { usePayment } from "@/contexts/PaymentContext";
+import { cancellationPolicy } from "@/lib/cancellationPolicy";
 import { DateRangePicker } from "@/components/DateRangePicker";
 import { DateRange } from "react-day-picker";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -366,6 +367,7 @@ export default function BookingModal({
                   <p>£{(getTotalAmount() / 100).toFixed(2)}</p>
                 </div>
                 <p className="text-xs mt-1">You'll be directed to secure checkout after confirming.</p>
+                <p className="text-xs mt-2">{cancellationPolicy}</p>
               </div>
             </div>
           )}

@@ -76,6 +76,16 @@ serve(async (req) => {
   // Must match the reference the success page looks for
   const reference = `BK-${session.id.slice(-16)}`;
 
+  // Cancelling needs the payment ID to refund it
+  const savePaymentId = async () => {
+    const { error } = await supabase
+      .from("bookings")
+      .update({ payment_intent_id: session.payment_intent as string })
+      .eq("reference", reference);
+    if (error) console.error("[stripe-webhook] Saving the payment ID failed:", error);
+    return !error;
+  };
+
   // Stripe retries and can deliver an event more than once
   const { data: existing, error: lookupError } = await supabase
     .from("bookings")
@@ -87,6 +97,7 @@ serve(async (req) => {
     return new Response("Lookup failed", { status: 500 });
   }
   if (existing.length > 0) {
+    if (!(await savePaymentId())) return new Response("Update failed", { status: 500 });
     return new Response("Already booked", { status: 200 });
   }
 
@@ -136,6 +147,8 @@ serve(async (req) => {
     return new Response("Booking failed", { status: 500 });
   }
 
+  const paymentIdSaved = await savePaymentId();
+
   // The booking is saved. An email problem must not make Stripe retry or undo it.
   try {
     await sendConfirmationEmails(supabase, session, meta, reference);
@@ -143,5 +156,7 @@ serve(async (req) => {
     console.error("[stripe-webhook] Confirmation emails failed:", emailError);
   }
 
+  // A non-2xx response makes Stripe retry, which saves the ID without booking again
+  if (!paymentIdSaved) return new Response("Update failed", { status: 500 });
   return new Response("Booked", { status: 200 });
 });

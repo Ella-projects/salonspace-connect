@@ -6,6 +6,7 @@ import { PlusCircle, Calendar, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import SalonCalendarView from "./SalonCalendarView";
 import BookingDetailsDialog from "./BookingDetailsDialog";
+import CancelBookingButton, { canCancel } from "@/components/CancelBookingButton";
 import ChairMarks from "./ChairMarks";
 import { chairsTaken, formatBookingDates, formatBookingDuration } from "@/lib/bookingDates";
 import { useToast } from "@/hooks/use-toast";
@@ -137,6 +138,18 @@ export default function ManageSalonCard() {
       <BookingDetailsDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
+        action={selectedBooking && canCancel(selectedBooking) ? (
+          <CancelBookingButton
+            bookingId={selectedBooking.id}
+            as="salon"
+            onCancelled={() => {
+              setBookings((all) =>
+                all.map((b) => (b.id === selectedBooking.id ? { ...b, status: "cancelled" } : b))
+              );
+              setDialogOpen(false);
+            }}
+          />
+        ) : null}
         booking={selectedBooking ? {
           id: selectedBooking.id,
           name: selectedBooking.client_name || "Client",
