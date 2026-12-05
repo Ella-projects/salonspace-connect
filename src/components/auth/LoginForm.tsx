@@ -100,7 +100,7 @@ export default function LoginForm() {
       <div className="text-center mb-8">
         <h1 className="text-2xl sm:text-3xl font-bold">Welcome Back</h1>
         <p className="text-muted-foreground mt-2">
-          Log in to your SalonSpace account
+          Log in to your Beauty Connect account
         </p>
       </div>
 

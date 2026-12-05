@@ -232,7 +232,7 @@ export default function BookingModal({
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle className="text-xl">Book Appointment</DialogTitle>
+          <DialogTitle className="text-xl">Book a space</DialogTitle>
           <Button 
             variant="ghost" 
             size="icon" 
@@ -248,7 +248,7 @@ export default function BookingModal({
           
           {(!fromDate && !toDate) ? (
             <div className="bg-amber-50 border border-amber-200 rounded-md p-3 mb-4 text-amber-800 text-sm">
-              <p>This salon has not specified availability dates.</p>
+              <p>This salon has not set availability dates</p>
             </div>
           ) : (
             <div className="bg-blue-50 border border-blue-200 rounded-md p-3 mb-4 text-blue-800 text-sm">
@@ -266,15 +266,16 @@ export default function BookingModal({
               className="w-full"
             >
               <TabsList className="grid grid-cols-2 w-full">
-                <TabsTrigger value="single">Single Day</TabsTrigger>
-                <TabsTrigger value="range">Date Range</TabsTrigger>
+                <TabsTrigger value="single">One day</TabsTrigger>
+                <TabsTrigger value="range">Several days</TabsTrigger>
               </TabsList>
               
               <TabsContent value="single" className="pt-2">
-                <p className="text-sm text-muted-foreground">Select a date for your appointment:</p>
+                <p className="text-sm text-muted-foreground">Choose a day</p>
                 <div className="border rounded-md p-3 flex justify-center mt-2">
                   <div className="w-full">
                     <DateRangePicker
+                      mode="single"
                       dateRange={date ? { from: date } : undefined}
                       onDateRangeChange={(newRange) => {
                         if (newRange && newRange.from) {
@@ -292,10 +293,11 @@ export default function BookingModal({
               </TabsContent>
               
               <TabsContent value="range" className="pt-2">
-                <p className="text-sm text-muted-foreground">Select a range of dates for your booking:</p>
+                <p className="text-sm text-muted-foreground">Choose the first and last day</p>
                 <div className="border rounded-md p-3 flex justify-center mt-2">
                   <div className="w-full">
                     <DateRangePicker
+                      mode="range"
                       dateRange={dateRange}
                       onDateRangeChange={setDateRange}
                       className="w-full"
@@ -327,12 +329,12 @@ export default function BookingModal({
               <div className="space-y-2">
                 {isRangeBooking() && (
                   <div className="flex justify-between items-center">
-                    <p className="font-medium">Days booked:</p>
+                    <p className="font-medium">Days booked</p>
                     <p>{getNumberOfDays()} day{getNumberOfDays() > 1 ? 's' : ''}</p>
                   </div>
                 )}
                 <div className="flex justify-between items-center">
-                  <p className="font-medium">Salon Fee:</p>
+                  <p className="font-medium">Salon fee</p>
                   <p>
                     {isRangeBooking() ? (
                       <>£{(price / 100).toFixed(2)} × {getNumberOfDays()} = £{((price * getNumberOfDays()) / 100).toFixed(2)}</>
@@ -343,7 +345,7 @@ export default function BookingModal({
                 </div>
                 <div className="flex justify-between items-center">
                   <div className="flex items-center">
-                    <p>Service Fee:</p>
+                    <p>Service fee</p>
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -360,7 +362,7 @@ export default function BookingModal({
                   <p>£{(getApplicationFee() / 100).toFixed(2)}</p>
                 </div>
                 <div className="border-t border-green-200 pt-2 mt-2 flex justify-between items-center font-bold">
-                  <p>Total:</p>
+                  <p>Total</p>
                   <p>£{(getTotalAmount() / 100).toFixed(2)}</p>
                 </div>
                 <p className="text-xs mt-1">You'll be directed to secure checkout after confirming.</p>
@@ -384,7 +386,7 @@ export default function BookingModal({
           >
             {isSubmitting || isProcessing 
               ? "Processing..." 
-              : "Confirm & Pay"}
+              : "Continue to payment"}
           </Button>
         </DialogFooter>
       </DialogContent>

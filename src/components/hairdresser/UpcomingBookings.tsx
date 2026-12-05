@@ -1,8 +1,7 @@
 
 import React, { useState, useEffect } from "react";
-import { Clock, MapPin } from "lucide-react";
 import { getHairdresserBookings } from "@/lib/supabase";
-import { formatBookingDates } from "@/lib/bookingDates";
+import { formatBookingDates, formatBookingDuration } from "@/lib/bookingDates";
 import { format, isToday, isTomorrow, parseISO } from "date-fns";
 
 export default function UpcomingBookings() {
@@ -49,33 +48,26 @@ export default function UpcomingBookings() {
     );
   }
 
+  if (bookings.length === 0) {
+    return <p className="py-8 text-center text-muted-foreground">No bookings yet</p>;
+  }
+
   return (
-    <div className="space-y-4">
-      {bookings.length > 0 ? (
-        bookings.map((booking) => (
-          <div key={booking.id} className="flex gap-3 p-3 rounded-lg hover:bg-accent/5 transition-colors border border-border">
-            <div className="bg-primary/5 rounded-lg p-2 shrink-0">
-              <Clock className="h-5 w-5 text-primary/70" />
-            </div>
-            <div>
-              <p className="font-medium">{booking.salon?.name || "Unnamed Salon"}</p>
-              <p className="text-sm text-muted-foreground">
-                {booking.booking_date_to
-                  ? formatBookingDates(booking)
-                  : formatBookingDate(booking.booking_date)}
-                {booking.booking_time && `, ${booking.booking_time}`}
-              </p>
-              <div className="flex items-center mt-1 text-xs text-muted-foreground">
-                <MapPin className="h-3 w-3 mr-1" /> {booking.salon?.city || "Unknown location"}
-              </div>
-            </div>
-          </div>
-        ))
-      ) : (
-        <div className="text-center py-8">
-          <p className="text-muted-foreground">You don't have any upcoming bookings.</p>
-        </div>
-      )}
-    </div>
+    <ul className="divide-y">
+      {bookings.map((booking) => (
+        <li key={booking.id} className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 px-6 py-4">
+          <p className="font-medium">
+            {booking.booking_date_to
+              ? formatBookingDates(booking)
+              : formatBookingDate(booking.booking_date)}
+          </p>
+          <p className="text-right text-sm tabular-nums">£{(booking.payment_amount / 100).toFixed(2)}</p>
+          <p className="truncate text-sm text-muted-foreground">
+            {booking.salon?.name || "Unnamed salon"} · {booking.salon?.city || "Unknown location"} · {formatBookingDuration(booking)}
+          </p>
+          <p className="text-right text-sm capitalize text-muted-foreground">{booking.status}</p>
+        </li>
+      ))}
+    </ul>
   );
 }

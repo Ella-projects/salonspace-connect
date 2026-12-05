@@ -102,7 +102,7 @@ export default function SignUpForm() {
       <div className="text-center">
         <h1 className="text-3xl font-bold">Create an Account</h1>
         <p className="text-muted-foreground mt-2">
-          Join SalonSpace and connect with the right people
+          Join Beauty Connect and connect with the right people
         </p>
       </div>
 

@@ -14,7 +14,7 @@ const SitemapPage = () => {
         <div className="max-w-5xl mx-auto">
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold mb-4">Sitemap</h1>
           <p className="text-muted-foreground mb-10 max-w-3xl">
-            Find all the pages and resources available on SalonSpace in one place.
+            Find all the pages and resources available on Beauty Connect in one place.
           </p>
 
           <div className="grid gap-8">

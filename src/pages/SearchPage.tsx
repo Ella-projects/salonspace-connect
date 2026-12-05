@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, MapPin, Calendar, Filter, Eye } from "lucide-react";
+import { Search, MapPin } from "lucide-react";
 import NavBar from "@/components/NavBar";
 import Footer from "@/components/Footer";
 import { Card, CardContent } from "@/components/ui/card";
@@ -182,21 +182,22 @@ export default function SearchPage() {
     <div className="min-h-screen bg-background flex flex-col">
       <NavBar />
       <main className="flex-1">
-        <div className="bg-accent/10 py-12 px-4">
+        <div className="border-b px-4 pt-24 pb-8">
           <div className="container mx-auto max-w-6xl">
-            <h1 className="text-3xl md:text-4xl font-display font-bold mb-6">Find Your Perfect Salon Space</h1>
+            <h1 className="text-3xl font-display font-medium mb-6">Find a space</h1>
             <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-3">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
                 <Input
                   type="text"
-                  placeholder="Search by city, zip code, or salon name"
+                  placeholder="City, address or salon name"
+                  aria-label="Search by city, address or salon name"
                   className="pl-10 pr-4 py-6 h-12 rounded-lg"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
               </div>
-              <Button size="lg" className="shrink-0" type="submit">
+              <Button size="lg" className="shrink-0 h-12 bg-accent hover:bg-accent/90" type="submit">
                 <Search className="mr-2 h-4 w-4" />
                 Search
               </Button>
@@ -205,16 +206,10 @@ export default function SearchPage() {
         </div>
 
         <div className="container mx-auto max-w-6xl py-8 px-4">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-xl font-semibold">
-              {isLoading ? "Loading spaces..." : 
-               `${filteredSalons.length} ${filteredSalons.length === 1 ? 'Space' : 'Spaces'} Available`}
-            </h2>
-            <Button variant="outline" size="sm">
-              <Filter className="mr-2 h-4 w-4" />
-              Filters
-            </Button>
-          </div>
+          <h2 className="text-lg font-medium mb-6">
+            {isLoading ? "Loading spaces" :
+             `${filteredSalons.length} ${filteredSalons.length === 1 ? 'space' : 'spaces'}`}
+          </h2>
 
           {isLoading ? (
             <div className="flex justify-center py-8">
@@ -236,7 +231,7 @@ export default function SearchPage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredSalons.map((salon) => (
-                <Card key={salon.id} className="overflow-hidden hover:shadow-lg transition-shadow">
+                <Card key={salon.id} className="overflow-hidden shadow-none">
                   <div className="aspect-video overflow-hidden bg-muted relative">
                     {salon.photos && salon.photos.length > 0 ? (
                       salon.photos.length === 1 ? (
@@ -255,10 +250,6 @@ export default function SearchPage() {
                               (e.target as HTMLImageElement).src = "https://placehold.co/600x400/e9ecef/495057?text=Salon+Space";
                             }}
                           />
-                          {/* Debug info - remove in production */}
-                          <div className="absolute bottom-0 right-0 bg-black/50 text-white text-xs p-1">
-                            Photo URL: {salon.photos[0].url.substring(0, 20)}...
-                          </div>
                         </>
                       ) : (
                         <Carousel className="w-full">
@@ -279,10 +270,6 @@ export default function SearchPage() {
                                       (e.target as HTMLImageElement).src = "https://placehold.co/600x400/e9ecef/495057?text=Salon+Space";
                                     }}
                                   />
-                                  {/* Debug info - remove in production */}
-                                  <div className="absolute bottom-0 right-0 bg-black/50 text-white text-xs p-1">
-                                    Photo {index+1} URL: {photo.url.substring(0, 20)}...
-                                  </div>
                                 </div>
                               </CarouselItem>
                             ))}
@@ -301,15 +288,18 @@ export default function SearchPage() {
                   </div>
                   <CardContent className="p-5">
                     <div className="flex justify-between items-start mb-2">
-                      <h3 className="font-semibold text-lg">{salon.name}</h3>
-                      <div className="bg-primary/10 text-primary px-2 py-1 rounded text-sm font-medium">
-                        £{(salon.daily_rate / 100).toFixed(2)}/day
+                      <h3 className="font-medium text-lg">{salon.name}</h3>
+                      <div className="shrink-0 pl-3 text-sm tabular-nums">
+                        £{(salon.daily_rate / 100).toFixed(2)} a day
                       </div>
                     </div>
                     <div className="flex items-center text-sm text-muted-foreground mb-3">
                       <MapPin className="h-3.5 w-3.5 mr-1" />
                       {salon.address}, {salon.city}
                     </div>
+                    <p className="text-sm text-muted-foreground">
+                      {salon.spaces} {salon.spaces === 1 ? "chair" : "chairs"}
+                    </p>
                     <div className="grid grid-cols-2 gap-2 mt-4">
                       <Button 
                         variant="outline" 
@@ -317,16 +307,14 @@ export default function SearchPage() {
                         className="w-full"
                         onClick={() => handleViewDetails(salon)}
                       >
-                        <Eye className="mr-2 h-3.5 w-3.5" />
-                        View Details
+                        View details
                       </Button>
                       <Button 
                         variant="default" 
                         size="sm" 
-                        className="w-full"
+                        className="w-full bg-accent hover:bg-accent/90"
                         onClick={() => handleBookClick(salon)}
                       >
-                        <Calendar className="mr-2 h-3.5 w-3.5" />
                         Book
                       </Button>
                     </div>

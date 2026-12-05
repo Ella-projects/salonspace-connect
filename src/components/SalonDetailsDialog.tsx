@@ -102,7 +102,7 @@ export default function SalonDetailsDialog({
 
         <div className="p-6">
           <div className="flex justify-between items-start">
-            <h2 className="text-2xl font-semibold">{salon.name}</h2>
+            <h2 className="text-2xl font-medium">{salon.name}</h2>
             <div className="bg-primary/10 text-primary px-3 py-1 rounded-full text-sm font-medium">
               {salon.displayPrice}
             </div>
@@ -117,8 +117,7 @@ export default function SalonDetailsDialog({
             <div className="flex items-center">
               <Users className="h-4 w-4 mr-1 text-muted-foreground" />
               <span className="text-sm">
-                {salon.spaces} {salon.spaces === 1 ? "chair" : "chairs"}{" "}
-                available
+                {salon.spaces} {salon.spaces === 1 ? "chair" : "chairs"}
               </span>
             </div>
             <div className="flex items-center">
@@ -139,7 +138,7 @@ export default function SalonDetailsDialog({
           <div className="mt-6 flex justify-end">
             <Button onClick={handleBookClick}>
               <Calendar className="mr-2 h-4 w-4" />
-              Book This Salon
+              Book this salon
             </Button>
           </div>
         </div>

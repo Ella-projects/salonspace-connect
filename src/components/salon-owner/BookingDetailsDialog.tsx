@@ -20,7 +20,7 @@ interface BookingDetailsDialogProps {
     name: string;
     space: string;
     time: string;
-    status: "Confirmed" | "Pending" | "Cancelled";
+    status: string;
     date: string;
     duration: string;
     price: string;
@@ -88,12 +88,10 @@ export default function BookingDetailsDialog({
           </div>
           
           <div className="flex items-start space-x-3">
-            <Check className="h-5 w-5 text-green-500 mt-0.5" />
+            <Check className="h-5 w-5 text-muted-foreground mt-0.5" />
             <div>
               <p className="font-medium">Status</p>
-              <p className="text-sm text-green-600 dark:text-green-400">
-                Confirmed
-              </p>
+              <p className="text-sm capitalize text-muted-foreground">{booking.status}</p>
             </div>
           </div>
         </div>

@@ -53,7 +53,7 @@ export default function SalonOwnerDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-secondary/10">
+    <div className="min-h-screen bg-background">
       {/* Header */}
       <Header handleSignOut={handleSignOut} fullName={profile?.full_name} />
       
@@ -61,8 +61,8 @@ export default function SalonOwnerDashboard() {
         <div className="max-w-7xl mx-auto">
           {/* Main content with tabs */}
           <div className="my-6">
-            <h1 className="text-2xl font-bold mb-2">Welcome, {profile?.full_name}</h1>
-            <p className="text-muted-foreground mb-4">Manage your salon listings and bookings</p>
+            <h1 className="text-2xl font-medium mb-1">Salon dashboard</h1>
+            <p className="text-muted-foreground mb-4">Listings, bookings and messages</p>
             
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
               <TabsList className="mb-6">

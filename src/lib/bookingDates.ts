@@ -1,4 +1,4 @@
-import { differenceInCalendarDays, format, isWithinInterval, parseISO, startOfDay } from "date-fns";
+import { differenceInCalendarDays, eachDayOfInterval, format, isWithinInterval, parseISO, startOfDay } from "date-fns";
 
 // booking_date_to is empty for a single day booking
 type BookingDays = { booking_date: string; booking_date_to?: string | null };
@@ -22,4 +22,14 @@ export function formatBookingDuration(booking: BookingDays) {
 
 export function bookingCoversDay(booking: BookingDays, day: Date) {
   return isWithinInterval(startOfDay(day), range(booking));
+}
+
+// The most chairs in use on any one day of this booking
+export function chairsTaken(booking: BookingDays, all: (BookingDays & { status?: string })[]) {
+  const active = all.filter((other) => other.status !== "cancelled");
+  return Math.max(
+    ...eachDayOfInterval(range(booking)).map(
+      (day) => active.filter((other) => bookingCoversDay(other, day)).length
+    )
+  );
 }

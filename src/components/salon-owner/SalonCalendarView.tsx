@@ -80,7 +80,7 @@ export default function SalonCalendarView({ onBackClick }: { onBackClick: () => 
   };
 
   return (
-    <Card className="col-span-1 lg:col-span-2 lg:row-span-2 animate-fade-in overflow-hidden">
+    <Card className="col-span-1 lg:col-span-2 lg:row-span-2 overflow-hidden">
       <CardHeader className="bg-accent/5 pb-6 flex flex-row justify-between items-center">
         <div>
           <CardTitle className="flex items-center gap-2">
@@ -197,7 +197,7 @@ export default function SalonCalendarView({ onBackClick }: { onBackClick: () => 
           name: selectedBooking.client_name || "Client",
           space: selectedBooking.salon_name || "Salon",
           time: selectedBooking.start_date ? format(new Date(selectedBooking.start_date), 'h:mm a') : "",
-          status: selectedBooking.status === "confirmed" ? "Confirmed" : "Pending",
+          status: selectedBooking.status,
           date: formatBookingDates(selectedBooking, 'EEEE, MMMM d, yyyy'),
           duration: formatBookingDuration(selectedBooking),
           price: `£${((selectedBooking.amount || selectedBooking.payment_amount) / 100).toFixed(2)}`,

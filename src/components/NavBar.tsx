@@ -53,8 +53,8 @@ const NavBar = () => {
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ease-in-out ${
-        isScrolled ? 'glass shadow-soft py-2' : 'bg-transparent py-3'
+      className={`fixed top-0 left-0 right-0 z-50 border-b bg-background py-3 transition-colors ${
+        isScrolled ? 'border-border' : 'border-transparent'
       }`}
     >
       <div className="container mx-auto px-4 flex items-center justify-between">
@@ -65,14 +65,11 @@ const NavBar = () => {
         </Link>
 
         <nav className="hidden md:flex items-center space-x-6 lg:space-x-8">
-          <a href="#how-it-works" className="text-sm font-medium hover:text-accent transition-colors">
-            How It Works
+          <a href="/#how-it-works" className="text-sm font-medium hover:text-accent transition-colors">
+            How it works
           </a>
-          <a href="#features" className="text-sm font-medium hover:text-accent transition-colors">
+          <a href="/#features" className="text-sm font-medium hover:text-accent transition-colors">
             Features
-          </a>
-          <a href="#testimonials" className="text-sm font-medium hover:text-accent transition-colors">
-            Testimonials
           </a>
           
           <div className="flex items-center space-x-3 sm:space-x-4">
@@ -89,12 +86,12 @@ const NavBar = () => {
               <>
                 <Link to="/auth/login">
                   <Button variant="ghost" size="sm" className="font-medium">
-                    Log In
+                    Log in
                   </Button>
                 </Link>
                 <Link to="/auth/signup">
                   <Button size="sm" className="bg-accent text-white hover:bg-accent/90 font-medium">
-                    Sign Up
+                    Sign up
                   </Button>
                 </Link>
               </>
@@ -115,29 +112,22 @@ const NavBar = () => {
         </button>
 
         {isMobileMenuOpen && (
-          <div className="fixed inset-0 md:hidden bg-background/90 backdrop-blur-sm z-10 animate-fade-in">
-            <div className="absolute top-[4rem] left-0 right-0 p-4 animate-fade-up">
+          <div className="fixed inset-0 md:hidden bg-background/90 backdrop-blur-sm z-10">
+            <div className="absolute top-[4rem] left-0 right-0 p-4">
               <nav className="flex flex-col space-y-1 bg-white/90 dark:bg-gray-900/90 shadow-soft p-5 rounded-xl">
                 <a
-                  href="#how-it-works"
+                  href="/#how-it-works"
                   className="text-base font-medium hover:text-accent transition-colors py-3 px-4 rounded-md hover:bg-accent/5"
                   onClick={closeMenu}
                 >
-                  How It Works
+                  How it works
                 </a>
                 <a
-                  href="#features"
+                  href="/#features"
                   className="text-base font-medium hover:text-accent transition-colors py-3 px-4 rounded-md hover:bg-accent/5"
                   onClick={closeMenu}
                 >
                   Features
-                </a>
-                <a
-                  href="#testimonials"
-                  className="text-base font-medium hover:text-accent transition-colors py-3 px-4 rounded-md hover:bg-accent/5"
-                  onClick={closeMenu}
-                >
-                  Testimonials
                 </a>
                 
                 <div className="pt-4 flex flex-col space-y-3">
@@ -151,7 +141,7 @@ const NavBar = () => {
                       {profile?.role === "hairdresser" && (
                         <Link to="/hairdresser/edit-profile" onClick={closeMenu}>
                           <Button variant="ghost" className="w-full justify-start py-3 font-medium">
-                            Edit Profile
+                            Edit profile
                           </Button>
                         </Link>
                       )}
@@ -160,19 +150,19 @@ const NavBar = () => {
                         className="w-full justify-start py-3 font-medium"
                         onClick={handleSignOut}
                       >
-                        <span>Sign Out</span>
+                        <span>Sign out</span>
                       </Button>
                     </>
                   ) : (
                     <>
                       <Link to="/auth/login" onClick={closeMenu}>
                         <Button variant="ghost" className="w-full justify-center py-3 font-medium">
-                          Log In
+                          Log in
                         </Button>
                       </Link>
                       <Link to="/auth/signup" onClick={closeMenu}>
                         <Button className="w-full justify-center py-3 bg-accent text-white hover:bg-accent/90 font-medium">
-                          Sign Up
+                          Sign up
                         </Button>
                       </Link>
                     </>
