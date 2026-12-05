@@ -33,42 +33,8 @@ serve(async (req) => {
     const { data: { user } } = await admin.auth.getUser(token);
     if (!user) return refuse("Please sign in", 401);
 
-    const { accountId, code, redirectUri } = await req.json();
+    const { accountId } = await req.json();
 
-    // If we have a code, this is an OAuth redirect flow
-    if (code) {
-      console.log("Processing OAuth redirect with code");
-      
-      // Exchange the authorization code for an account ID
-      const response = await stripe.oauth.token({
-        grant_type: 'authorization_code',
-        code,
-      });
-      
-      if (!response || !response.stripe_user_id) {
-        throw new Error("Failed to get Stripe account ID from OAuth code");
-      }
-      
-      const stripeAccountId = response.stripe_user_id;
-      console.log(`OAuth successful, retrieved account ID: ${stripeAccountId}`);
-      
-      // Get account details to check status
-      const account = await stripe.accounts.retrieve(stripeAccountId);
-      
-      return new Response(
-        JSON.stringify({
-          success: true,
-          accountId: stripeAccountId,
-          status: account.capabilities?.transfers === 'active' ? 'active' : 'pending',
-          message: "Successfully connected Stripe account"
-        }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-          status: 200,
-        }
-      );
-    }
-    
     // If we have an accountId, this is a status check
     if (accountId) {
       // People can only look up the account saved against their own profile
@@ -97,6 +63,13 @@ serve(async (req) => {
       }
       
       console.log(`Account status: ${status}`);
+
+      // Only the server writes the status, taken straight from Stripe
+      const { error: saveError } = await admin
+        .from("salon_payment_details")
+        .update({ stripe_account_status: status, updated_at: new Date().toISOString() })
+        .eq("user_id", user.id);
+      if (saveError) throw new Error(`Could not save the account status: ${saveError.message}`);
       
       return new Response(
         JSON.stringify({
@@ -119,7 +92,7 @@ serve(async (req) => {
       JSON.stringify({
         success: false,
         error: "Missing required parameters",
-        message: "Either accountId or code is required"
+        message: "accountId is required"
       }),
       {
         headers: { ...corsHeaders, "Content-Type": "application/json" },

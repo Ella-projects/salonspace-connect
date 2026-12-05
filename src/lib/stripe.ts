@@ -80,29 +80,6 @@ export async function verifyConnectAccount(accountId: string) {
   }
 }
 
-// Function to handle OAuth redirect from Stripe
-export async function handleStripeOAuthRedirect(code: string, redirectUri: string) {
-  try {
-    const { data: response, error } = await supabase.functions.invoke("check-connect-account", {
-      body: { code, redirectUri },
-    });
-
-    if (error) {
-      console.error('Edge function error:', error);
-      throw new Error(`Edge function error: ${error.message}`);
-    }
-    
-    if (!response || !response.accountId) {
-      throw new Error('Invalid response from OAuth exchange');
-    }
-    
-    return response;
-  } catch (error: any) {
-    console.error('OAuth redirect handling error:', error);
-    throw error;
-  }
-}
-
 // Create payment session using Edge Function (always direct charge)
 export async function createPaymentSession(data: {
   salonId: string;

@@ -134,9 +134,23 @@ const handler = async (req: Request): Promise<Response> => {
 
     console.log("Created account link with URL:", accountLink.url);
 
+    // Only the server writes the account ID and status; the browser cannot
+    const status = account.capabilities?.transfers === "active" ? "active" : "pending";
+    const { error: saveError } = await admin.from("salon_payment_details").upsert(
+      {
+        user_id: user.id,
+        stripe_account_id: account.id,
+        stripe_account_status: status,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id" }
+    );
+    if (saveError) throw new Error(`Could not save the Stripe account: ${saveError.message}`);
+
     return new Response(
       JSON.stringify({
         success: true,
+        status,
         accountId: account.id,
         accountLinkUrl: accountLink.url,
       }),

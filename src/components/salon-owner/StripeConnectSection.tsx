@@ -4,7 +4,6 @@ import { AlertCircle, CheckCircle, ExternalLink } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
 import { createConnectAccount, verifyConnectAccount } from "@/lib/stripe";
 
 interface StripeConnectSectionProps {
@@ -54,64 +53,9 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
         throw new Error(response.error || "Failed to create Stripe account");
       }
       
-      // Store the account ID in the database
-      try {
-        // First check if a record already exists
-        const { data: existingRecord, error: fetchError } = await supabase
-          .from('salon_payment_details')
-          .select('user_id')
-          .eq('user_id', profile.id)
-          .maybeSingle();
-          
-        if (fetchError) {
-          console.error('Error checking for existing record:', fetchError);
-        }
-        
-        let dbError;
-        
-        if (existingRecord) {
-          // Update existing record
-          const { error } = await supabase
-            .from('salon_payment_details')
-            .update({
-              stripe_account_id: response.accountId,
-              stripe_account_status: 'pending',
-              updated_at: new Date().toISOString(),
-            })
-            .eq('user_id', profile.id);
-            
-          dbError = error;
-        } else {
-          // Create new record
-          const { error } = await supabase
-            .from('salon_payment_details')
-            .insert({
-              user_id: profile.id as string,
-              stripe_account_id: response.accountId,
-              stripe_account_status: 'pending',
-              updated_at: new Date().toISOString(),
-              // Include these fields with default values
-              account_name: "",
-              account_number: "",
-              bank_name: "", 
-              routing_number: ""
-            });
-            
-          dbError = error;
-        }
-        
-        if (dbError) {
-          console.error("Error storing Stripe account ID:", dbError);
-          throw new Error(dbError.message);
-        }
-      } catch (dbError: any) {
-        console.error("Database error:", dbError);
-        throw new Error(`Failed to update database: ${dbError.message}`);
-      }
-      
       // Update state
       setStripeAccountId(response.accountId);
-      setStripeAccountStatus('pending');
+      setStripeAccountStatus(response.status || 'pending');
       
       // Redirect to the Stripe onboarding URL
       window.location.href = response.accountLinkUrl;
@@ -143,9 +87,14 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
       // Call our edge function to check account status
       const response = await verifyConnectAccount(stripeAccountId);
       
-      // Update the status in the database and state based on the response
-      await updateStripeStatus(response.status);
-      
+      // The function saves the status; show what it found
+      setStripeAccountStatus(response.status);
+      toast({
+        title: "Account status updated",
+        description: response.status === 'active'
+          ? "Your Stripe account is now active and ready to receive payments."
+          : "Your Stripe account status has been updated.",
+      });
     } catch (err: any) {
       console.error('Error checking status:', err);
       toast({
@@ -153,46 +102,11 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
         description: err.message || "Could not retrieve your account status. Please try again.",
         variant: "destructive",
       });
-      setIsLoading(false);
-    }
-  };
-  
-  // Extract database update to a separate function to properly handle Promise
-  const updateStripeStatus = async (status: string) => {
-    try {
-      const { error } = await supabase
-        .from('salon_payment_details')
-        .update({
-          stripe_account_status: status,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('user_id', profile?.id);
-      
-      if (error) {
-        throw error;
-      }
-      
-      // Update local state
-      setStripeAccountStatus(status);
-      
-      toast({
-        title: "Account status updated",
-        description: status === 'active' 
-          ? "Your Stripe account is now active and ready to receive payments." 
-          : "Your Stripe account status has been updated.",
-      });
-    } catch (error: any) {
-      console.error('Error updating status in database:', error);
-      toast({
-        title: "Error updating status",
-        description: `Could not update your account status: ${error.message}`,
-        variant: "destructive",
-      });
     } finally {
       setIsLoading(false);
     }
   };
-
+  
   // Open the Stripe dashboard in a new window
   const openStripeDashboard = () => {
     // Updated to include the stripeAccountId in the URL

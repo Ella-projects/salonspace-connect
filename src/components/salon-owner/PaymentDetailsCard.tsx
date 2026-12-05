@@ -4,7 +4,6 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { CreditCard } from "lucide-react";
-import StripeRedirectHandler from "./StripeRedirectHandler";
 import StripeConnectSection from "./StripeConnectSection";
 
 export default function PaymentDetailsCard() {
@@ -62,15 +61,6 @@ export default function PaymentDetailsCard() {
       </CardHeader>
       
       <CardContent>
-        {/* Handle Stripe redirect parameters */}
-        <StripeRedirectHandler 
-          profile={profile}
-          isLoading={isLoading}
-          setIsLoading={setIsLoading}
-          setStripeAccountId={setStripeAccountId}
-          setStripeAccountStatus={setStripeAccountStatus}
-        />
-        
         {/* Stripe Connect integration section */}
         <StripeConnectSection 
           stripeAccountId={stripeAccountId}
