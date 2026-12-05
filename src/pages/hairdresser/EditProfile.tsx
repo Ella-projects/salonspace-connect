@@ -34,7 +34,7 @@ export default function EditProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-secondary/10">
+    <div className="min-h-screen bg-background">
       {/* Header */}
       <Header handleSignOut={handleSignOut} fullName={profile?.full_name} />
       
@@ -42,7 +42,7 @@ export default function EditProfilePage() {
         <div className="max-w-3xl mx-auto">
           <Card>
             <CardHeader>
-              <CardTitle>Edit Profile</CardTitle>
+              <CardTitle className="font-medium">Edit profile</CardTitle>
               <CardDescription>Update your personal information</CardDescription>
             </CardHeader>
             <CardContent>

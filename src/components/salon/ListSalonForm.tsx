@@ -72,9 +72,9 @@ export const ListSalonForm: React.FC<ListSalonFormProps> = ({
       
       <Card>
         <CardHeader>
-          <CardTitle>Salon Details</CardTitle>
+          <CardTitle>Salon details</CardTitle>
           <CardDescription>
-            Provide information about your salon space to attract the right professionals.
+            What hairdressers will see when they search
           </CardDescription>
         </CardHeader>
         <CardContent>

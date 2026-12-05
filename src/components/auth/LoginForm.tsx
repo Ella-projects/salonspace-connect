@@ -15,7 +15,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate, Link } from "react-router-dom";
-import { Mail, Lock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const formSchema = z.object({
@@ -53,13 +52,13 @@ export default function LoginForm() {
       if (profile.role === "salon_owner") {
         navigate("/salon-owner", { replace: true });
         toast({
-          title: "Welcome back!",
+          title: "Logged in",
           description: "You've been logged in as a salon owner.",
         });
       } else if (profile.role === "hairdresser") {
         navigate("/hairdresser", { replace: true });
         toast({
-          title: "Welcome back!",
+          title: "Logged in",
           description: "You've been logged in as a hairdresser.",
         });
       } else {
@@ -98,9 +97,9 @@ export default function LoginForm() {
   return (
     <div className="w-full p-6 sm:p-8">
       <div className="text-center mb-8">
-        <h1 className="text-2xl sm:text-3xl font-bold">Welcome Back</h1>
+        <h1 className="text-2xl font-medium">Log in</h1>
         <p className="text-muted-foreground mt-2">
-          Log in to your Beauty Connect account
+          Use your Beauty Connect account
         </p>
       </div>
 
@@ -118,10 +117,10 @@ export default function LoginForm() {
             render={({ field }) => (
               <FormItem>
                 <FormLabel className="flex items-center gap-2">
-                  <Mail className="h-4 w-4" /> Email
+                  Email
                 </FormLabel>
                 <FormControl>
-                  <Input type="email" placeholder="Enter your email" {...field} className="h-11" />
+                  <Input type="email" {...field} className="h-11" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -134,18 +133,18 @@ export default function LoginForm() {
             render={({ field }) => (
               <FormItem>
                 <FormLabel className="flex items-center gap-2">
-                  <Lock className="h-4 w-4" /> Password
+                  Password
                 </FormLabel>
                 <FormControl>
-                  <Input type="password" placeholder="Enter your password" {...field} className="h-11" />
+                  <Input type="password" {...field} className="h-11" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
 
-          <Button type="submit" className="w-full h-11" disabled={isLoading}>
-            {isLoading ? "Logging in..." : "Log In"}
+          <Button type="submit" className="w-full h-11 bg-accent hover:bg-accent/90" disabled={isLoading}>
+            {isLoading ? "Logging in" : "Log in"}
           </Button>
         </form>
       </Form>

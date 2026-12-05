@@ -98,11 +98,11 @@ export default function SignUpForm() {
   };
 
   return (
-    <div className="w-full max-w-md mx-auto space-y-6">
+    <div className="w-full max-w-md mx-auto space-y-6 p-6 sm:p-8">
       <div className="text-center">
-        <h1 className="text-3xl font-bold">Create an Account</h1>
+        <h1 className="text-2xl font-medium">Create an account</h1>
         <p className="text-muted-foreground mt-2">
-          Join Beauty Connect and connect with the right people
+          For salon owners and hairdressers
         </p>
       </div>
 
@@ -113,9 +113,9 @@ export default function SignUpForm() {
             name="fullName"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Full Name</FormLabel>
+                <FormLabel>Full name</FormLabel>
                 <FormControl>
-                  <Input placeholder="Enter your full name" {...field} />
+                  <Input {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -129,7 +129,7 @@ export default function SignUpForm() {
               <FormItem>
                 <FormLabel>Email</FormLabel>
                 <FormControl>
-                  <Input type="email" placeholder="Enter your email" {...field} />
+                  <Input type="email" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -143,7 +143,7 @@ export default function SignUpForm() {
               <FormItem>
                 <FormLabel>Password</FormLabel>
                 <FormControl>
-                  <Input type="password" placeholder="Create a password" {...field} />
+                  <Input type="password" placeholder="At least 8 characters" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -163,7 +163,7 @@ export default function SignUpForm() {
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="salon_owner">Salon Owner</SelectItem>
+                    <SelectItem value="salon_owner">Salon owner</SelectItem>
                     <SelectItem value="hairdresser">Hairdresser</SelectItem>
                   </SelectContent>
                 </Select>
@@ -172,8 +172,8 @@ export default function SignUpForm() {
             )}
           />
 
-          <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting ? "Creating Account..." : "Create Account"}
+          <Button type="submit" className="w-full bg-accent hover:bg-accent/90" disabled={form.formState.isSubmitting}>
+            {form.formState.isSubmitting ? "Creating account" : "Create account"}
           </Button>
         </form>
       </Form>

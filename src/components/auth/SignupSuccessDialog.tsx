@@ -44,14 +44,14 @@ export default function SignupSuccessDialog({ isOpen, onClose }: SignupSuccessDi
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-100 mb-4">
             <CheckCircle className="h-8 w-8 text-green-600" />
           </div>
-          <DialogTitle className="text-xl">Signup Successful!</DialogTitle>
+          <DialogTitle className="text-xl">Check your email</DialogTitle>
           <DialogDescription>
-            Your account has been created successfully. Redirecting to login page...
+            We sent you a confirmation link. Open it before you log in.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-center sm:space-x-2">
           <Button className="w-full sm:w-auto" onClick={handleLogin}>
-            Go to Login Now
+            Go to log in
           </Button>
         </DialogFooter>
       </DialogContent>

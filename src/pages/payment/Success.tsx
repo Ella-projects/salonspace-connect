@@ -57,8 +57,8 @@ export default function PaymentSuccess() {
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-green-100">
             <Check className="h-6 w-6 text-green-600" />
           </div>
-          <CardTitle>{booking ? 'Booking Confirmed' : 'Checkout Complete'}</CardTitle>
-          <CardDescription>Thank you for your booking.</CardDescription>
+          <CardTitle>{booking ? 'Booking confirmed' : 'Checkout complete'}</CardTitle>
+          <CardDescription>Thank you for your booking</CardDescription>
         </CardHeader>
         
         <CardContent>
@@ -74,7 +74,7 @@ export default function PaymentSuccess() {
                 <span>{formatBookingDates(booking, 'EEEE, MMMM do, yyyy')}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span>Booking Reference:</span>
+                <span>Booking reference</span>
                 <span className="font-medium">{booking.reference}</span>
               </div>
             </div>
@@ -94,7 +94,7 @@ export default function PaymentSuccess() {
             <Button asChild className="w-full">
               <Link to="/hairdresser-dashboard">
                 <ArrowLeft className="mr-2 h-4 w-4" />
-                Return to Dashboard
+                Back to dashboard
               </Link>
             </Button>
           </div>

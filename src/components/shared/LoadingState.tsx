@@ -52,7 +52,7 @@ export default function LoadingState({
   // Simple spinner version
   if (!showRedirectButton) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-background to-secondary/20">
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="space-y-4 text-center">
           <div className="animate-spin h-8 w-8 border-4 border-accent border-t-transparent rounded-full mx-auto"></div>
           <p className="text-lg font-medium">{message}</p>
@@ -63,7 +63,7 @@ export default function LoadingState({
 
   // Enhanced version with progress and timeout handling
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-b from-background to-secondary/20">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-background">
       <Card className="w-full max-w-md">
         <CardHeader>
           <div className="flex justify-center mb-4">

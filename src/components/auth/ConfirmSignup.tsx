@@ -13,7 +13,7 @@ export default function ConfirmSignup() {
         <Mail className="h-10 w-10 text-accent" />
       </div>
 
-      <h1 className="text-3xl font-bold">Check Your Email</h1>
+      <h1 className="text-2xl font-medium">Check your email</h1>
       
       <p className="text-muted-foreground">
         We've sent a confirmation link to your email address. Please click the link to verify your account.
@@ -21,10 +21,10 @@ export default function ConfirmSignup() {
       
       <div className="pt-4 flex flex-col space-y-4">
         <Button onClick={() => navigate("/auth/login")} className="mx-auto">
-          Go to Login
+          Go to log in
         </Button>
         <Button onClick={() => navigate("/")} variant="outline" className="mx-auto">
-          Return to Home
+          Go to home page
         </Button>
       </div>
     </div>
