@@ -1,20 +1,5 @@
 
-import { loadStripe } from '@stripe/stripe-js';
 import { supabase } from "@/integrations/supabase/client";
-
-// Hardcoded Stripe publishable key for demo purposes
-const stripePublishableKey = 'pk_live_51MzKHWCCTT2bW16IvEoy01VfAwO15sHEhlnKZ8Ee0Hyt1sideL1WqGZRwmUq6nm7vqGRi8yWqlgAZdb0xiWNF3IZ00pr8OgJKP';
-
-// Initialize Stripe with error handling
-let stripePromiseInstance;
-try {
-  stripePromiseInstance = loadStripe(stripePublishableKey);
-} catch (error) {
-  console.error('Failed to initialize Stripe:', error);
-  stripePromiseInstance = null;
-}
-
-export const stripePromise = stripePromiseInstance;
 
 // Function to create a payment session for salon bookings
 export async function createPaymentIntent(data: {

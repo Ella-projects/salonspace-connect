@@ -208,6 +208,7 @@ export default function SalonCalendarView({ onBackClick }: { onBackClick: () => 
         ) : null}
         booking={selectedBooking ? {
           id: selectedBooking.id,
+          hairdresserId: selectedBooking.hairdresser_id,
           name: selectedBooking.client_name || "Client",
           space: selectedBooking.salon_name || "Salon",
           time: selectedBooking.start_date ? format(new Date(selectedBooking.start_date), 'h:mm a') : "",

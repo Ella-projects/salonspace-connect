@@ -12,6 +12,7 @@ export interface SalonFormValues {
   dailyRate: number;
   spaces: number;
   description: string;
+  amenities?: string[];
   hasAvailability?: boolean;
   availableDates?: DateRange;
   availability_date_from?: string | null;
@@ -33,6 +34,7 @@ export async function createSalon(salon: SalonFormValues, ownerId: string): Prom
         daily_rate: salon.dailyRate * 100, // Convert to cents
         spaces: salon.spaces,
         description: salon.description,
+        amenities: salon.amenities ?? [],
         owner_id: ownerId,
         availability_date_from: from,
         availability_date_to: to
@@ -165,6 +167,7 @@ export async function updateSalon(salonId: string, updates: Partial<SalonFormVal
     if (updates.dailyRate !== undefined) updateData.daily_rate = updates.dailyRate * 100; // Convert to cents
     if (updates.spaces !== undefined) updateData.spaces = updates.spaces;
     if (updates.description !== undefined) updateData.description = updates.description;
+    if (updates.amenities !== undefined) updateData.amenities = updates.amenities;
     
     // Handle date conversions properly
     if (updates.availableDates) {

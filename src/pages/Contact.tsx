@@ -1,8 +1,15 @@
 import NavBar from "@/components/NavBar";
 import Footer from "@/components/Footer";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 import { cancellationPolicy } from "@/lib/cancellationPolicy";
 
-// Add a real support address or a working form here before launch
 const questions = [
   {
     question: "How does Beauty Connect work?",
@@ -30,6 +37,56 @@ const questions = [
   },
 ];
 
+function ContactForm() {
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const { toast } = useToast();
+
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setSending(true);
+    const { error } = await supabase.functions.invoke("send-contact-message", {
+      body: Object.fromEntries(form),
+    });
+    setSending(false);
+    if (error) {
+      const body = await (error as any).context?.json?.().catch(() => null);
+      toast({
+        title: "Message not sent",
+        description: body?.error || "Please try again",
+        variant: "destructive",
+      });
+      return;
+    }
+    setSent(true);
+  };
+
+  if (sent) {
+    return <p className="text-muted-foreground">Thanks, your message has been sent. We will reply by email.</p>;
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor="contact-name">Name</Label>
+        <Input id="contact-name" name="name" required maxLength={100} />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="contact-email">Email</Label>
+        <Input id="contact-email" name="email" type="email" required maxLength={200} />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="contact-message">Message</Label>
+        <Textarea id="contact-message" name="message" required minLength={10} maxLength={3000} className="min-h-[140px]" />
+      </div>
+      {/* Hidden from people; bots fill it in */}
+      <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+      <Button type="submit" disabled={sending}>{sending ? "Sending..." : "Send message"}</Button>
+    </form>
+  );
+}
+
 export default function Contact() {
   return (
     <div className="min-h-screen bg-background">
@@ -44,6 +101,11 @@ export default function Contact() {
             </div>
           ))}
         </dl>
+        <h2 className="mt-12 mb-4 text-2xl font-display font-medium">Still have a question?</h2>
+        <ContactForm />
+        <p className="mt-8 text-sm text-muted-foreground">
+          <Link to="/privacy" className="underline">Privacy</Link> · <Link to="/terms" className="underline">Terms</Link>
+        </p>
       </main>
       <Footer />
     </div>

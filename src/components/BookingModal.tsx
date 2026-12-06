@@ -5,10 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
-import { format, parseISO, differenceInDays, addDays, max, startOfToday } from "date-fns";
+import { format, parseISO, differenceInDays, addDays, max, startOfToday, eachDayOfInterval, isSameDay } from "date-fns";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
-import { getSupabaseConfig } from "@/lib/supabase";
+import { getSupabaseConfig, getFullDays } from "@/lib/supabase";
 import { usePayment } from "@/contexts/PaymentContext";
 import { cancellationPolicy } from "@/lib/cancellationPolicy";
 import { DateRangePicker } from "@/components/DateRangePicker";
@@ -57,6 +57,28 @@ export default function BookingModal({
   // Past days can't be picked, even if the salon's window opened earlier
   const earliestDate = fromDate ? max([fromDate, startOfToday()]) : startOfToday();
   
+  // Days with no chair left, so they can't be picked
+  const [fullDays, setFullDays] = useState<Date[]>([]);
+  useEffect(() => {
+    if (!isOpen) return;
+    const to = toDate ?? addDays(earliestDate, 365);
+    let stale = false;
+    getFullDays(salonId, format(earliestDate, "yyyy-MM-dd"), format(to, "yyyy-MM-dd")).then((days) => {
+      if (!stale) setFullDays(days.map((day) => parseISO(day)));
+    });
+    return () => {
+      stale = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, salonId, availabilityFrom, availabilityTo]);
+
+  // A range can't run across a full day, even though its ends are free
+  const rangeHitsFullDay =
+    !!dateRange?.from && !!dateRange?.to &&
+    eachDayOfInterval({ start: dateRange.from, end: dateRange.to }).some((day) =>
+      fullDays.some((full) => isSameDay(full, day))
+    );
+
   // Reset selections when changing booking mode
   useEffect(() => {
     if (bookingMode === "single") {
@@ -117,7 +139,7 @@ export default function BookingModal({
     if (bookingMode === "single") {
       return !!date;
     } else {
-      return dateRange && dateRange.from && dateRange.to;
+      return dateRange && dateRange.from && dateRange.to && !rangeHitsFullDay;
     }
   };
 
@@ -288,6 +310,7 @@ export default function BookingModal({
                       className="w-full"
                       minDate={earliestDate}
                       maxDate={toDate}
+                      disabledDates={fullDays}
                     />
                   </div>
                 </div>
@@ -304,7 +327,13 @@ export default function BookingModal({
                       className="w-full"
                       minDate={earliestDate}
                       maxDate={toDate}
+                      disabledDates={fullDays}
                     />
+                    {rangeHitsFullDay && (
+                      <p className="mt-2 text-sm text-destructive">
+                        One of those days is full. Pick dates that don't include it.
+                      </p>
+                    )}
                   </div>
                 </div>
               </TabsContent>

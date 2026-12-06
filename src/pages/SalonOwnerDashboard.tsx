@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import Header from "@/components/salon-owner/Header";
 import ManageSalonCard from "@/components/salon-owner/ManageSalonCard";
 import MessagingPanel from "@/components/messaging/MessagingPanel";
+import DocumentsCard from "@/components/DocumentsCard";
 import PaymentDetailsCard from "@/components/salon-owner/PaymentDetailsCard";
 import PaymentDashboard from "@/components/salon-owner/PaymentDashboard";
 
@@ -68,6 +69,7 @@ export default function SalonOwnerDashboard() {
               <TabsList className="mb-6">
                 <TabsTrigger value="salons">Salons</TabsTrigger>
                 <TabsTrigger value="payments">Payments</TabsTrigger>
+                <TabsTrigger value="documents">Documents</TabsTrigger>
                 <TabsTrigger value="messages">Messages</TabsTrigger>
               </TabsList>
               
@@ -81,6 +83,21 @@ export default function SalonOwnerDashboard() {
                 </div>
               </TabsContent>
               
+              <TabsContent value="documents" className="mt-0">
+                {profile && (
+                  <DocumentsCard
+                    source="salon"
+                    ownerId={profile.id}
+                    kinds={[
+                      { id: "public_liability", label: "Public liability insurance" },
+                      { id: "permission_to_let", label: "Permission to let the space" },
+                    ]}
+                    title="Salon documents"
+                    description="Hairdressers can see that you have uploaded these before they book, and open the files once they have. Beauty Connect does not check them."
+                  />
+                )}
+              </TabsContent>
+
               <TabsContent value="messages" className="mt-0">
                 <MessagingPanel />
               </TabsContent>

@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from "react";
+import BookedDocuments from "@/components/BookedDocuments";
 import CancelBookingButton, { canCancel } from "@/components/CancelBookingButton";
 import { getHairdresserBookings } from "@/lib/supabase";
 import { formatBookingDates, formatBookingDuration } from "@/lib/bookingDates";
@@ -8,6 +9,7 @@ import { format, isToday, isTomorrow, parseISO } from "date-fns";
 export default function UpcomingBookings() {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showDocumentsFor, setShowDocumentsFor] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchBookings = async () => {
@@ -67,6 +69,22 @@ export default function UpcomingBookings() {
             {booking.salon?.name || "Unnamed salon"} · {booking.salon?.city || "Unknown location"} · {formatBookingDuration(booking)}
           </p>
           <p className="text-right text-sm capitalize text-muted-foreground">{booking.status}</p>
+          {booking.status !== "cancelled" && booking.salon?.owner_id && (
+            <div className="col-span-2">
+              <button
+                type="button"
+                className="text-sm text-muted-foreground underline"
+                onClick={() => setShowDocumentsFor(showDocumentsFor === booking.id ? null : booking.id)}
+              >
+                {showDocumentsFor === booking.id ? "Hide salon documents" : "Salon documents"}
+              </button>
+              {showDocumentsFor === booking.id && (
+                <div className="mt-3">
+                  <BookedDocuments source="salon" ownerId={booking.salon.owner_id} heading="Documents from the salon" />
+                </div>
+              )}
+            </div>
+          )}
           {canCancel(booking) && (
             <div className="col-span-2">
               <CancelBookingButton

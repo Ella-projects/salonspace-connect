@@ -10,6 +10,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import BookedDocuments from "@/components/BookedDocuments";
 import { Calendar, Clock, User, MapPin, Banknote, Check } from "lucide-react";
 
 interface BookingDetailsDialogProps {
@@ -17,6 +18,7 @@ interface BookingDetailsDialogProps {
   onOpenChange: (open: boolean) => void;
   booking: {
     id: string;
+    hairdresserId?: string;
     name: string;
     space: string;
     time: string;
@@ -96,6 +98,13 @@ export default function BookingDetailsDialog({
               <p className="text-sm capitalize text-muted-foreground">{booking.status}</p>
             </div>
           </div>
+          {booking.hairdresserId && (
+            <BookedDocuments
+              source="hairdresser"
+              ownerId={booking.hairdresserId}
+              heading="Insurance and qualifications"
+            />
+          )}
         </div>
         <DialogFooter className="flex sm:justify-between">
           <DialogClose asChild>

@@ -90,6 +90,10 @@ const Footer = () => {
             <p className="text-xs sm:text-sm text-primary-foreground/70 mb-4 sm:mb-0">
               © {currentYear} Beauty Connect. All rights reserved.
             </p>
+            <div className="flex gap-6 text-xs sm:text-sm">
+              <Link to="/privacy" className="text-primary-foreground/70 hover:text-white transition-colors">Privacy</Link>
+              <Link to="/terms" className="text-primary-foreground/70 hover:text-white transition-colors">Terms</Link>
+            </div>
           </div>
         </div>
       </div>

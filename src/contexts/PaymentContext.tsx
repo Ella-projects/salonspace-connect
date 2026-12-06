@@ -2,7 +2,7 @@
 import React, { createContext, useContext, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
-import { stripePromise, createPaymentSession } from '@/lib/stripe';
+import { createPaymentSession } from '@/lib/stripe';
 import { Stripe } from '@stripe/stripe-js';
 
 interface PaymentContextType {

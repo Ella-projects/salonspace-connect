@@ -199,3 +199,18 @@ export async function processSalonOwnerPayment(bookingId: string): Promise<boole
     return false;
   }
 }
+
+// Days a salon cannot take another booking on, as yyyy-MM-dd
+export async function getFullDays(salonId: string, from: string, to: string): Promise<string[]> {
+  const { data, error } = await (supabase as any).rpc('full_days', {
+    p_salon_id: salonId,
+    p_from: from,
+    p_to: to,
+  });
+  if (error) {
+    // The server still refuses full days, so the form works without the greying
+    console.error('Error fetching full days:', error);
+    return [];
+  }
+  return data as string[];
+}

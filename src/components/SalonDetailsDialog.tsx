@@ -1,10 +1,13 @@
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { format } from "date-fns";
 import { X, MapPin, Calendar, PoundSterling, Users } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { amenityLabel } from "@/lib/amenities";
+import { getSalonCredentials, kindLabels } from "@/lib/supabase";
+import { expiryText } from "@/components/DocumentList";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 
 interface SalonDetailsDialogProps {
@@ -17,6 +20,7 @@ interface SalonDetailsDialogProps {
     displayPrice: string;
     price: number;
     description: string;
+    amenities?: string[];
     spaces: number;
     image?: string;
     photos?: { url: string }[];
@@ -32,6 +36,19 @@ export default function SalonDetailsDialog({
   salon,
   onBookClick,
 }: SalonDetailsDialogProps) {
+  const [credentials, setCredentials] = useState<{ kind: string; expires_on: string | null }[]>([]);
+  const salonId = salon?.id;
+  useEffect(() => {
+    if (!open || !salonId) return;
+    let stale = false;
+    getSalonCredentials(salonId).then((found) => {
+      if (!stale) setCredentials(found);
+    });
+    return () => {
+      stale = true;
+    };
+  }, [open, salonId]);
+
   if (!salon) return null;
 
   const handleBookClick = () => {
@@ -134,6 +151,33 @@ export default function SalonDetailsDialog({
               {salon.description}
             </p>
           </div>
+
+          {salon.amenities && salon.amenities.length > 0 && (
+            <div className="mt-4">
+              <h3 className="font-medium mb-2">What's included</h3>
+              <ul className="grid grid-cols-1 gap-1 text-sm text-muted-foreground sm:grid-cols-2">
+                {salon.amenities.map((id) => (
+                  <li key={id}>{amenityLabel(id)}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {credentials.length > 0 && (
+            <div className="mt-4">
+              <h3 className="font-medium mb-2">Documents from the salon</h3>
+              <ul className="space-y-1 text-sm text-muted-foreground">
+                {credentials.map(({ kind, expires_on }, index) => (
+                  <li key={`${kind}-${index}`}>
+                    {kindLabels[kind] ?? kind} · {expiryText(expires_on)}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-xs text-muted-foreground">
+                Uploaded by the salon and not checked by Beauty Connect. You can open the files once you have booked.
+              </p>
+            </div>
+          )}
 
           <div className="mt-6 flex justify-end">
             <Button onClick={handleBookClick}>

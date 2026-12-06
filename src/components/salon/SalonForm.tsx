@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { DateRangePicker } from "@/components/DateRangePicker";
 import { Switch } from "@/components/ui/switch";
+import { AmenityPicker } from "@/components/salon/AmenityPicker";
 import {
   Form,
   FormControl,
@@ -27,6 +28,7 @@ export const salonFormSchema = z.object({
   spaces: z.coerce.number().min(1, "Must have at least 1 chair"),
   description: z.string().min(10, "Description must be at least 10 characters"),
   hasAvailability: z.boolean().default(true),
+  amenities: z.array(z.string()).default([]),
 });
 
 export type SalonFormValues = z.infer<typeof salonFormSchema>;
@@ -53,6 +55,7 @@ export function SalonForm({
     spaces: 1,
     description: "",
     hasAvailability: true,
+    amenities: [],
   },
   children
 }: SalonFormProps) {
@@ -235,6 +238,18 @@ export function SalonForm({
                   </FormControl>
                 </div>
                 <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="amenities"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>What's included</FormLabel>
+                <FormDescription>Tick what a hairdresser can use without bringing their own</FormDescription>
+                <AmenityPicker value={field.value} onChange={field.onChange} />
               </FormItem>
             )}
           />

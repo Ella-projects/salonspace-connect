@@ -152,6 +152,7 @@ export default function ManageSalonCard() {
         ) : null}
         booking={selectedBooking ? {
           id: selectedBooking.id,
+          hairdresserId: selectedBooking.hairdresser_id,
           name: selectedBooking.client_name || "Client",
           space: salons[0]?.name || "Salon",
           time: selectedBooking.start_date ? new Date(selectedBooking.start_date).toLocaleTimeString() : "",

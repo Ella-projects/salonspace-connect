@@ -28,6 +28,7 @@ export interface Salon {
   availability_date_to: string;
   spaces: number;
   description?: string;
+  amenities?: string[];
   created_at?: string;
   updated_at?: string;
   photos?: SalonPhoto[];

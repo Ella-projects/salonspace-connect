@@ -1,6 +1,6 @@
 
 import * as React from "react";
-import { format } from "date-fns";
+import { format, isSameDay } from "date-fns";
 import { Calendar as CalendarIcon } from "lucide-react";
 import { DateRange } from "react-day-picker";
 
@@ -28,6 +28,8 @@ interface DateRangePickerProps {
   className?: string;
   minDate?: Date;
   maxDate?: Date;
+  /** Days that cannot be picked, such as ones already full */
+  disabledDates?: Date[];
   /** Fixes the selection mode and hides the switcher */
   mode?: SelectionMode;
 }
@@ -38,6 +40,7 @@ export function DateRangePicker({
   className,
   minDate,
   maxDate,
+  disabledDates = [],
   mode
 }: DateRangePickerProps) {
   const [chosenMode, setSelectionMode] = React.useState<SelectionMode>("range");
@@ -114,9 +117,10 @@ export function DateRangePicker({
               className="pointer-events-auto"
               fromDate={minDate}
               toDate={maxDate}
-              disabled={(date) => 
-                (minDate && date < minDate) || 
-                (maxDate && date > maxDate)
+              disabled={(date) =>
+                (minDate && date < minDate) ||
+                (maxDate && date > maxDate) ||
+                disabledDates.some((day) => isSameDay(day, date))
               }
             />
           ) : (
@@ -130,9 +134,10 @@ export function DateRangePicker({
               className="pointer-events-auto"
               fromDate={minDate}
               toDate={maxDate}
-              disabled={(date) => 
-                (minDate && date < minDate) || 
-                (maxDate && date > maxDate)
+              disabled={(date) =>
+                (minDate && date < minDate) ||
+                (maxDate && date > maxDate) ||
+                disabledDates.some((day) => isSameDay(day, date))
               }
             />
           )}

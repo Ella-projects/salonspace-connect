@@ -25,6 +25,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { DateRangePicker } from "@/components/DateRangePicker";
+import { AmenityPicker } from "@/components/salon/AmenityPicker";
+import { amenityLabel } from "@/lib/amenities";
 import { getUserSalons, updateSalon, Salon } from "@/lib/supabase";
 import { convertDateRangeForStorage } from "@/lib/supabase/utils";
 import { format } from "date-fns";
@@ -83,12 +85,15 @@ export default function SalonListingsPage() {
     return <ErrorState message="Unable to load your profile. Please try logging in again." />;
   }
 
+  const [editAmenities, setEditAmenities] = useState<string[]>([]);
+
   const selectedSalon = salonListings.find(salon => 
     salon.id === viewSalonId || salon.id === editSalonId
   );
 
   useEffect(() => {
     if (editSalonId && selectedSalon) {
+      setEditAmenities(selectedSalon.amenities || []);
       const hasDates = Boolean(selectedSalon.availability_date_from && selectedSalon.availability_date_to);
       setHasAvailability(hasDates);
       
@@ -162,6 +167,7 @@ export default function SalonListingsPage() {
         dailyRate, // This is correct - matches SalonFormValues interface
         spaces,
         description,
+        amenities: editAmenities,
         availability_date_from: availabilityDateFrom,
         availability_date_to: availabilityDateTo,
       });
@@ -335,6 +341,15 @@ export default function SalonListingsPage() {
                   <p className="text-sm text-muted-foreground">{selectedSalon.description}</p>
                 </div>
                 
+                {selectedSalon.amenities && selectedSalon.amenities.length > 0 && (
+                  <div>
+                    <p className="text-sm font-medium mb-2">What's included</p>
+                    <p className="text-sm text-muted-foreground">
+                      {selectedSalon.amenities.map(amenityLabel).join(", ")}
+                    </p>
+                  </div>
+                )}
+
                 <div>
                   <h4 className="text-sm font-medium mb-2">Photos</h4>
                   {selectedSalon.photos && selectedSalon.photos.length > 0 ? (
@@ -536,6 +551,13 @@ export default function SalonListingsPage() {
                   </div>
                 </div>
                 
+                <div>
+                  <Label>What's included</Label>
+                  <div className="mt-2">
+                    <AmenityPicker value={editAmenities} onChange={setEditAmenities} />
+                  </div>
+                </div>
+
                 <div>
                   <Label>Photos</Label>
                   <div className="mt-2 border-2 border-dashed border-muted rounded-lg p-6 text-center">
