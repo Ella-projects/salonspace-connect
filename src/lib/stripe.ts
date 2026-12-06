@@ -1,20 +1,5 @@
 
-import { loadStripe } from '@stripe/stripe-js';
 import { supabase } from "@/integrations/supabase/client";
-
-// Hardcoded Stripe publishable key for demo purposes
-const stripePublishableKey = 'pk_live_51MzKHWCCTT2bW16IvEoy01VfAwO15sHEhlnKZ8Ee0Hyt1sideL1WqGZRwmUq6nm7vqGRi8yWqlgAZdb0xiWNF3IZ00pr8OgJKP';
-
-// Initialize Stripe with error handling
-let stripePromiseInstance;
-try {
-  stripePromiseInstance = loadStripe(stripePublishableKey);
-} catch (error) {
-  console.error('Failed to initialize Stripe:', error);
-  stripePromiseInstance = null;
-}
-
-export const stripePromise = stripePromiseInstance;
 
 // Function to create a payment session for salon bookings
 export async function createPaymentIntent(data: {
@@ -80,57 +65,31 @@ export async function verifyConnectAccount(accountId: string) {
   }
 }
 
-// Function to handle OAuth redirect from Stripe
-export async function handleStripeOAuthRedirect(code: string, redirectUri: string) {
-  try {
-    const { data: response, error } = await supabase.functions.invoke("check-connect-account", {
-      body: { code, redirectUri },
-    });
-
-    if (error) {
-      console.error('Edge function error:', error);
-      throw new Error(`Edge function error: ${error.message}`);
-    }
-    
-    if (!response || !response.accountId) {
-      throw new Error('Invalid response from OAuth exchange');
-    }
-    
-    return response;
-  } catch (error: any) {
-    console.error('OAuth redirect handling error:', error);
-    throw error;
-  }
-}
-
 // Create payment session using Edge Function (always direct charge)
 export async function createPaymentSession(data: {
-  amount: number;
-  currency: string;
+  salonId: string;
   description: string;
   successUrl: string;
   cancelUrl: string;
-  stripeAccountId: string;
   dateRange?: {
     from?: string;
     to?: string;
     dayCount?: number;
   };
 }) {
-  if (!data.stripeAccountId) {
-    throw new Error('Stripe account ID is required for direct payments');
+  if (!data.salonId) {
+    throw new Error('Salon ID is required for payments');
   }
   
   try {
     const { data: response, error } = await supabase.functions.invoke("create-checkout-session", {
-      body: {
-        ...data,
-        currency: data.currency || "GBP" // Ensure GBP is the default currency
-      },
+      body: data,
     });
 
     if (error) {
-      throw new Error(`Edge function error: ${error.message}`);
+      // The function explains the failure in the response body
+      const body = await (error as any).context?.json?.().catch(() => null);
+      throw new Error(body?.error || body?.message || `Edge function error: ${error.message}`);
     }
 
     if (!response?.url) {
@@ -142,4 +101,19 @@ export async function createPaymentSession(data: {
     console.error('Payment session creation error:', error);
     throw error;
   }
+}
+
+// With confirm false this only returns what the refund would be
+export async function cancelBooking(
+  bookingId: string,
+  options: { confirm: boolean; expectedRefund?: number }
+): Promise<{ refundAmount: number }> {
+  const { data, error } = await supabase.functions.invoke("cancel-booking", {
+    body: { bookingId, ...options },
+  });
+  if (error) {
+    const body = await (error as any).context?.json?.().catch(() => null);
+    throw new Error(body?.error || "Please try again");
+  }
+  return data;
 }

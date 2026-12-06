@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { ArrowLeft, Building, Calendar, Camera, CheckCircle, DollarSign, Info, MapPin, PlusCircle, Users } from "lucide-react";
+import { ArrowLeft, Building, Calendar, Camera, PoundSterling, Info, MapPin, PlusCircle, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Label } from "@/components/ui/label";
@@ -25,6 +25,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { DateRangePicker } from "@/components/DateRangePicker";
+import { AmenityPicker } from "@/components/salon/AmenityPicker";
+import { amenityLabel } from "@/lib/amenities";
 import { getUserSalons, updateSalon, Salon } from "@/lib/supabase";
 import { convertDateRangeForStorage } from "@/lib/supabase/utils";
 import { format } from "date-fns";
@@ -83,12 +85,15 @@ export default function SalonListingsPage() {
     return <ErrorState message="Unable to load your profile. Please try logging in again." />;
   }
 
+  const [editAmenities, setEditAmenities] = useState<string[]>([]);
+
   const selectedSalon = salonListings.find(salon => 
     salon.id === viewSalonId || salon.id === editSalonId
   );
 
   useEffect(() => {
     if (editSalonId && selectedSalon) {
+      setEditAmenities(selectedSalon.amenities || []);
       const hasDates = Boolean(selectedSalon.availability_date_from && selectedSalon.availability_date_to);
       setHasAvailability(hasDates);
       
@@ -162,6 +167,7 @@ export default function SalonListingsPage() {
         dailyRate, // This is correct - matches SalonFormValues interface
         spaces,
         description,
+        amenities: editAmenities,
         availability_date_from: availabilityDateFrom,
         availability_date_to: availabilityDateTo,
       });
@@ -193,7 +199,7 @@ export default function SalonListingsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-secondary/10">
+    <div className="min-h-screen bg-background">
       <Header handleSignOut={handleSignOut} fullName={profile?.full_name} />
       
       <div className="container mx-auto px-4 py-8">
@@ -204,16 +210,16 @@ export default function SalonListingsPage() {
             onClick={() => navigate("/salon-owner")}
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Dashboard
+            Back to dashboard
           </Button>
           
           <div className="my-6">
             <div className="flex justify-between items-center mb-6">
-              <h1 className="text-2xl font-bold">Your Salon Listings</h1>
+              <h1 className="text-2xl font-medium">Your listings</h1>
               <Button className="bg-accent hover:bg-accent/90" asChild>
                 <Link to="/list-salon">
                   <PlusCircle className="mr-2 h-4 w-4" />
-                  Add New Listing
+                  Add listing
                 </Link>
               </Button>
             </div>
@@ -225,10 +231,9 @@ export default function SalonListingsPage() {
             ) : salonListings.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {salonListings.map(salon => (
-                  <Card key={salon.id} className="animate-fade-in">
-                    <CardHeader className="bg-accent/5 pb-6">
-                      <CardTitle className="flex items-center gap-2">
-                        <Building className="h-5 w-5" />
+                  <Card key={salon.id}>
+                    <CardHeader className="border-b">
+                      <CardTitle className="text-lg font-medium">
                         {salon.name}
                       </CardTitle>
                     </CardHeader>
@@ -236,11 +241,11 @@ export default function SalonListingsPage() {
                       <p className="text-muted-foreground">{salon.address}, {salon.city}</p>
                       <div className="mt-4 flex justify-between">
                         <div>
-                          <p className="text-sm text-muted-foreground">Daily Rate</p>
-                          <p className="font-medium">${(salon.daily_rate / 100).toFixed(2)}</p>
+                          <p className="text-sm text-muted-foreground">Day rate</p>
+                          <p className="font-medium">£{(salon.daily_rate / 100).toFixed(2)}</p>
                         </div>
                         <div>
-                          <p className="text-sm text-muted-foreground">Available From-To</p>
+                          <p className="text-sm text-muted-foreground">Available</p>
                           <p className="font-medium">
                             {salon.availability_date_from && salon.availability_date_to ? (
                               `${new Date(salon.availability_date_from).toLocaleDateString()} - ${new Date(salon.availability_date_to).toLocaleDateString()}`
@@ -263,7 +268,7 @@ export default function SalonListingsPage() {
                           size="sm"
                           onClick={() => setViewSalonId(salon.id)}
                         >
-                          View Details
+                          View details
                         </Button>
                       </div>
                     </CardContent>
@@ -271,12 +276,12 @@ export default function SalonListingsPage() {
                 ))}
               </div>
             ) : (
-              <Card className="animate-fade-in p-6 text-center">
+              <Card className="p-6 text-center">
                 <p className="text-muted-foreground mb-4">You haven't added any salon listings yet.</p>
                 <Button className="mx-auto bg-accent hover:bg-accent/90" asChild>
                   <Link to="/list-salon">
                     <PlusCircle className="mr-2 h-4 w-4" />
-                    Create Your First Listing
+                    Create your first listing
                   </Link>
                 </Button>
               </Card>
@@ -303,14 +308,14 @@ export default function SalonListingsPage() {
               <div className="space-y-4 py-4">
                 <div className="grid grid-cols-2 gap-4 py-2">
                   <div>
-                    <p className="text-sm font-medium">Daily Rate</p>
+                    <p className="text-sm font-medium">Day rate</p>
                     <div className="flex items-center mt-1">
-                      <DollarSign className="h-4 w-4 text-muted-foreground mr-1" />
-                      <span>${(selectedSalon.daily_rate / 100).toFixed(2)}</span>
+                      <PoundSterling className="h-4 w-4 text-muted-foreground mr-1" />
+                      <span>£{(selectedSalon.daily_rate / 100).toFixed(2)}</span>
                     </div>
                   </div>
                   <div>
-                    <p className="text-sm font-medium">Available Dates</p>
+                    <p className="text-sm font-medium">Available dates</p>
                     <div className="flex items-center mt-1">
                       <Calendar className="h-4 w-4 text-muted-foreground mr-1" />
                       <span>
@@ -323,14 +328,7 @@ export default function SalonListingsPage() {
                     </div>
                   </div>
                   <div>
-                    <p className="text-sm font-medium">Status</p>
-                    <div className="flex items-center mt-1">
-                      <CheckCircle className="h-4 w-4 text-green-500 mr-1" />
-                      <span className="capitalize">Active</span>
-                    </div>
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium">Chair Spaces</p>
+                    <p className="text-sm font-medium">Chairs</p>
                     <div className="flex items-center mt-1">
                       <Users className="h-4 w-4 text-muted-foreground mr-1" />
                       <span>{selectedSalon.spaces}</span>
@@ -343,6 +341,15 @@ export default function SalonListingsPage() {
                   <p className="text-sm text-muted-foreground">{selectedSalon.description}</p>
                 </div>
                 
+                {selectedSalon.amenities && selectedSalon.amenities.length > 0 && (
+                  <div>
+                    <p className="text-sm font-medium mb-2">What's included</p>
+                    <p className="text-sm text-muted-foreground">
+                      {selectedSalon.amenities.map(amenityLabel).join(", ")}
+                    </p>
+                  </div>
+                )}
+
                 <div>
                   <h4 className="text-sm font-medium mb-2">Photos</h4>
                   {selectedSalon.photos && selectedSalon.photos.length > 0 ? (
@@ -471,9 +478,9 @@ export default function SalonListingsPage() {
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="price">Daily Rate ($)</Label>
+                    <Label htmlFor="price">Daily Rate (£)</Label>
                     <div className="relative">
-                      <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                      <PoundSterling className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
                       <Input 
                         id="price" 
                         name="price"
@@ -512,7 +519,7 @@ export default function SalonListingsPage() {
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="chairs">Chair Spaces Available</Label>
+                    <Label htmlFor="chairs">Chairs Available</Label>
                     <div className="relative">
                       <Users className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
                       <Input 
@@ -544,6 +551,13 @@ export default function SalonListingsPage() {
                   </div>
                 </div>
                 
+                <div>
+                  <Label>What's included</Label>
+                  <div className="mt-2">
+                    <AmenityPicker value={editAmenities} onChange={setEditAmenities} />
+                  </div>
+                </div>
+
                 <div>
                   <Label>Photos</Label>
                   <div className="mt-2 border-2 border-dashed border-muted rounded-lg p-6 text-center">

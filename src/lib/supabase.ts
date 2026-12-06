@@ -13,6 +13,7 @@ export {
   type SalonFormValues
 } from './supabase/salons';
 export * from './supabase/photos';
+export * from './supabase/documents';
 // Export messaging functions
 export * from './supabase/messaging';
 // Export booking functions except getSalonOwnerPaymentDetails
@@ -21,7 +22,8 @@ export {
   getSalonBookings,
   getSalonOwnerDetails,
   createBooking,
-  processSalonOwnerPayment
+  processSalonOwnerPayment,
+  getFullDays
 } from './supabase/bookings';
 // Export utils explicitly, including getSalonOwnerPaymentDetails
 export {
@@ -33,6 +35,6 @@ export {
 export function getSupabaseConfig() {
   return {
     isConfigured: true,
-    url: "https://ykulmcfttssbtsoakvoo.supabase.co",
+    url: "https://xnjxwckdoluojvvlrcjx.supabase.co",
   };
 }

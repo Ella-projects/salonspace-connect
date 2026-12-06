@@ -1,6 +1,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { Booking } from './types';
+import { format } from 'date-fns';
 
 // Get bookings for the current user (hairdresser)
 export async function getHairdresserBookings(): Promise<Booking[]> {
@@ -131,8 +132,8 @@ export async function createBooking(
     console.log('Creating booking with:', {
       salonId,
       hairdresserId: currentUser.user.id,
-      bookingDate: bookingDate.toISOString().split('T')[0],
-      bookingDateTo: bookingDateTo ? bookingDateTo.toISOString().split('T')[0] : null,
+      bookingDate: format(bookingDate, 'yyyy-MM-dd'),
+      bookingDateTo: bookingDateTo ? format(bookingDateTo, 'yyyy-MM-dd') : null,
       bookingTime,
       paymentAmount,
       reference
@@ -145,8 +146,8 @@ export async function createBooking(
       ({ data, error } = await supabase.rpc('create_booking', {
         p_salon_id: salonId,
         p_hairdresser_id: currentUser.user.id,
-        p_booking_date: bookingDate.toISOString().split('T')[0],
-        p_booking_date_to: bookingDateTo.toISOString().split('T')[0],
+        p_booking_date: format(bookingDate, 'yyyy-MM-dd'),
+        p_booking_date_to: format(bookingDateTo, 'yyyy-MM-dd'),
         p_booking_time: bookingTime,
         p_payment_amount: paymentAmount,
         p_reference: reference
@@ -156,7 +157,7 @@ export async function createBooking(
       ({ data, error } = await supabase.rpc('create_booking', {
         p_salon_id: salonId,
         p_hairdresser_id: currentUser.user.id,
-        p_booking_date: bookingDate.toISOString().split('T')[0],
+        p_booking_date: format(bookingDate, 'yyyy-MM-dd'),
         p_booking_time: bookingTime,
         p_payment_amount: paymentAmount,
         p_reference: reference
@@ -197,4 +198,19 @@ export async function processSalonOwnerPayment(bookingId: string): Promise<boole
     console.error('Error processing payment to salon owner:', err);
     return false;
   }
+}
+
+// Days a salon cannot take another booking on, as yyyy-MM-dd
+export async function getFullDays(salonId: string, from: string, to: string): Promise<string[]> {
+  const { data, error } = await (supabase as any).rpc('full_days', {
+    p_salon_id: salonId,
+    p_from: from,
+    p_to: to,
+  });
+  if (error) {
+    // The server still refuses full days, so the form works without the greying
+    console.error('Error fetching full days:', error);
+    return [];
+  }
+  return data as string[];
 }

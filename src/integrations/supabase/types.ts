@@ -307,6 +307,7 @@ export type Database = {
       salons: {
         Row: {
           address: string
+          amenities: string[]
           availability_date_from: string
           availability_date_to: string
           city: string
@@ -321,6 +322,7 @@ export type Database = {
         }
         Insert: {
           address: string
+          amenities?: string[]
           availability_date_from: string
           availability_date_to: string
           city: string
@@ -335,6 +337,7 @@ export type Database = {
         }
         Update: {
           address?: string
+          amenities?: string[]
           availability_date_from?: string
           availability_date_to?: string
           city?: string

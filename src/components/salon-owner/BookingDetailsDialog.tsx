@@ -10,6 +10,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import BookedDocuments from "@/components/BookedDocuments";
 import { Calendar, Clock, User, MapPin, Banknote, Check } from "lucide-react";
 
 interface BookingDetailsDialogProps {
@@ -17,22 +18,25 @@ interface BookingDetailsDialogProps {
   onOpenChange: (open: boolean) => void;
   booking: {
     id: string;
+    hairdresserId?: string;
     name: string;
     space: string;
     time: string;
-    status: "Confirmed" | "Pending" | "Cancelled";
+    status: string;
     date: string;
     duration: string;
     price: string;
     email?: string;
     phone?: string;
   } | null;
+  action?: React.ReactNode;
 }
 
 export default function BookingDetailsDialog({
   open,
   onOpenChange,
   booking,
+  action,
 }: BookingDetailsDialogProps) {
   if (!booking) return null;
 
@@ -66,7 +70,7 @@ export default function BookingDetailsDialog({
           <div className="flex items-start space-x-3">
             <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" />
             <div>
-              <p className="font-medium">Date & Time</p>
+              <p className="font-medium">Dates</p>
               <p className="text-sm text-muted-foreground">{booking.date || booking.time}</p>
             </div>
           </div>
@@ -88,14 +92,19 @@ export default function BookingDetailsDialog({
           </div>
           
           <div className="flex items-start space-x-3">
-            <Check className="h-5 w-5 text-green-500 mt-0.5" />
+            <Check className="h-5 w-5 text-muted-foreground mt-0.5" />
             <div>
               <p className="font-medium">Status</p>
-              <p className="text-sm text-green-600 dark:text-green-400">
-                Confirmed
-              </p>
+              <p className="text-sm capitalize text-muted-foreground">{booking.status}</p>
             </div>
           </div>
+          {booking.hairdresserId && (
+            <BookedDocuments
+              source="hairdresser"
+              ownerId={booking.hairdresserId}
+              heading="Insurance and qualifications"
+            />
+          )}
         </div>
         <DialogFooter className="flex sm:justify-between">
           <DialogClose asChild>
@@ -103,6 +112,7 @@ export default function BookingDetailsDialog({
               Close
             </Button>
           </DialogClose>
+          {action}
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -19,7 +19,7 @@ export const StripeConnectionAlerts: React.FC<StripeConnectionAlertsProps> = ({ 
     return (
       <Alert variant="destructive" className="mb-6">
         <AlertCircle className="h-4 w-4" />
-        <AlertTitle>Stripe Connection Required</AlertTitle>
+        <AlertTitle>Connect Stripe first</AlertTitle>
         <AlertDescription className="flex flex-col gap-4">
           <p>
             You need to connect your Stripe account before you can list your salon space. 
@@ -29,7 +29,7 @@ export const StripeConnectionAlerts: React.FC<StripeConnectionAlertsProps> = ({ 
             onClick={() => navigate('/salon-owner-dashboard?tab=payments')} 
             className="w-full sm:w-auto"
           >
-            Set up Stripe Connection <ExternalLink className="h-4 w-4 ml-2" />
+            Set up Stripe <ExternalLink className="h-4 w-4 ml-2" />
           </Button>
         </AlertDescription>
       </Alert>
@@ -40,7 +40,7 @@ export const StripeConnectionAlerts: React.FC<StripeConnectionAlertsProps> = ({ 
     return (
       <Alert className="mb-6 bg-amber-50 border-amber-200">
         <AlertCircle className="h-4 w-4 text-amber-600" />
-        <AlertTitle className="text-amber-800">Stripe Account Pending Setup</AlertTitle>
+        <AlertTitle className="text-amber-800">Stripe setup not finished</AlertTitle>
         <AlertDescription className="text-amber-700">
           Your Stripe account is connected but still pending complete setup. You can proceed with listing your salon,
           but you'll need to complete your Stripe account setup to receive payments.

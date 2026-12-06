@@ -9,8 +9,8 @@ SELECT cron.schedule(
   '*/5 * * * *',
   $$
   SELECT net.http_post(
-    url:='https://ykulmcfttssbtsoakvoo.supabase.co/functions/v1/process-booking-notifications',
-    headers:='{"Content-Type": "application/json", "Authorization": "Bearer ' || current_setting('app.edge_function_key', true) || '"}'::jsonb,
+    url:='https://xnjxwckdoluojvvlrcjx.supabase.co/functions/v1/process-booking-notifications',
+    headers:='{"Content-Type": "application/json", "Authorization": "Bearer ' || (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'service_role_key') || '"}'::jsonb,
     body:='{}'::jsonb
   ) AS request_id;
   $$

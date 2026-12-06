@@ -4,8 +4,6 @@ import Stripe from "https://esm.sh/stripe@14.21.0";
 
 // Initialize Supabase client
 const supabaseUrl = Deno.env.get("SUPABASE_URL") as string;
-const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") as string;
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 // Initialize Stripe
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
@@ -24,44 +22,32 @@ serve(async (req) => {
   }
 
   try {
-    const { accountId, code, redirectUri } = await req.json();
-
-    // If we have a code, this is an OAuth redirect flow
-    if (code) {
-      console.log("Processing OAuth redirect with code");
-      
-      // Exchange the authorization code for an account ID
-      const response = await stripe.oauth.token({
-        grant_type: 'authorization_code',
-        code,
+    const refuse = (message: string, status: number) =>
+      new Response(JSON.stringify({ success: false, error: message }), {
+        status,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
-      
-      if (!response || !response.stripe_user_id) {
-        throw new Error("Failed to get Stripe account ID from OAuth code");
-      }
-      
-      const stripeAccountId = response.stripe_user_id;
-      console.log(`OAuth successful, retrieved account ID: ${stripeAccountId}`);
-      
-      // Get account details to check status
-      const account = await stripe.accounts.retrieve(stripeAccountId);
-      
-      return new Response(
-        JSON.stringify({
-          success: true,
-          accountId: stripeAccountId,
-          status: account.details_submitted ? 'active' : 'pending',
-          message: "Successfully connected Stripe account"
-        }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-          status: 200,
-        }
-      );
-    }
-    
+
+    const token = req.headers.get("Authorization")?.replace("Bearer ", "") ?? "";
+    const admin = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+    const { data: { user } } = await admin.auth.getUser(token);
+    if (!user) return refuse("Please sign in", 401);
+
+    const { accountId } = await req.json();
+
     // If we have an accountId, this is a status check
     if (accountId) {
+      // People can only look up the account saved against their own profile
+      const { data: saved, error: savedError } = await admin
+        .from("salon_payment_details")
+        .select("stripe_account_id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (savedError) throw new Error(`Payment details lookup failed: ${savedError.message}`);
+      if (saved?.stripe_account_id !== accountId) {
+        return refuse("That is not your Stripe account", 403);
+      }
+
       console.log(`Checking status for Stripe account: ${accountId}`);
       
       // Retrieve the account to check its status
@@ -69,13 +55,21 @@ serve(async (req) => {
       
       // Determine account status
       let status = 'pending';
-      if (account.details_submitted) {
+      // A submitted form is not enough: payments need the transfers capability
+      if (account.capabilities?.transfers === 'active') {
         status = 'active';
       } else if (account.requirements?.disabled_reason) {
         status = 'disabled';
       }
       
       console.log(`Account status: ${status}`);
+
+      // Only the server writes the status, taken straight from Stripe
+      const { error: saveError } = await admin
+        .from("salon_payment_details")
+        .update({ stripe_account_status: status, updated_at: new Date().toISOString() })
+        .eq("user_id", user.id);
+      if (saveError) throw new Error(`Could not save the account status: ${saveError.message}`);
       
       return new Response(
         JSON.stringify({
@@ -98,7 +92,7 @@ serve(async (req) => {
       JSON.stringify({
         success: false,
         error: "Missing required parameters",
-        message: "Either accountId or code is required"
+        message: "accountId is required"
       }),
       {
         headers: { ...corsHeaders, "Content-Type": "application/json" },

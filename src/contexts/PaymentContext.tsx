@@ -2,7 +2,7 @@
 import React, { createContext, useContext, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
-import { stripePromise, createPaymentSession } from '@/lib/stripe';
+import { createPaymentSession } from '@/lib/stripe';
 import { Stripe } from '@stripe/stripe-js';
 
 interface PaymentContextType {
@@ -79,12 +79,10 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const cancelUrl = `${baseUrl}/payment/cancel`;
         
         const result = await createPaymentSession({
-          amount,
-          currency: "GBP",
+          salonId,
           description,
           successUrl,
           cancelUrl,
-          stripeAccountId: salonOwnerId,
           dateRange
         });
         

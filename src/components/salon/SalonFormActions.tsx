@@ -66,10 +66,9 @@ export function SalonFormActions({
       >
         {isSubmitting ? (
           <>
-            <span className="animate-pulse mr-2">⬤</span>
-            Submitting...
+            Publishing
           </>
-        ) : "Submit Listing"}
+        ) : "Publish listing"}
       </Button>
     </div>
   );

@@ -1,6 +1,6 @@
 
 import React, { useState } from "react";
-import { Building, MapPin, DollarSign, Info, Calendar, Users, CalendarOff } from "lucide-react";
+import { Building, MapPin, PoundSterling, Info, Calendar, Users, CalendarOff } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { DateRangePicker } from "@/components/DateRangePicker";
 import { Switch } from "@/components/ui/switch";
+import { AmenityPicker } from "@/components/salon/AmenityPicker";
 import {
   Form,
   FormControl,
@@ -23,10 +24,11 @@ export const salonFormSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   address: z.string().min(5, "Address must be at least 5 characters"),
   city: z.string().min(2, "City must be at least 2 characters"),
-  dailyRate: z.coerce.number().min(1, "Rate must be at least $1"),
+  dailyRate: z.coerce.number().min(1, "Rate must be at least £1"),
   spaces: z.coerce.number().min(1, "Must have at least 1 chair"),
   description: z.string().min(10, "Description must be at least 10 characters"),
   hasAvailability: z.boolean().default(true),
+  amenities: z.array(z.string()).default([]),
 });
 
 export type SalonFormValues = z.infer<typeof salonFormSchema>;
@@ -53,6 +55,7 @@ export function SalonForm({
     spaces: 1,
     description: "",
     hasAvailability: true,
+    amenities: [],
   },
   children
 }: SalonFormProps) {
@@ -135,9 +138,9 @@ export function SalonForm({
               name="dailyRate"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Daily Rate ($)</FormLabel>
+                  <FormLabel>Daily Rate (£)</FormLabel>
                   <div className="relative">
-                    <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                    <PoundSterling className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
                     <FormControl>
                       <Input
                         type="number"
@@ -148,7 +151,7 @@ export function SalonForm({
                     </FormControl>
                   </div>
                   <FormDescription>
-                    Enter the daily rate in dollars
+                    Enter the daily rate in pounds
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -235,6 +238,18 @@ export function SalonForm({
                   </FormControl>
                 </div>
                 <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="amenities"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>What's included</FormLabel>
+                <FormDescription>Tick what a hairdresser can use without bringing their own</FormDescription>
+                <AmenityPicker value={field.value} onChange={field.onChange} />
               </FormItem>
             )}
           />

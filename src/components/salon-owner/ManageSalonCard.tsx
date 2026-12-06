@@ -1,11 +1,14 @@
 
 import React, { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Building, PlusCircle, Calendar, ChevronRight, Clock } from "lucide-react";
+import { PlusCircle, Calendar, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import SalonCalendarView from "./SalonCalendarView";
 import BookingDetailsDialog from "./BookingDetailsDialog";
+import CancelBookingButton, { canCancel } from "@/components/CancelBookingButton";
+import ChairMarks from "./ChairMarks";
+import { chairsTaken, formatBookingDates, formatBookingDuration } from "@/lib/bookingDates";
 import { useToast } from "@/hooks/use-toast";
 import { getUserSalons, getSalonBookings, Salon, Booking } from "@/lib/supabase";
 
@@ -67,85 +70,61 @@ export default function ManageSalonCard() {
   }
   
   return (
-    <Card className="col-span-1 lg:col-span-2 lg:row-span-2 animate-fade-in overflow-hidden">
-      <CardHeader className="bg-accent/5 pb-6">
-        <CardTitle className="flex items-center gap-2">
-          <Building className="h-5 w-5" />
-          Manage Your Salon
-        </CardTitle>
-        <CardDescription>
-          Create and edit listings, manage bookings and client relationships
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="pt-6">
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Button className="bg-accent hover:bg-accent/90 h-10" asChild>
-              <Link to="/list-salon">
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Create Listing
-              </Link>
-            </Button>
-            <Button 
-              variant="outline" 
-              className="h-10" 
-              onClick={() => setShowCalendar(true)}
-            >
-              <Calendar className="mr-2 h-4 w-4" />
-              View Calendar
-            </Button>
-          </div>
-          
-          <div>
-            <h3 className="text-lg font-medium mb-4">Latest Bookings</h3>
-            <div className="space-y-3">
-              {loading ? (
-                <div className="flex justify-center py-4">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                </div>
-              ) : bookings.length > 0 ? (
-                bookings.map((booking) => (
-                  <div key={booking.id} className="flex items-center justify-between p-3 rounded-lg hover:bg-accent/5 transition-colors">
-                    <div className="flex items-center gap-3">
-                      <div className="bg-primary/5 rounded-lg p-2 shrink-0">
-                        <Clock className="h-5 w-5 text-primary/70" />
-                      </div>
-                      <div>
-                        <p className="font-medium">{booking.client_name || "Client"}</p>
-                        <div className="flex flex-col sm:flex-row sm:gap-3">
-                          <p className="text-sm text-muted-foreground">{booking.salon_name || "Salon"}</p>
-                          <p className="text-sm text-muted-foreground">
-                            {booking.start_date ? new Date(booking.start_date).toLocaleString() : "Date not specified"}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <div className={`text-sm px-2 py-1 rounded-full ${
-                        booking.status === "confirmed" 
-                          ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" 
-                          : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
-                      }`}>
-                        {booking.status === "confirmed" ? "Confirmed" : "Pending"}
-                      </div>
-                      <Button 
-                        variant="outline" 
-                        size="sm"
-                        onClick={() => handleViewDetails(booking)}
-                      >
-                        View Details
-                      </Button>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <div className="text-center py-4">
-                  <p className="text-muted-foreground">No bookings found.</p>
-                </div>
-              )}
-            </div>
-          </div>
+    <Card className="col-span-1 lg:col-span-2 lg:row-span-2 overflow-hidden">
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b p-6">
+        <CardTitle className="text-lg font-medium">Bookings</CardTitle>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={() => setShowCalendar(true)}>
+            <Calendar className="mr-2 h-4 w-4" />
+            View calendar
+          </Button>
+          <Button size="sm" className="bg-accent hover:bg-accent/90" asChild>
+            <Link to="/list-salon">
+              <PlusCircle className="mr-2 h-4 w-4" />
+              Create listing
+            </Link>
+          </Button>
         </div>
+      </CardHeader>
+      <CardContent className="p-0">
+        {loading ? (
+          <div className="flex justify-center py-8">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+          </div>
+        ) : bookings.length > 0 ? (
+          <ul className="divide-y">
+            {bookings.map((booking) => (
+              <li key={booking.id} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-6 py-4 md:grid-cols-[1.4fr_1fr_6rem_6rem_6rem_auto]">
+                <div className="min-w-0">
+                  <p className="font-medium">{formatBookingDates(booking)}</p>
+                  <p className="truncate text-sm text-muted-foreground">
+                    {booking.client_name || "Client"} · {formatBookingDuration(booking)}
+                  </p>
+                </div>
+                <p className="hidden truncate text-sm text-muted-foreground md:block">{salons[0]?.name}</p>
+                <div className="justify-self-end md:justify-self-start">
+                  <ChairMarks taken={chairsTaken(booking, bookings)} total={salons[0]?.spaces || 1} />
+                </div>
+                <p className="text-sm tabular-nums md:text-right">
+                  £{(booking.payment_amount / 100).toFixed(2)}
+                </p>
+                <p className="justify-self-end text-sm capitalize text-muted-foreground md:justify-self-start">
+                  {booking.status}
+                </p>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="col-span-2 justify-self-start md:col-span-1"
+                  onClick={() => handleViewDetails(booking)}
+                >
+                  View details
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="py-8 text-center text-muted-foreground">No bookings yet</p>
+        )}
       </CardContent>
       <CardFooter className="border-t px-6 py-4">
         <Button variant="ghost" size="sm" className="ml-auto" asChild>
@@ -159,15 +138,28 @@ export default function ManageSalonCard() {
       <BookingDetailsDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
+        action={selectedBooking && canCancel(selectedBooking) ? (
+          <CancelBookingButton
+            bookingId={selectedBooking.id}
+            as="salon"
+            onCancelled={() => {
+              setBookings((all) =>
+                all.map((b) => (b.id === selectedBooking.id ? { ...b, status: "cancelled" } : b))
+              );
+              setDialogOpen(false);
+            }}
+          />
+        ) : null}
         booking={selectedBooking ? {
           id: selectedBooking.id,
+          hairdresserId: selectedBooking.hairdresser_id,
           name: selectedBooking.client_name || "Client",
-          space: selectedBooking.salon_name || "Salon",
+          space: salons[0]?.name || "Salon",
           time: selectedBooking.start_date ? new Date(selectedBooking.start_date).toLocaleTimeString() : "",
-          status: selectedBooking.status === "confirmed" ? "Confirmed" : "Pending",
-          date: selectedBooking.start_date ? new Date(selectedBooking.start_date).toLocaleDateString() : "",
-          duration: "2 hours", // This would need to be calculated from start_date and end_date
-          price: `$${(selectedBooking.amount || selectedBooking.payment_amount) / 100}`,
+          status: selectedBooking.status,
+          date: formatBookingDates(selectedBooking),
+          duration: formatBookingDuration(selectedBooking),
+          price: `£${(selectedBooking.amount || selectedBooking.payment_amount) / 100}`,
           email: selectedBooking.client_email || "",
           phone: selectedBooking.client_phone || ""
         } : null}

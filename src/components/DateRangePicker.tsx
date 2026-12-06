@@ -1,6 +1,6 @@
 
 import * as React from "react";
-import { format } from "date-fns";
+import { format, isSameDay } from "date-fns";
 import { Calendar as CalendarIcon } from "lucide-react";
 import { DateRange } from "react-day-picker";
 
@@ -28,6 +28,10 @@ interface DateRangePickerProps {
   className?: string;
   minDate?: Date;
   maxDate?: Date;
+  /** Days that cannot be picked, such as ones already full */
+  disabledDates?: Date[];
+  /** Fixes the selection mode and hides the switcher */
+  mode?: SelectionMode;
 }
 
 export function DateRangePicker({
@@ -35,9 +39,12 @@ export function DateRangePicker({
   onDateRangeChange,
   className,
   minDate,
-  maxDate
+  maxDate,
+  disabledDates = [],
+  mode
 }: DateRangePickerProps) {
-  const [selectionMode, setSelectionMode] = React.useState<SelectionMode>("range");
+  const [chosenMode, setSelectionMode] = React.useState<SelectionMode>("range");
+  const selectionMode = mode ?? chosenMode;
 
   const handleSelect = (selectedRange: DateRange | undefined) => {
     if (!selectedRange) {
@@ -56,20 +63,22 @@ export function DateRangePicker({
 
   return (
     <div className={cn("grid gap-2", className)}>
-      <div className="flex gap-2 mb-1">
-        <Select
-          value={selectionMode}
-          onValueChange={(value) => setSelectionMode(value as SelectionMode)}
-        >
-          <SelectTrigger className="h-8 text-xs w-[110px]">
-            <SelectValue placeholder="Selection mode" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="single">Single date</SelectItem>
-            <SelectItem value="range">Date range</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+      {!mode && (
+        <div className="flex gap-2 mb-1">
+          <Select
+            value={selectionMode}
+            onValueChange={(value) => setSelectionMode(value as SelectionMode)}
+          >
+            <SelectTrigger className="h-8 text-xs w-[110px]">
+              <SelectValue placeholder="Selection mode" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="single">Single date</SelectItem>
+              <SelectItem value="range">Date range</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      )}
       
       <Popover>
         <PopoverTrigger asChild>
@@ -92,7 +101,7 @@ export function DateRangePicker({
                 </>
               )
             ) : (
-              <span>Select {selectionMode === "single" ? "a date" : "availability dates"}</span>
+              <span>{selectionMode === "single" ? "Select a date" : mode ? "Select dates" : "Select availability dates"}</span>
             )}
           </Button>
         </PopoverTrigger>
@@ -108,9 +117,10 @@ export function DateRangePicker({
               className="pointer-events-auto"
               fromDate={minDate}
               toDate={maxDate}
-              disabled={(date) => 
-                (minDate && date < minDate) || 
-                (maxDate && date > maxDate)
+              disabled={(date) =>
+                (minDate && date < minDate) ||
+                (maxDate && date > maxDate) ||
+                disabledDates.some((day) => isSameDay(day, date))
               }
             />
           ) : (
@@ -124,9 +134,10 @@ export function DateRangePicker({
               className="pointer-events-auto"
               fromDate={minDate}
               toDate={maxDate}
-              disabled={(date) => 
-                (minDate && date < minDate) || 
-                (maxDate && date > maxDate)
+              disabled={(date) =>
+                (minDate && date < minDate) ||
+                (maxDate && date > maxDate) ||
+                disabledDates.some((day) => isSameDay(day, date))
               }
             />
           )}

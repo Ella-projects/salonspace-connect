@@ -5,11 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
-import { format, parseISO, differenceInDays, addDays } from "date-fns";
+import { format, parseISO, differenceInDays, addDays, max, startOfToday, eachDayOfInterval, isSameDay } from "date-fns";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
-import { getSupabaseConfig } from "@/lib/supabase";
+import { getSupabaseConfig, getFullDays } from "@/lib/supabase";
 import { usePayment } from "@/contexts/PaymentContext";
+import { cancellationPolicy } from "@/lib/cancellationPolicy";
 import { DateRangePicker } from "@/components/DateRangePicker";
 import { DateRange } from "react-day-picker";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -53,7 +54,31 @@ export default function BookingModal({
   // Parse availability dates from strings to Date objects
   const fromDate = availabilityFrom ? parseISO(availabilityFrom) : undefined;
   const toDate = availabilityTo ? parseISO(availabilityTo) : undefined;
+  // Past days can't be picked, even if the salon's window opened earlier
+  const earliestDate = fromDate ? max([fromDate, startOfToday()]) : startOfToday();
   
+  // Days with no chair left, so they can't be picked
+  const [fullDays, setFullDays] = useState<Date[]>([]);
+  useEffect(() => {
+    if (!isOpen) return;
+    const to = toDate ?? addDays(earliestDate, 365);
+    let stale = false;
+    getFullDays(salonId, format(earliestDate, "yyyy-MM-dd"), format(to, "yyyy-MM-dd")).then((days) => {
+      if (!stale) setFullDays(days.map((day) => parseISO(day)));
+    });
+    return () => {
+      stale = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, salonId, availabilityFrom, availabilityTo]);
+
+  // A range can't run across a full day, even though its ends are free
+  const rangeHitsFullDay =
+    !!dateRange?.from && !!dateRange?.to &&
+    eachDayOfInterval({ start: dateRange.from, end: dateRange.to }).some((day) =>
+      fullDays.some((full) => isSameDay(full, day))
+    );
+
   // Reset selections when changing booking mode
   useEffect(() => {
     if (bookingMode === "single") {
@@ -114,7 +139,7 @@ export default function BookingModal({
     if (bookingMode === "single") {
       return !!date;
     } else {
-      return dateRange && dateRange.from && dateRange.to;
+      return dateRange && dateRange.from && dateRange.to && !rangeHitsFullDay;
     }
   };
 
@@ -169,9 +194,6 @@ export default function BookingModal({
       
       const description = `Salon Space: ${salonName} - ${formattedDateInfo}`;
       
-      // Generate a unique booking reference with slice(-6)
-      const bookingReference = `${salonName}-${Date.now().toString().slice(-6)}`;
-      
       console.log("=== BOOKING FLOW START ===");
       console.log("Booking data:", {
         salonId,
@@ -184,7 +206,6 @@ export default function BookingModal({
         amount: totalAmount,
         baseAmount,
         daysCount: isRangeBooking() ? getNumberOfDays() : 1,
-        bookingReference,
         userRole: profile?.role
       });
       
@@ -193,32 +214,13 @@ export default function BookingModal({
         // Close modal before payment to avoid UI confusion
         onClose();
         
-        // Store booking details in session storage for access after successful payment
-        sessionStorage.setItem('pendingBooking', JSON.stringify({
-          salonId,
-          salonOwnerId,
-          date: bookingMode === "single" ? date?.toISOString() : null,
-          dateRangeFrom: dateRange?.from ? dateRange.from.toISOString() : null,
-          dateRangeTo: dateRange?.to ? dateRange.to.toISOString() : null,
-          bookingMode,
-          amount: totalAmount,
-          daysCount: isRangeBooking() ? getNumberOfDays() : 1,
-          bookingReference,
-          salonName,
-          // Store essential user info as backup
-          userEmail: session.user.email,
-          userName: profile?.full_name
-        }));
-        
-        console.log("Stored pendingBooking in sessionStorage");
-        console.log("Initiating payment flow with payment context...");
-        
-        // Include date range information in the payment initialization
-        const dateRangeInfo = isRangeBooking() ? {
-          from: dateRange?.from?.toISOString(),
-          to: dateRange?.to?.toISOString(),
-          dayCount: getNumberOfDays()
-        } : undefined;
+        // Calendar days, so the time zone cannot shift them
+        const from = bookingMode === "single" ? date! : dateRange!.from!;
+        const to = bookingMode === "single" ? date! : dateRange!.to!;
+        const dateRangeInfo = {
+          from: format(from, "yyyy-MM-dd"),
+          to: format(to, "yyyy-MM-dd")
+        };
         
         // Proceed to payment, requiring the salon ID and owner ID for direct charging
         await initiatePayment(
@@ -253,7 +255,7 @@ export default function BookingModal({
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle className="text-xl">Book Appointment</DialogTitle>
+          <DialogTitle className="text-xl">Book a space</DialogTitle>
           <Button 
             variant="ghost" 
             size="icon" 
@@ -269,7 +271,7 @@ export default function BookingModal({
           
           {(!fromDate && !toDate) ? (
             <div className="bg-amber-50 border border-amber-200 rounded-md p-3 mb-4 text-amber-800 text-sm">
-              <p>This salon has not specified availability dates.</p>
+              <p>This salon has not set availability dates</p>
             </div>
           ) : (
             <div className="bg-blue-50 border border-blue-200 rounded-md p-3 mb-4 text-blue-800 text-sm">
@@ -287,15 +289,16 @@ export default function BookingModal({
               className="w-full"
             >
               <TabsList className="grid grid-cols-2 w-full">
-                <TabsTrigger value="single">Single Day</TabsTrigger>
-                <TabsTrigger value="range">Date Range</TabsTrigger>
+                <TabsTrigger value="single">One day</TabsTrigger>
+                <TabsTrigger value="range">Several days</TabsTrigger>
               </TabsList>
               
               <TabsContent value="single" className="pt-2">
-                <p className="text-sm text-muted-foreground">Select a date for your appointment:</p>
+                <p className="text-sm text-muted-foreground">Choose a day</p>
                 <div className="border rounded-md p-3 flex justify-center mt-2">
                   <div className="w-full">
                     <DateRangePicker
+                      mode="single"
                       dateRange={date ? { from: date } : undefined}
                       onDateRangeChange={(newRange) => {
                         if (newRange && newRange.from) {
@@ -305,24 +308,32 @@ export default function BookingModal({
                         }
                       }}
                       className="w-full"
-                      minDate={fromDate}
+                      minDate={earliestDate}
                       maxDate={toDate}
+                      disabledDates={fullDays}
                     />
                   </div>
                 </div>
               </TabsContent>
               
               <TabsContent value="range" className="pt-2">
-                <p className="text-sm text-muted-foreground">Select a range of dates for your booking:</p>
+                <p className="text-sm text-muted-foreground">Choose the first and last day</p>
                 <div className="border rounded-md p-3 flex justify-center mt-2">
                   <div className="w-full">
                     <DateRangePicker
+                      mode="range"
                       dateRange={dateRange}
                       onDateRangeChange={setDateRange}
                       className="w-full"
-                      minDate={fromDate}
+                      minDate={earliestDate}
                       maxDate={toDate}
+                      disabledDates={fullDays}
                     />
+                    {rangeHitsFullDay && (
+                      <p className="mt-2 text-sm text-destructive">
+                        One of those days is full. Pick dates that don't include it.
+                      </p>
+                    )}
                   </div>
                 </div>
               </TabsContent>
@@ -348,12 +359,12 @@ export default function BookingModal({
               <div className="space-y-2">
                 {isRangeBooking() && (
                   <div className="flex justify-between items-center">
-                    <p className="font-medium">Days booked:</p>
+                    <p className="font-medium">Days booked</p>
                     <p>{getNumberOfDays()} day{getNumberOfDays() > 1 ? 's' : ''}</p>
                   </div>
                 )}
                 <div className="flex justify-between items-center">
-                  <p className="font-medium">Salon Fee:</p>
+                  <p className="font-medium">Salon fee</p>
                   <p>
                     {isRangeBooking() ? (
                       <>£{(price / 100).toFixed(2)} × {getNumberOfDays()} = £{((price * getNumberOfDays()) / 100).toFixed(2)}</>
@@ -364,7 +375,7 @@ export default function BookingModal({
                 </div>
                 <div className="flex justify-between items-center">
                   <div className="flex items-center">
-                    <p>Service Fee:</p>
+                    <p>Service fee</p>
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -381,10 +392,11 @@ export default function BookingModal({
                   <p>£{(getApplicationFee() / 100).toFixed(2)}</p>
                 </div>
                 <div className="border-t border-green-200 pt-2 mt-2 flex justify-between items-center font-bold">
-                  <p>Total:</p>
+                  <p>Total</p>
                   <p>£{(getTotalAmount() / 100).toFixed(2)}</p>
                 </div>
                 <p className="text-xs mt-1">You'll be directed to secure checkout after confirming.</p>
+                <p className="text-xs mt-2">{cancellationPolicy}</p>
               </div>
             </div>
           )}
@@ -405,7 +417,7 @@ export default function BookingModal({
           >
             {isSubmitting || isProcessing 
               ? "Processing..." 
-              : "Confirm & Pay"}
+              : "Continue to payment"}
           </Button>
         </DialogFooter>
       </DialogContent>

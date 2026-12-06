@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import Header from "@/components/hairdresser/Header";
 import EditProfileForm from "@/components/hairdresser/EditProfileForm";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import DocumentsCard from "@/components/DocumentsCard";
 import ErrorState from "@/components/shared/ErrorState";
 import LoadingState from "@/components/shared/LoadingState";
 
@@ -34,7 +35,7 @@ export default function EditProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-secondary/10">
+    <div className="min-h-screen bg-background">
       {/* Header */}
       <Header handleSignOut={handleSignOut} fullName={profile?.full_name} />
       
@@ -42,7 +43,7 @@ export default function EditProfilePage() {
         <div className="max-w-3xl mx-auto">
           <Card>
             <CardHeader>
-              <CardTitle>Edit Profile</CardTitle>
+              <CardTitle className="font-medium">Edit profile</CardTitle>
               <CardDescription>Update your personal information</CardDescription>
             </CardHeader>
             <CardContent>
@@ -53,6 +54,16 @@ export default function EditProfilePage() {
               />
             </CardContent>
           </Card>
+          <DocumentsCard
+            source="hairdresser"
+            ownerId={profile.id}
+            kinds={[
+              { id: "insurance", label: "Insurance" },
+              { id: "qualification", label: "Qualification" },
+            ]}
+            title="Insurance and qualifications"
+            description="Salon owners you book with can see these. Beauty Connect does not check them."
+          />
         </div>
       </div>
     </div>

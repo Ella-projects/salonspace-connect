@@ -12,43 +12,43 @@ const SitemapPage = () => {
       <NavBar />
       <main className="flex-grow container mx-auto px-4 py-20 sm:px-6 sm:py-24">
         <div className="max-w-5xl mx-auto">
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold mb-4">Sitemap</h1>
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-medium mb-4">Sitemap</h1>
           <p className="text-muted-foreground mb-10 max-w-3xl">
-            Find all the pages and resources available on SalonSpace in one place.
+            Find all the pages and resources available on Beauty Connect in one place.
           </p>
 
           <div className="grid gap-8">
-            {/* Public Pages */}
+            {/* Public pages */}
             <Card>
               <CardHeader>
-                <CardTitle>Public Pages</CardTitle>
+                <CardTitle>Public pages</CardTitle>
                 <CardDescription>Pages accessible to all users</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   <div className="space-y-2">
-                    <h3 className="font-semibold">Main</h3>
+                    <h3 className="font-medium">Main</h3>
                     <ul className="space-y-1">
                       <li><Link to="/" className="text-sm hover:underline text-primary">Homepage</Link></li>
                       <li><Link to="/search" className="text-sm hover:underline text-primary">Search Salons</Link></li>
                     </ul>
                   </div>
                   <div className="space-y-2">
-                    <h3 className="font-semibold">Information</h3>
+                    <h3 className="font-medium">Information</h3>
                     <ul className="space-y-1">
                       <li><Link to="/sitemap" className="text-sm hover:underline text-primary">Sitemap</Link></li>
-                      <li><span className="text-sm text-muted-foreground">About Us (Coming Soon)</span></li>
-                      <li><span className="text-sm text-muted-foreground">Contact (Coming Soon)</span></li>
+                      <li><Link to="/about-us" className="text-sm hover:underline text-primary">About us</Link></li>
+                      <li><Link to="/contact" className="text-sm hover:underline text-primary">Common questions</Link></li>
                     </ul>
                   </div>
                 </div>
               </CardContent>
             </Card>
 
-            {/* Authentication Pages */}
+            {/* Account pages */}
             <Card>
               <CardHeader>
-                <CardTitle>Authentication Pages</CardTitle>
+                <CardTitle>Account pages</CardTitle>
                 <CardDescription>Pages for user login and registration</CardDescription>
               </CardHeader>
               <CardContent>
@@ -60,10 +60,10 @@ const SitemapPage = () => {
               </CardContent>
             </Card>
 
-            {/* Salon Owner Pages */}
+            {/* Salon owner pages */}
             <Card>
               <CardHeader>
-                <CardTitle>Salon Owner Pages</CardTitle>
+                <CardTitle>Salon owner pages</CardTitle>
                 <CardDescription>Pages for salon owners (requires authentication)</CardDescription>
               </CardHeader>
               <CardContent>
@@ -75,10 +75,10 @@ const SitemapPage = () => {
               </CardContent>
             </Card>
 
-            {/* Hairdresser Pages */}
+            {/* Hairdresser pages */}
             <Card>
               <CardHeader>
-                <CardTitle>Hairdresser Pages</CardTitle>
+                <CardTitle>Hairdresser pages</CardTitle>
                 <CardDescription>Pages for hairdressers (requires authentication)</CardDescription>
               </CardHeader>
               <CardContent>
@@ -89,10 +89,10 @@ const SitemapPage = () => {
               </CardContent>
             </Card>
 
-            {/* Payment Pages */}
+            {/* Payment pages */}
             <Card>
               <CardHeader>
-                <CardTitle>Payment Pages</CardTitle>
+                <CardTitle>Payment pages</CardTitle>
                 <CardDescription>Pages related to payment processing</CardDescription>
               </CardHeader>
               <CardContent>

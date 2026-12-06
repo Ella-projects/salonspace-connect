@@ -73,14 +73,17 @@ export default function ConversationList({ onSelectConversation, selectedConvers
           <MessageCircle className="h-5 w-5 mr-2" />
           Messages
         </CardTitle>
-        <CardDescription>Your conversations with salon owners</CardDescription>
+        <CardDescription>
+          Your conversations with {profile?.role === 'salon_owner' ? 'hairdressers' : 'salon owners'}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <div className="mb-4">
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search conversations..."
+              placeholder="Search"
+              aria-label="Search conversations"
               className="pl-8"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}

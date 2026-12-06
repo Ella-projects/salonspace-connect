@@ -2,6 +2,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { SalonPaymentDetails } from "./types";
 import { DateRange } from 'react-day-picker';
+import { format } from 'date-fns';
 
 // Function to convert date range for storage
 export function convertDateRangeForStorage(dateRange: DateRange | undefined): { from: string | null, to: string | null } {
@@ -9,8 +10,8 @@ export function convertDateRangeForStorage(dateRange: DateRange | undefined): { 
     return { from: null, to: null };
   }
 
-  const fromDate = dateRange.from.toISOString();
-  const toDate = dateRange.to.toISOString();
+  const fromDate = format(dateRange.from, 'yyyy-MM-dd');
+  const toDate = format(dateRange.to, 'yyyy-MM-dd');
 
   return { from: fromDate, to: toDate };
 }

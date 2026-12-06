@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { format, addMonths, subMonths } from "date-fns";
 import BookingDetailsDialog from "./BookingDetailsDialog";
+import CancelBookingButton, { canCancel } from "@/components/CancelBookingButton";
+import { bookingCoversDay, formatBookingDates, formatBookingDuration } from "@/lib/bookingDates";
 import { useToast } from "@/hooks/use-toast";
 import { getUserSalons, getSalonBookings, Booking } from "@/lib/supabase";
 
@@ -69,29 +71,9 @@ export default function SalonCalendarView({ onBackClick }: { onBackClick: () => 
     setCurrentMonth(prev => addMonths(prev, 1));
   };
 
-  // Function to check if a date has bookings
-  const getBookingsForDate = (date: Date) => {
-    return bookings.find(
-      booking => {
-        const bookingDate = booking.start_date ? new Date(booking.start_date) : null;
-        return bookingDate &&
-          bookingDate.getDate() === date.getDate() && 
-          bookingDate.getMonth() === date.getMonth() && 
-          bookingDate.getFullYear() === date.getFullYear();
-      }
-    );
-  };
-  
-  // Function to count bookings for a specific date
-  const countBookingsForDate = (date: Date) => {
-    return bookings.filter(booking => {
-      const bookingDate = booking.start_date ? new Date(booking.start_date) : null;
-      return bookingDate &&
-        bookingDate.getDate() === date.getDate() && 
-        bookingDate.getMonth() === date.getMonth() && 
-        bookingDate.getFullYear() === date.getFullYear();
-    }).length;
-  };
+  // A multi-day booking counts on every day it covers
+  const countBookingsForDate = (date: Date) =>
+    bookings.filter(booking => booking.status !== 'cancelled' && bookingCoversDay(booking, date)).length;
   
   const handleViewDetails = (booking: Booking) => {
     setSelectedBooking(booking);
@@ -99,7 +81,7 @@ export default function SalonCalendarView({ onBackClick }: { onBackClick: () => 
   };
 
   return (
-    <Card className="col-span-1 lg:col-span-2 lg:row-span-2 animate-fade-in overflow-hidden">
+    <Card className="col-span-1 lg:col-span-2 lg:row-span-2 overflow-hidden">
       <CardHeader className="bg-accent/5 pb-6 flex flex-row justify-between items-center">
         <div>
           <CardTitle className="flex items-center gap-2">
@@ -177,17 +159,16 @@ export default function SalonCalendarView({ onBackClick }: { onBackClick: () => 
             ) : bookings.length > 0 ? (
               <div className="space-y-3">
                 {bookings.map((booking) => {
-                  const bookingDate = booking.start_date ? new Date(booking.start_date) : null;
-                  
                   return (
                     <div key={booking.id} className="flex items-center justify-between p-3 rounded-lg hover:bg-accent/5 transition-colors border">
                       <div>
                         <p className="font-medium">{booking.client_name || "Client"}</p>
                         <p className="text-sm text-muted-foreground mt-1">
-                          {bookingDate ? format(bookingDate, 'EEEE, MMMM d, yyyy') : "Date not specified"}
+                          {formatBookingDates(booking, 'EEEE, MMMM d, yyyy')}
                         </p>
                         <p className="text-sm text-muted-foreground">
-                          {booking.salon_name || "Salon"} - {bookingDate ? format(bookingDate, 'h:mm a') : "Time not specified"}
+                          {booking.salon_name || "Salon"} - {formatBookingDuration(booking)}
+                          {booking.status === "cancelled" && " - Cancelled"}
                         </p>
                       </div>
                       <Button 
@@ -213,15 +194,28 @@ export default function SalonCalendarView({ onBackClick }: { onBackClick: () => 
       <BookingDetailsDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
+        action={selectedBooking && canCancel(selectedBooking) ? (
+          <CancelBookingButton
+            bookingId={selectedBooking.id}
+            as="salon"
+            onCancelled={() => {
+              setBookings((all) =>
+                all.map((b) => (b.id === selectedBooking.id ? { ...b, status: "cancelled" } : b))
+              );
+              setDialogOpen(false);
+            }}
+          />
+        ) : null}
         booking={selectedBooking ? {
           id: selectedBooking.id,
+          hairdresserId: selectedBooking.hairdresser_id,
           name: selectedBooking.client_name || "Client",
           space: selectedBooking.salon_name || "Salon",
           time: selectedBooking.start_date ? format(new Date(selectedBooking.start_date), 'h:mm a') : "",
-          status: selectedBooking.status === "confirmed" ? "Confirmed" : "Pending",
-          date: selectedBooking.start_date ? format(new Date(selectedBooking.start_date), 'EEEE, MMMM d, yyyy') : "",
-          duration: "2 hours", // This would need to be calculated from start_date and end_date
-          price: `$${((selectedBooking.amount || selectedBooking.payment_amount) / 100).toFixed(2)}`,
+          status: selectedBooking.status,
+          date: formatBookingDates(selectedBooking, 'EEEE, MMMM d, yyyy'),
+          duration: formatBookingDuration(selectedBooking),
+          price: `£${((selectedBooking.amount || selectedBooking.payment_amount) / 100).toFixed(2)}`,
           email: selectedBooking.client_email || "",
           phone: selectedBooking.client_phone || ""
         } : null}

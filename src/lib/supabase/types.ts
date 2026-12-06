@@ -28,6 +28,7 @@ export interface Salon {
   availability_date_to: string;
   spaces: number;
   description?: string;
+  amenities?: string[];
   created_at?: string;
   updated_at?: string;
   photos?: SalonPhoto[];
@@ -46,10 +47,13 @@ export interface Booking {
   hairdresser_id: string;
   salon_id: string;
   booking_date: string;
+  booking_date_to?: string | null;
   booking_time?: string;
   status: 'confirmed' | 'cancelled' | 'completed' | 'pending';
   payment_amount: number;
   payment_status: 'paid' | 'pending' | 'refunded';
+  payment_intent_id?: string | null;
+  refund_amount?: number | null;
   reference: string;
   created_at: string;
   updated_at: string;

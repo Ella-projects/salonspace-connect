@@ -31,7 +31,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Set up auth state listener FIRST (before checking session)
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, newSession) => {
+      // Not async: awaiting a Supabase call in here can hang every later query
+      (event, newSession) => {
         console.log("Auth state changed:", event, newSession ? "Session present" : "No session");
         
         if (event === 'SIGNED_OUT') {
@@ -45,14 +46,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setSession(newSession);
           setUser(newSession.user);
           
-          try {
-            const profile = await getUserProfile(newSession.user.id);
-            console.log("Profile retrieved on auth change:", profile);
-            setProfile(profile);
-          } catch (error) {
-            console.error("Error retrieving user profile:", error);
-            setProfile(null);
-          }
+          // Load the profile after the callback has returned
+          setTimeout(async () => {
+            try {
+              const profile = await getUserProfile(newSession.user.id);
+              console.log("Profile retrieved on auth change:", profile);
+              setProfile(profile);
+            } catch (error) {
+              console.error("Error retrieving user profile:", error);
+              setProfile(null);
+            }
+            setLoading(false);
+          }, 0);
+          return;
         } else {
           // No user in the session, consider as unauthenticated
           setSession(null);
@@ -94,33 +100,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
-  // Helper function to create a profile after signup
-  const createUserProfile = async (userId: string, userData: Partial<UserProfile>) => {
-    console.log("Creating user profile for:", userId, userData);
-    
-    try {
-      const { error } = await supabase
-        .from('profiles')
-        .insert({
-          id: userId,
-          full_name: userData.full_name,
-          role: userData.role,
-          email: userData.email
-        });
-      
-      if (error) {
-        console.error("Error creating profile:", error.message);
-        return { error };
-      }
-      
-      console.log("Profile created successfully");
-      return { error: null };
-    } catch (error: any) {
-      console.error("Unexpected error creating profile:", error);
-      return { error };
-    }
-  };
-
   const signUp = async (email: string, password: string, userData: Partial<UserProfile>) => {
     try {
       console.log("Starting sign up process for:", email);
@@ -147,24 +126,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       console.log("Sign up successful, data:", data);
-      
-      if (data.user) {
-        // Create a profile record in the profiles table
-        const profileResult = await createUserProfile(data.user.id, {
-          ...userData,
-          email: email
-        });
-        
-        if (profileResult.error) {
-          console.error("Failed to create profile:", profileResult.error);
-          toast({
-            title: "Profile creation failed",
-            description: "Your account was created but we couldn't set up your profile. Please contact support.",
-            variant: "destructive",
-          });
-          // Continue with success message since the user was created
-        }
-      }
       
       toast({
         title: "Sign up successful!",

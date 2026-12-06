@@ -23,6 +23,8 @@ import PaymentSuccess from "./pages/payment/Success";
 import PaymentCancel from "./pages/payment/Cancel";
 import AboutUs from "./pages/AboutUs";
 import Contact from "./pages/Contact";
+import Privacy from "./pages/Privacy";
+import Terms from "./pages/Terms";
 import "./App.css";
 
 // Create a client
@@ -60,6 +62,8 @@ function App() {
                 <Route path="/payment/cancel" element={<PaymentCancel />} />
                 <Route path="/about-us" element={<AboutUs />} />
                 <Route path="/contact" element={<Contact />} />
+                <Route path="/privacy" element={<Privacy />} />
+                <Route path="/terms" element={<Terms />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
               <Toaster />

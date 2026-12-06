@@ -41,7 +41,7 @@ export default function HairdresserDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-secondary/10">
+    <div className="min-h-screen bg-background">
       {/* Header */}
       <Header handleSignOut={handleSignOut} fullName={profile?.full_name} />
       
@@ -49,12 +49,12 @@ export default function HairdresserDashboard() {
         <div className="max-w-7xl mx-auto">
           {/* Main content with tabs */}
           <div className="my-6">
-            <h1 className="text-2xl font-bold mb-2">Welcome, {profile?.full_name}</h1>
-            <p className="text-muted-foreground mb-4">Find and book your perfect salon space</p>
+            <h1 className="text-2xl font-medium mb-1">Hairdresser dashboard</h1>
+            <p className="text-muted-foreground mb-4">Bookings and messages</p>
             
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
               <TabsList className="mb-6">
-                <TabsTrigger value="spaces">Salon Spaces</TabsTrigger>
+                <TabsTrigger value="spaces">Bookings</TabsTrigger>
                 <TabsTrigger value="messages">Messages</TabsTrigger>
               </TabsList>
               

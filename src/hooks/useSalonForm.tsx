@@ -82,6 +82,7 @@ export function useSalonForm() {
         dailyRate: values.dailyRate, // No multiplication here, handled in createSalon
         spaces: values.spaces,
         description: values.description,
+        amenities: values.amenities,
         availability_date_from: availabilityDateFrom,
         availability_date_to: availabilityDateTo,
       }, user.id);

@@ -46,7 +46,8 @@ export const ListSalonForm: React.FC<ListSalonFormProps> = ({
     dailyRate: 0,
     spaces: 1,
     description: '',
-    hasAvailability: false
+    hasAvailability: false,
+    amenities: []
   });
 
   // Create a wrapper function to update internal form values state
@@ -59,7 +60,8 @@ export const ListSalonForm: React.FC<ListSalonFormProps> = ({
       dailyRate: values.dailyRate || 0,
       spaces: values.spaces || 1,
       description: values.description || '',
-      hasAvailability: values.hasAvailability || false
+      hasAvailability: values.hasAvailability || false,
+      amenities: values.amenities || []
     };
     
     setFormValues(completeValues);
@@ -72,9 +74,9 @@ export const ListSalonForm: React.FC<ListSalonFormProps> = ({
       
       <Card>
         <CardHeader>
-          <CardTitle>Salon Details</CardTitle>
+          <CardTitle>Salon details</CardTitle>
           <CardDescription>
-            Provide information about your salon space to attract the right professionals.
+            What hairdressers will see when they search
           </CardDescription>
         </CardHeader>
         <CardContent>
