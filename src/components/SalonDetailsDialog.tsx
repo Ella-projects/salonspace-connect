@@ -6,7 +6,8 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { amenityLabel } from "@/lib/amenities";
-import { getSalonCredentials, kindLabels } from "@/lib/supabase";
+import { getSalonCredentials, getSalonReviews, kindLabels, SalonReview } from "@/lib/supabase";
+import RatingStars from "@/components/RatingStars";
 import { expiryText } from "@/components/DocumentList";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 
@@ -37,12 +38,16 @@ export default function SalonDetailsDialog({
   onBookClick,
 }: SalonDetailsDialogProps) {
   const [credentials, setCredentials] = useState<{ kind: string; expires_on: string | null }[]>([]);
+  const [reviews, setReviews] = useState<SalonReview[]>([]);
   const salonId = salon?.id;
   useEffect(() => {
     if (!open || !salonId) return;
     let stale = false;
     getSalonCredentials(salonId).then((found) => {
       if (!stale) setCredentials(found);
+    });
+    getSalonReviews(salonId).then((found) => {
+      if (!stale) setReviews(found);
     });
     return () => {
       stale = true;
@@ -176,6 +181,31 @@ export default function SalonDetailsDialog({
               <p className="mt-2 text-xs text-muted-foreground">
                 Uploaded by the salon and not checked by Beauty Connect. You can open the files once you have booked.
               </p>
+            </div>
+          )}
+
+          {reviews.length > 0 && (
+            <div className="mt-4">
+              <h3 className="font-medium mb-2">Reviews</h3>
+              <ul className="space-y-3">
+                {reviews.map((review, index) => (
+                  <li key={index} className="text-sm">
+                    <div className="flex items-center gap-2">
+                      <RatingStars value={review.rating} />
+                      <span className="text-muted-foreground">
+                        {review.reviewer}, {format(new Date(review.created_at), "MMM yyyy")}
+                      </span>
+                    </div>
+                    {review.comment && <p className="mt-1 whitespace-pre-line text-muted-foreground">{review.comment}</p>}
+                    {review.owner_reply && (
+                      <div className="mt-2 border-l-2 pl-3">
+                        <p className="text-xs font-medium">Reply from the salon</p>
+                        <p className="whitespace-pre-line text-muted-foreground">{review.owner_reply}</p>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
 

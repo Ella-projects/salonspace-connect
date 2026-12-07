@@ -5,13 +5,13 @@ import { Bell, Calendar, CreditCard, Star } from "lucide-react";
 
 export default function RecentActivity() {
   const activities = [
-    { title: "Booking Confirmed", time: "2 hours ago", icon: <Calendar className="h-4 w-4 text-green-600 dark:text-green-400" />, color: "bg-green-100 dark:bg-green-900/30" },
-    { title: "Payment Processed", time: "Yesterday", icon: <CreditCard className="h-4 w-4 text-blue-600 dark:text-blue-400" />, color: "bg-blue-100 dark:bg-blue-900/30" },
-    { title: "Salon Added to Favorites", time: "3 days ago", icon: <Star className="h-4 w-4 text-amber-600 dark:text-amber-400" />, color: "bg-amber-100 dark:bg-amber-900/30" },
+    { title: "Booking confirmed", time: "2 hours ago", icon: <Calendar className="h-4 w-4 text-muted-foreground" />, color: "bg-muted" },
+    { title: "Payment processed", time: "Yesterday", icon: <CreditCard className="h-4 w-4 text-muted-foreground" />, color: "bg-muted" },
+    { title: "Salon added to favourites", time: "3 days ago", icon: <Star className="h-4 w-4 text-muted-foreground" />, color: "bg-muted" },
   ];
 
   return (
-    <Card className="animate-fade-in">
+    <Card>
       <CardHeader>
         <CardTitle className="text-lg flex items-center gap-2">
           <Bell className="h-4 w-4 text-accent" />

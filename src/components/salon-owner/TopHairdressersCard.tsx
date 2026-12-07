@@ -6,7 +6,7 @@ import { Scissors, ChevronRight } from "lucide-react";
 
 export default function TopHairdressersCard() {
   return (
-    <Card className="animate-fade-in">
+    <Card>
       <CardHeader>
         <CardTitle className="text-lg flex items-center gap-2">
           <Scissors className="h-4 w-4 text-accent" />

@@ -13,14 +13,14 @@ const exampleDays = [
 const Hero = () => (
   <section className="px-4 sm:px-6 pt-32 pb-16 md:pt-40 md:pb-24">
     <div className="container max-w-6xl grid items-center gap-12 lg:grid-cols-2">
-      <div>
+      <div className="text-center">
         <h1 className="text-4xl md:text-5xl font-display font-medium leading-tight text-balance mb-4">
           Rent a salon chair by the day
         </h1>
-        <p className="text-lg text-muted-foreground max-w-md mb-8">
+        <p className="text-lg text-muted-foreground max-w-md mx-auto mb-8">
           Hairdressers book space in other people's salons. Salon owners fill their empty chairs.
         </p>
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-col sm:flex-row justify-center gap-3">
           <Button size="lg" className="bg-accent hover:bg-accent/90" asChild>
             <Link to="/search">Find a space</Link>
           </Button>

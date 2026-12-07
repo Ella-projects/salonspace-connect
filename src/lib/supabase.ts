@@ -14,6 +14,8 @@ export {
 } from './supabase/salons';
 export * from './supabase/photos';
 export * from './supabase/documents';
+export * from './supabase/reviews';
+export * from './supabase/alerts';
 // Export messaging functions
 export * from './supabase/messaging';
 // Export booking functions except getSalonOwnerPaymentDetails
@@ -23,7 +25,8 @@ export {
   getSalonOwnerDetails,
   createBooking,
   processSalonOwnerPayment,
-  getFullDays
+  getFullDays,
+  getTakenHours
 } from './supabase/bookings';
 // Export utils explicitly, including getSalonOwnerPaymentDetails
 export {

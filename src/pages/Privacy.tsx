@@ -26,6 +26,11 @@ export default function Privacy() {
               <li>Anything you add to your profile, such as a phone number, bio and photos</li>
               <li>Salon listings: name, address, rate, availability and photos</li>
               <li>Bookings, payments and cancellations, and the messages you send through the site</li>
+              <li>Reviews you write, which are public and show your first name</li>
+              <li>
+                Insurance, qualification and other documents you choose to upload. People you have
+                an active booking with can open them. We do not check them
+              </li>
             </ul>
           ),
         },

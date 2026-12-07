@@ -166,8 +166,8 @@ const StripeConnectSection: React.FC<StripeConnectSectionProps> = ({
   }
 
   return (
-    <Alert className="mb-4 bg-blue-50 border-blue-100">
-      <AlertCircle className="h-4 w-4 text-blue-500" />
+    <Alert className="mb-4 bg-muted">
+      <AlertCircle className="h-4 w-4 text-muted-foreground" />
       <AlertDescription className="flex justify-between items-center">
         <span>Connect with Stripe for automatic payouts and detailed payment analytics.</span>
         <Button 

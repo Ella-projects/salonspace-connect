@@ -75,6 +75,9 @@ export async function createPaymentSession(data: {
     from?: string;
     to?: string;
     dayCount?: number;
+    repeatWeeks?: number;
+    startHour?: number;
+    endHour?: number;
   };
 }) {
   if (!data.salonId) {

@@ -128,7 +128,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.log("Sign up successful, data:", data);
       
       toast({
-        title: "Sign up successful!",
+        title: "Account created",
         description: "Please check your email to confirm your account.",
       });
 
@@ -166,7 +166,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.log("Sign in successful, session established:", !!data.session);
       
       toast({
-        title: "Welcome back!",
+        title: "Signed in",
         description: "You have successfully signed in.",
       });
 

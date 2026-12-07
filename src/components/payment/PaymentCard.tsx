@@ -152,7 +152,7 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
               />
             </div>
           </div>
-          <div className="text-lg font-bold mb-4">
+          <div className="text-lg font-medium mb-4">
             Total: £{(amount / 100).toFixed(2)}
           </div>
           <div className="flex justify-between">

@@ -7,30 +7,24 @@ export default function StatisticsCards() {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-8">
       <StatCard 
-        title="Available Spaces"
+        title="Available spaces"
         value="48"
         description="Ready to book now"
-        icon={<Search className="h-6 w-6 text-purple-500" />}
-        gradient="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border-purple-200 dark:border-purple-800/30"
-        iconBg="bg-purple-100 dark:bg-purple-900/30"
+        icon={<Search className="h-4 w-4" />}
       />
       
       <StatCard 
-        title="Active Bookings"
+        title="Active bookings"
         value="3"
         description="Current reservations"
-        icon={<Calendar className="h-6 w-6 text-blue-500" />}
-        gradient="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border-blue-200 dark:border-blue-800/30"
-        iconBg="bg-blue-100 dark:bg-blue-900/30"
+        icon={<Calendar className="h-4 w-4" />}
       />
       
       <StatCard 
-        title="Monthly Spend"
-        value="$320"
+        title="Monthly spend"
+        value="£320"
         description="This month"
-        icon={<CreditCard className="h-6 w-6 text-green-500" />}
-        gradient="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border-green-200 dark:border-green-800/30"
-        iconBg="bg-green-100 dark:bg-green-900/30"
+        icon={<CreditCard className="h-4 w-4" />}
       />
     </div>
   );
@@ -41,21 +35,19 @@ interface StatCardProps {
   value: string;
   description: string;
   icon: React.ReactNode;
-  gradient: string;
-  iconBg: string;
 }
 
-function StatCard({ title, value, description, icon, gradient, iconBg }: StatCardProps) {
+function StatCard({ title, value, description, icon }: StatCardProps) {
   return (
-    <Card className={`${gradient} animate-fade-in`}>
+    <Card>
       <CardHeader className="pb-2">
-        <div className={`${iconBg} w-12 h-12 rounded-lg flex items-center justify-center mb-2`}>
+        <CardTitle className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
           {icon}
-        </div>
-        <CardTitle className="text-lg">{title}</CardTitle>
+          {title}
+        </CardTitle>
       </CardHeader>
       <CardContent>
-        <p className="text-3xl font-bold">{value}</p>
+        <p className="text-3xl font-medium tabular-nums">{value}</p>
         <p className="text-sm text-muted-foreground">{description}</p>
       </CardContent>
     </Card>

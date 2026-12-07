@@ -1,8 +1,9 @@
-
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0";
 import { Resend } from "npm:resend@2.0.0";
 
+// Sends the booking confirmation to the salon owner and to the hairdresser. It runs when a
+// booking is made and every few minutes after, so an email that failed is tried again.
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
 const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
@@ -17,8 +18,15 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
+const SALON = "booking_confirmation";
+const HAIRDRESSER = "hairdresser_confirmation";
+// Stop retrying a hairdresser's confirmation after this long
+const HAIRDRESSER_RETRY_MS = 3 * 24 * 3_600_000;
+
+const formatDay = (day: string) =>
+  new Date(day).toLocaleDateString("en-GB", { year: "numeric", month: "long", day: "numeric" });
+
 const handler = async (req: Request): Promise<Response> => {
-  // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -33,28 +41,19 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    console.log("[process-booking-notifications] Function triggered at:", new Date().toISOString());
-    
     const supabase = createClient(supabaseUrl, supabaseKey);
-    
-    // First, get all booking IDs that already have notifications
-    console.log("[process-booking-notifications] Fetching existing notification booking IDs");
-    const { data: notifiedBookingIds, error: notificationError } = await supabase
-      .from('email_notifications')
-      .select('booking_id');
-    
-    if (notificationError) {
-      console.error(`[process-booking-notifications] Failed to fetch notifications: ${notificationError.message}`);
-      throw new Error(`Failed to fetch notifications: ${notificationError.message}`);
-    }
-    
-    // Extract just the IDs into an array
-    const notifiedIds = notifiedBookingIds?.map(record => record.booking_id) || [];
-    console.log(`[process-booking-notifications] Found ${notifiedIds.length} already notified bookings`);
-    
-    // Now get all confirmed bookings
-    const { data: allConfirmedBookings, error: bookingsError } = await supabase
-      .from('bookings')
+
+    const { data: sent, error: sentError } = await supabase
+      .from("email_notifications")
+      .select("booking_id, notification_type");
+    if (sentError) throw new Error(`Failed to fetch notifications: ${sentError.message}`);
+    const done = (type: string) =>
+      new Set(sent.filter((row) => row.notification_type === type).map((row) => row.booking_id));
+    const salonDone = done(SALON);
+    const hairdresserDone = done(HAIRDRESSER);
+
+    const { data: confirmed, error: bookingsError } = await supabase
+      .from("bookings")
       .select(`
         id,
         salon_id,
@@ -62,187 +61,193 @@ const handler = async (req: Request): Promise<Response> => {
         booking_date,
         booking_date_to,
         booking_time,
+        start_hour,
+        end_hour,
+        group_id,
         payment_amount,
+        service_fee,
+        payment_intent_id,
         reference,
+        created_at,
+        hairdresser:profiles!bookings_hairdresser_id_fkey (email, full_name),
         salon:salons (
           name,
-          owner:profiles!salons_owner_id_fkey (
-            email,
-            full_name
-          )
+          owner:profiles!salons_owner_id_fkey (email, full_name)
         )
       `)
-      .eq('status', 'confirmed')
-      .order('created_at', { ascending: true });
+      .eq("status", "confirmed")
+      .order("created_at", { ascending: true });
+    if (bookingsError) throw new Error(`Failed to fetch confirmed bookings: ${bookingsError.message}`);
 
-    if (bookingsError) {
-      console.error(`[process-booking-notifications] Failed to fetch confirmed bookings: ${bookingsError.message}`);
-      throw new Error(`Failed to fetch confirmed bookings: ${bookingsError.message}`);
-    }
+    // A repeat booking is announced once, by its earliest booking
+    const firstOfGroup = (booking: any) =>
+      !booking.group_id ||
+      !confirmed.some((other: any) => other.group_id === booking.group_id && other.booking_date < booking.booking_date);
+    const recent = Date.now() - HAIRDRESSER_RETRY_MS;
 
-    // Filter out the bookings that already have notifications
-    const pendingBookings = allConfirmedBookings?.filter(booking => !notifiedIds.includes(booking.id)) || [];
-    console.log(`[process-booking-notifications] Found ${pendingBookings.length} pending notifications out of ${allConfirmedBookings?.length || 0} confirmed bookings`);
-    
-    if (pendingBookings.length === 0) {
-      console.log("[process-booking-notifications] No pending notifications to process");
-      return new Response(JSON.stringify({ 
-        success: true,
-        processed: 0,
-        message: "No pending notifications to process" 
-      }), {
-        status: 200,
-        headers: {
-          "Content-Type": "application/json",
-          ...corsHeaders,
-        },
-      });
-    }
-
-    // Process each pending booking as a separate background task
-    const processAllBookings = async () => {
-      const results = [];
-      for (const booking of pendingBookings) {
-        try {
-          const result = await processBooking(booking, supabase);
-          results.push(result);
-        } catch (error) {
-          console.error(`[process-booking-notifications] Error processing booking ${booking.id}:`, error);
-          results.push({
-            booking_id: booking.id,
-            status: "error",
-            message: error.message
-          });
-        }
+    const jobs: Promise<unknown>[] = [];
+    let pending = 0;
+    for (const booking of confirmed as any[]) {
+      if (!firstOfGroup(booking)) continue;
+      if (!salonDone.has(booking.id)) {
+        pending++;
+        jobs.push(announce(supabase, SALON, booking));
       }
-      return results;
-    };
-
-    // Use EdgeRuntime.waitUntil to process these in the background if available
-    const processPromise = processAllBookings();
-    if (typeof EdgeRuntime !== 'undefined') {
-      EdgeRuntime.waitUntil(processPromise);
+      if (!hairdresserDone.has(booking.id) && Date.parse(booking.created_at) > recent) {
+        pending++;
+        jobs.push(announce(supabase, HAIRDRESSER, booking));
+      }
     }
 
-    // Immediately return response
-    return new Response(JSON.stringify({ 
-      success: true,
-      processing: pendingBookings.length,
-      message: `Processing ${pendingBookings.length} notifications in the background`
-    }), {
+    // Respond straight away and keep sending in the background where that is possible
+    const all = Promise.allSettled(jobs);
+    if (typeof EdgeRuntime !== "undefined") {
+      EdgeRuntime.waitUntil(all);
+    } else {
+      await all;
+    }
+
+    return new Response(JSON.stringify({ success: true, processing: pending }), {
       status: 200,
-      headers: {
-        "Content-Type": "application/json",
-        ...corsHeaders,
-      },
+      headers: { "Content-Type": "application/json", ...corsHeaders },
     });
   } catch (error: any) {
     console.error("[process-booking-notifications] Error in function:", error);
-    return new Response(
-      JSON.stringify({ success: false, error: error.message }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      }
-    );
+    return new Response(JSON.stringify({ success: false, error: error.message }), {
+      status: 500,
+      headers: { "Content-Type": "application/json", ...corsHeaders },
+    });
   }
 };
 
-// Helper function to process a single booking notification
-async function processBooking(booking: any, supabase: any) {
-  const salonOwnerEmail = booking.salon?.owner?.email;
-  const salonOwnerName = booking.salon?.owner?.full_name;
-  const salonName = booking.salon?.name;
-
-  if (!salonOwnerEmail) {
-    console.error(`[process-booking-notifications] No salon owner email found for booking ${booking.id}`);
-    return {
-      booking_id: booking.id,
-      status: "error",
-      message: "No salon owner email found"
-    };
+// Record the email, send it, and take the record back if the send fails
+async function announce(supabase: any, type: string, booking: any) {
+  const recipient = type === SALON ? booking.salon?.owner : booking.hairdresser;
+  if (!recipient?.email) {
+    console.error(`[process-booking-notifications] No ${type} email address for booking ${booking.id}`);
+    return;
   }
 
-  console.log(`[process-booking-notifications] Processing booking ${booking.id} for salon ${salonName}`);
-  
-  // Send the email
-  const formatDay = (day: string) =>
-    new Date(day).toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' });
-  const formattedDate = booking.booking_date_to
-    ? `${formatDay(booking.booking_date)} to ${formatDay(booking.booking_date_to)}`
-    : formatDay(booking.booking_date);
-  const amount = (booking.payment_amount / 100).toFixed(2);
+  // Every week of a repeat booking is covered by the one email
+  let weeks = [booking];
+  if (booking.group_id) {
+    const { data, error } = await supabase
+      .from("bookings")
+      .select("id, booking_date, payment_amount, service_fee")
+      .eq("group_id", booking.group_id)
+      .eq("status", "confirmed")
+      .order("booking_date", { ascending: true });
+    if (error) throw new Error(`Group lookup failed: ${error.message}`);
+    if (data.length > 0) weeks = data;
+  }
+
+  const rows = weeks.map((week) => ({
+    booking_id: week.id,
+    notification_type: type,
+    recipient_email: recipient.email,
+    recipient_name: recipient.full_name,
+  }));
+  // The lead booking is the claim: if it is already recorded, another run has it
+  const { error: claimError } = await supabase.from("email_notifications").insert(rows[0]);
+  if (claimError) {
+    if (claimError.code !== "23505") console.error("[process-booking-notifications] Claim failed:", claimError);
+    return;
+  }
+  if (rows.length > 1) {
+    await supabase.from("email_notifications").upsert(rows.slice(1), {
+      onConflict: "booking_id,notification_type",
+      ignoreDuplicates: true,
+    });
+  }
 
   try {
-    const emailResponse = await resend.emails.send({
+    const message = type === SALON ? salonEmail(booking, weeks) : hairdresserEmail(booking, weeks);
+    const { error } = await resend.emails.send({
       from: "HairSalon <send@info.prisma-innovation.com>",
-      to: [salonOwnerEmail],
-      subject: `New Booking Confirmed: ${salonName}`,
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h2 style="color: #4CAF50;">New Booking Confirmation</h2>
-          <p>Hello ${escapeHtml(salonOwnerName || 'Salon Owner')},</p>
-          <p>You have received a new booking for your salon.</p>
-          
-          <div style="background-color: #f9f9f9; padding: 15px; border-radius: 5px; margin: 20px 0;">
-            <h3 style="margin-top: 0;">Booking Details</h3>
-            <p><strong>Salon:</strong> ${escapeHtml(salonName)}</p>
-            <p><strong>Dates:</strong> ${formattedDate}</p>
-            ${booking.booking_time ? `<p><strong>Time:</strong> ${booking.booking_time}</p>` : ''}
-            <p><strong>Amount:</strong> £${amount}</p>
-            <p><strong>Reference:</strong> ${booking.reference}</p>
-          </div>
-          
-          <p>A conversation has been started with the hairdresser. You can respond to them in the messaging section of your dashboard.</p>
-          <p>Thank you for using our platform!</p>
-          <p>Best regards,<br>The HairSalon Team</p>
-        </div>
-      `,
+      to: [recipient.email],
+      ...message,
     });
-
-    // Don't record a rejected email as sent, so the next run tries again
-    if (emailResponse.error) {
-      throw new Error(emailResponse.error.message);
-    }
-
-    console.log(`[process-booking-notifications] Email sent for booking ${booking.id}, response:`, emailResponse);
-
-    // Record the notification
-    const { data: notificationData, error: notificationError } = await supabase
-      .from('email_notifications')
-      .insert({
-        booking_id: booking.id,
-        notification_type: 'booking_confirmation',
-        recipient_email: salonOwnerEmail,
-        recipient_name: salonOwnerName,
-      })
-      .select();
-
-    if (notificationError) {
-      console.error(`[process-booking-notifications] Failed to record notification: ${notificationError.message}`);
-      return {
-        booking_id: booking.id,
-        status: "partial_success",
-        message: "Email sent but notification record failed",
-        email_id: emailResponse.id
-      };
-    }
-
-    console.log(`[process-booking-notifications] Successfully processed booking ${booking.id}`);
-    return {
-      booking_id: booking.id,
-      status: "success",
-      notification_id: notificationData?.[0]?.id,
-      email_id: emailResponse.id
-    };
+    if (error) throw new Error(error.message);
   } catch (error) {
-    console.error(`[process-booking-notifications] Error sending email for booking ${booking.id}:`, error);
-    return {
-      booking_id: booking.id,
-      status: "error",
-      message: error.message
-    };
+    console.error(`[process-booking-notifications] ${type} email failed for ${booking.id}:`, error);
+    // Release the claim so the next run tries again
+    await supabase
+      .from("email_notifications")
+      .delete()
+      .in("booking_id", weeks.map((week) => week.id))
+      .eq("notification_type", type);
   }
+}
+
+function datesOf(booking: any, weeks: any[]) {
+  return weeks.length > 1
+    ? weeks.map((week) => formatDay(week.booking_date)).join(", ")
+    : booking.start_hour !== null && booking.start_hour !== undefined
+      ? `${formatDay(booking.booking_date)}, ${booking.start_hour}:00 to ${booking.end_hour}:00`
+      : booking.booking_date_to
+        ? `${formatDay(booking.booking_date)} to ${formatDay(booking.booking_date_to)}`
+        : formatDay(booking.booking_date);
+}
+
+function salonEmail(booking: any, weeks: any[]) {
+  const total = weeks.reduce((sum, week) => sum + week.payment_amount, 0);
+  const owner = booking.salon?.owner;
+  return {
+    subject: `New Booking Confirmed: ${booking.salon?.name}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #4CAF50;">New Booking Confirmation</h2>
+        <p>Hello ${escapeHtml(owner?.full_name || "Salon Owner")},</p>
+        <p>You have received a new booking for your salon.</p>
+
+        <div style="background-color: #f9f9f9; padding: 15px; border-radius: 5px; margin: 20px 0;">
+          <h3 style="margin-top: 0;">Booking Details</h3>
+          <p><strong>Salon:</strong> ${escapeHtml(booking.salon?.name)}</p>
+          <p><strong>Dates:</strong> ${escapeHtml(datesOf(booking, weeks))}</p>
+          ${booking.booking_time ? `<p><strong>Time:</strong> ${escapeHtml(booking.booking_time)}</p>` : ""}
+          <p><strong>Amount:</strong> £${(total / 100).toFixed(2)}</p>
+          <p><strong>Reference:</strong> ${escapeHtml(booking.reference)}</p>
+        </div>
+
+        <p>A conversation has been started with the hairdresser. You can respond to them in the messaging section of your dashboard.</p>
+        <p>Best regards,<br>The HairSalon Team</p>
+      </div>
+    `,
+  };
+}
+
+function hairdresserEmail(booking: any, weeks: any[]) {
+  // What they paid: the day rate plus the service fee. Older bookings did not store the fee.
+  const paid = weeks.reduce(
+    (sum, week) => sum + week.payment_amount + (week.service_fee ?? Math.round(week.payment_amount * 0.1)),
+    0
+  );
+  const description = weeks.length > 1
+    ? `${weeks.length} weekly bookings: ${datesOf(booking, weeks)}`
+    : datesOf(booking, weeks);
+  return {
+    subject: "Booking Confirmation - HairSalon",
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #4CAF50;">Booking Successful!</h2>
+        <p>Hello ${escapeHtml(booking.hairdresser?.full_name || "valued customer")},</p>
+        <p>Thank you for your booking. Your payment has been completed successfully.</p>
+
+        <div style="background-color: #f9f9f9; padding: 15px; border-radius: 5px; margin: 20px 0;">
+          <h3 style="margin-top: 0;">Booking Details</h3>
+          <p><strong>Salon:</strong> ${escapeHtml(booking.salon?.name || "Salon")}</p>
+          <p><strong>Amount:</strong> £${(paid / 100).toFixed(2)}</p>
+          <p><strong>Dates:</strong> ${escapeHtml(description)}</p>
+          ${booking.payment_intent_id ? `<p><strong>Transaction ID:</strong> ${escapeHtml(booking.payment_intent_id)}</p>` : ""}
+          <p><strong>Booked on:</strong> ${formatDay(booking.created_at)}</p>
+          <p><strong>Reference:</strong> ${escapeHtml(booking.reference)}</p>
+        </div>
+
+        <p>A conversation with the salon owner has been started automatically. You can contact them directly through the messaging system in your dashboard.</p>
+        <p>Best regards,<br>The HairSalon Team</p>
+      </div>
+    `,
+  };
 }
 
 serve(handler);

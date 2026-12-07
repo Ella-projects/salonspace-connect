@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import BookingModal from "@/components/BookingModal";
 import SalonDetailsDialog from "@/components/SalonDetailsDialog";
 import { useToast } from "@/hooks/use-toast";
-import { getAllSalons, Salon } from "@/lib/supabase";
+import { getAllSalons, getSalonRatings, Salon, SalonRating } from "@/lib/supabase";
+import RatingStars from "@/components/RatingStars";
 import {
   Carousel,
   CarouselContent,
@@ -25,6 +26,10 @@ export default function SearchPage() {
     name: string, 
     ownerId: string, 
     price?: number,
+    weeklyRate?: number | null,
+    hourlyRate?: number | null,
+    openHour?: number | null,
+    closeHour?: number | null,
     availabilityFrom?: string | null,
     availabilityTo?: string | null
   } | null>(null);
@@ -34,8 +39,13 @@ export default function SearchPage() {
   const [salonSpaces, setSalonSpaces] = useState<Salon[]>([]);
   const [filteredSalons, setFilteredSalons] = useState<Salon[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [ratings, setRatings] = useState<Record<string, SalonRating>>({});
   const navigate = useNavigate();
   const { toast } = useToast();
+
+  useEffect(() => {
+    getSalonRatings().then(setRatings);
+  }, []);
 
   useEffect(() => {
     const fetchSalons = async () => {
@@ -134,6 +144,10 @@ export default function SearchPage() {
       name: salon.name,
       ownerId: salon.owner_id,
       price: salon.daily_rate,
+      weeklyRate: salon.weekly_rate,
+      hourlyRate: salon.hourly_rate,
+      openHour: salon.open_hour,
+      closeHour: salon.close_hour,
       availabilityFrom: salon.availability_date_from,
       availabilityTo: salon.availability_date_to
     });
@@ -164,7 +178,7 @@ export default function SearchPage() {
       name: salon.name,
       location: `${salon.address}, ${salon.city}`,
       price: salon.daily_rate,
-      displayPrice: `£${(salon.daily_rate / 100).toFixed(2)}/day`,
+      displayPrice: `£${(salon.daily_rate / 100).toFixed(2)}/day${salon.weekly_rate ? `, £${(salon.weekly_rate / 100).toFixed(2)}/week` : ""}${salon.hourly_rate ? `, £${(salon.hourly_rate / 100).toFixed(2)}/hour` : ""}`,
       image: salon.photos?.length ? salon.photos[0].url : "https://placehold.co/600x400/e9ecef/495057?text=Salon+Space",
       photos: salon.photos || [],
       description: salon.description || "No description available.",
@@ -292,6 +306,12 @@ export default function SearchPage() {
                       <h3 className="font-medium text-lg">{salon.name}</h3>
                       <div className="shrink-0 pl-3 text-sm tabular-nums">
                         £{(salon.daily_rate / 100).toFixed(2)} a day
+                        {salon.weekly_rate ? (
+                          <p className="text-xs text-muted-foreground">£{(salon.weekly_rate / 100).toFixed(2)} a week</p>
+                        ) : null}
+                        {salon.hourly_rate ? (
+                          <p className="text-xs text-muted-foreground">£{(salon.hourly_rate / 100).toFixed(2)} an hour</p>
+                        ) : null}
                       </div>
                     </div>
                     <div className="flex items-center text-sm text-muted-foreground mb-3">
@@ -301,6 +321,15 @@ export default function SearchPage() {
                     <p className="text-sm text-muted-foreground">
                       {salon.spaces} {salon.spaces === 1 ? "chair" : "chairs"}
                     </p>
+                    {ratings[salon.id] && (
+                      <div className="mt-2 flex items-center gap-2 text-sm">
+                        <RatingStars value={ratings[salon.id].average} />
+                        <span className="tabular-nums text-muted-foreground">
+                          {ratings[salon.id].average.toFixed(1)} ({ratings[salon.id].count}{" "}
+                          {ratings[salon.id].count === 1 ? "review" : "reviews"})
+                        </span>
+                      </div>
+                    )}
                     <div className="grid grid-cols-2 gap-2 mt-4">
                       <Button 
                         variant="outline" 
@@ -336,6 +365,10 @@ export default function SearchPage() {
           salonId={selectedSalon.id}
           salonOwnerId={selectedSalon.ownerId}
           price={selectedSalon.price}
+          weeklyRate={selectedSalon.weeklyRate}
+          hourlyRate={selectedSalon.hourlyRate}
+          openHour={selectedSalon.openHour}
+          closeHour={selectedSalon.closeHour}
           availabilityFrom={selectedSalon.availabilityFrom}
           availabilityTo={selectedSalon.availabilityTo}
         />

@@ -214,3 +214,14 @@ export async function getFullDays(salonId: string, from: string, to: string): Pr
   }
   return data as string[];
 }
+
+// Hours of one day with no chair left (0 to 23)
+export async function getTakenHours(salonId: string, day: string): Promise<number[]> {
+  const { data, error } = await (supabase as any).rpc('taken_hours', { p_salon_id: salonId, p_day: day });
+  if (error) {
+    // The server still refuses taken hours, so the form works without the greying
+    console.error('Error fetching taken hours:', error);
+    return [];
+  }
+  return data as number[];
+}

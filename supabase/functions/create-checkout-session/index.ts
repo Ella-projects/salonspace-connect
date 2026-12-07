@@ -1,5 +1,6 @@
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { priceFor } from "../_shared/pricing.ts";
 import Stripe from "https://esm.sh/stripe@14.21.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
@@ -78,7 +79,7 @@ serve(async (req) => {
 
     const { data: salon, error: salonError } = await supabase
       .from("salons")
-      .select("owner_id, daily_rate, availability_date_from, availability_date_to")
+      .select("owner_id, daily_rate, weekly_rate, hourly_rate, open_hour, close_hour, availability_date_from, availability_date_to")
       .eq("id", salonId)
       .maybeSingle();
     if (salonError) throw new Error(`Salon lookup failed: ${salonError.message}`);
@@ -117,20 +118,79 @@ serve(async (req) => {
       return reject("Those dates are outside the salon's availability. Please choose different dates.");
     }
 
-    // Don't take payment for dates that are already full
-    const { data: available, error: availabilityError } = await supabase.rpc("dates_available", {
-      p_salon_id: salonId,
-      p_from: dateRange.from,
-      p_to: dateRange.to,
-    });
-    if (availabilityError) {
-      throw new Error(`Availability check failed: ${availabilityError.message}`);
-    }
-    if (!available) {
-      return reject("Those dates are fully booked. Please choose different dates.");
+    // Hourly bookings: one day, from a start hour to an end hour (24 hour clock, UK time)
+    const startHour = dateRange.startHour;
+    const endHour = dateRange.endHour;
+    const isHourly = startHour !== undefined || endHour !== undefined;
+    if (isHourly) {
+      if (!Number.isInteger(startHour) || !Number.isInteger(endHour) || startHour >= endHour) {
+        return reject("Choose a start and end hour");
+      }
+      if (dayCount !== 1 || (dateRange.repeatWeeks ?? 1) !== 1) {
+        return reject("Hourly bookings are for one day");
+      }
+      if (!salon.hourly_rate || startHour < salon.open_hour || endHour > salon.close_hour) {
+        return reject("Those hours are outside the salon's opening hours");
+      }
+      if (dateRange.from === today) {
+        const hourNow = Number(
+          new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", hourCycle: "h23" }).format(new Date())
+        );
+        if (startHour <= hourNow) return reject("That start time has already passed. Choose a later hour.");
+      }
+      const { data: free, error: freeError } = await supabase.rpc("hours_available", {
+        p_salon_id: salonId,
+        p_day: dateRange.from,
+        p_start: startHour,
+        p_end: endHour,
+      });
+      if (freeError) throw new Error(`Availability check failed: ${freeError.message}`);
+      if (!free) return reject("Those hours are fully booked. Please choose different hours.");
+    } else {
+      // Don't take payment for dates that are already full
+      const { data: available, error: availabilityError } = await supabase.rpc("dates_available", {
+        p_salon_id: salonId,
+        p_from: dateRange.from,
+        p_to: dateRange.to,
+      });
+      if (availabilityError) {
+        throw new Error(`Availability check failed: ${availabilityError.message}`);
+      }
+      if (!available) {
+        return reject("Those dates are fully booked. Please choose different dates.");
+      }
     }
 
-    const amount = salon.daily_rate * dayCount;
+    // Repeat bookings: the same weekday for several weeks, one day each, paid together
+    const repeatWeeks = dateRange.repeatWeeks === undefined ? 1 : dateRange.repeatWeeks;
+    if (!Number.isInteger(repeatWeeks) || repeatWeeks < 1 || repeatWeeks > 12) {
+      return reject("Choose between 1 and 12 weeks");
+    }
+    if (repeatWeeks > 1) {
+      if (dayCount !== 1) return reject("Repeat bookings are one day each week");
+      const days = Array.from({ length: repeatWeeks }, (_, week) =>
+        new Date(Date.parse(dateRange.from) + week * 7 * 86_400_000).toISOString().slice(0, 10)
+      );
+      if (closes && days[days.length - 1] > closes) {
+        return reject("The last week is outside the salon's availability. Choose fewer weeks.");
+      }
+      for (const day of days.slice(1)) {
+        const { data: free, error: freeError } = await supabase.rpc("dates_available", {
+          p_salon_id: salonId,
+          p_from: day,
+          p_to: day,
+        });
+        if (freeError) throw new Error(`Availability check failed: ${freeError.message}`);
+        if (!free) return reject(`${day} is fully booked. Choose different dates.`);
+      }
+    }
+
+    // Each week is charged at the day rate; the fee is worked out per booking
+    const unitAmount = isHourly
+      ? salon.hourly_rate * (endHour - startHour)
+      : repeatWeeks > 1 ? salon.daily_rate : priceFor(dayCount, salon.daily_rate, salon.weekly_rate);
+    const feeEach = Math.round(unitAmount * 0.1);
+    const amount = unitAmount * repeatWeeks;
     const currency = "GBP";
 
     // Initialize Stripe with the secret key
@@ -139,7 +199,7 @@ serve(async (req) => {
     });
 
     // Calculate application fee (10% of the amount)
-    const applicationFeeAmount = Math.round(amount * 0.1);
+    const applicationFeeAmount = feeEach * repeatWeeks;
     
     // IMPORTANT: The salon owner receives the full 'amount' 
     // The hairdresser pays the original amount plus the application fee
@@ -156,7 +216,13 @@ serve(async (req) => {
     let productName = "Salon Booking";
     let productDescription = "Salon space rental";
 
-    if (dayCount > 1) {
+    if (isHourly) {
+      productName = `Salon Booking (${endHour - startHour} hour${endHour - startHour > 1 ? "s" : ""})`;
+      productDescription = `Salon space rental on ${dateRange.from}, ${startHour}:00 to ${endHour}:00`;
+    } else if (repeatWeeks > 1) {
+      productName = `Salon Booking (${repeatWeeks} weekly bookings)`;
+      productDescription = `Salon space rental every week from ${dateRange.from}, ${repeatWeeks} times`;
+    } else if (dayCount > 1) {
       productName = `Salon Booking (${dayCount} day${dayCount > 1 ? 's' : ''})`;
       productDescription = `Salon space rental from ${dateRange.from} to ${dateRange.to}`;
       console.log(`[Stripe Checkout] Date range booking details:`, { productName, productDescription });
@@ -205,7 +271,10 @@ serve(async (req) => {
           hairdresser_id: user.id,
           date_from: dateRange.from,
           date_to: dateRange.to,
-          salon_amount: amount.toString()
+          salon_amount: unitAmount.toString(), // for each booking
+          service_fee: feeEach.toString(), // for each booking
+          repeat_weeks: repeatWeeks.toString(),
+          ...(isHourly ? { start_hour: startHour.toString(), end_hour: endHour.toString() } : {})
         }
       }
     );

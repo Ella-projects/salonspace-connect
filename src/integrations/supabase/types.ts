@@ -14,6 +14,8 @@ export type Database = {
           booking_date: string
           booking_date_to: string | null
           booking_time: string | null
+          start_hour: number | null
+          end_hour: number | null
           created_at: string | null
           hairdresser_id: string
           id: string
@@ -32,6 +34,8 @@ export type Database = {
           booking_date: string
           booking_date_to?: string | null
           booking_time?: string | null
+          start_hour?: number | null
+          end_hour?: number | null
           created_at?: string | null
           hairdresser_id: string
           id?: string
@@ -50,6 +54,8 @@ export type Database = {
           booking_date?: string
           booking_date_to?: string | null
           booking_time?: string | null
+          start_hour?: number | null
+          end_hour?: number | null
           created_at?: string | null
           hairdresser_id?: string
           id?: string
@@ -307,6 +313,10 @@ export type Database = {
       salons: {
         Row: {
           address: string
+          weekly_rate: number | null
+          hourly_rate: number | null
+          open_hour: number | null
+          close_hour: number | null
           amenities: string[]
           availability_date_from: string
           availability_date_to: string
@@ -322,6 +332,10 @@ export type Database = {
         }
         Insert: {
           address: string
+          weekly_rate?: number | null
+          hourly_rate?: number | null
+          open_hour?: number | null
+          close_hour?: number | null
           amenities?: string[]
           availability_date_from: string
           availability_date_to: string
@@ -337,6 +351,10 @@ export type Database = {
         }
         Update: {
           address?: string
+          weekly_rate?: number | null
+          hourly_rate?: number | null
+          open_hour?: number | null
+          close_hour?: number | null
           amenities?: string[]
           availability_date_from?: string
           availability_date_to?: string

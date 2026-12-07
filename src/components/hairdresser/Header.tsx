@@ -1,10 +1,10 @@
 
 import React from "react";
-import { Menu, Scissors, UserRound, LogOut, LayoutDashboard } from "lucide-react";
+import { Menu, Scissors, UserRound, LogOut, LayoutDashboard, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import ProfileMenu from "@/components/shared/ProfileMenu";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 interface HeaderProps {
   handleSignOut: () => Promise<void>;
@@ -18,10 +18,10 @@ export default function Header({ handleSignOut, fullName }: HeaderProps) {
     <div className="sticky top-0 z-30 w-full border-b bg-background">
       <div className="container mx-auto px-4 py-3">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
+          <Link to="/" className="flex items-center gap-2">
             <Scissors className="h-5 w-5 text-accent" />
             <span className="font-medium text-lg">Beauty Connect</span>
-          </div>
+          </Link>
           
           <div className="flex items-center gap-3">
             <Sheet>
@@ -39,6 +39,10 @@ export default function Header({ handleSignOut, fullName }: HeaderProps) {
                   </SheetDescription>
                 </SheetHeader>
                 <div className="mt-6 space-y-1">
+                  <Button variant="ghost" className="w-full justify-start" onClick={() => navigate("/")}>
+                    <Home className="mr-2 h-4 w-4" />
+                    Home
+                  </Button>
                   <Button variant="ghost" className="w-full justify-start" onClick={() => navigate("/hairdresser-dashboard")}>
                     <LayoutDashboard className="mr-2 h-4 w-4" />
                     Dashboard
@@ -55,6 +59,10 @@ export default function Header({ handleSignOut, fullName }: HeaderProps) {
               </SheetContent>
             </Sheet>
             
+            <Link to="/" className="hidden md:inline text-sm font-medium hover:text-accent transition-colors">
+              Home
+            </Link>
+
             <div className="hidden md:flex">
               <ProfileMenu 
                 fullName={fullName} 

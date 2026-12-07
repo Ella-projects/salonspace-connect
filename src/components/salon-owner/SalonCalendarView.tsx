@@ -102,7 +102,7 @@ export default function SalonCalendarView({ onBackClick }: { onBackClick: () => 
             <Button variant="outline" size="icon" onClick={handlePreviousMonth}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <h2 className="text-xl font-semibold">
+            <h2 className="text-xl font-medium">
               {format(currentMonth, 'MMMM yyyy')}
             </h2>
             <Button variant="outline" size="icon" onClick={handleNextMonth}>

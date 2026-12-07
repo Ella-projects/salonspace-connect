@@ -60,7 +60,7 @@ serve(async (req) => {
     // finish recording it rather than refunding again
     const { data: refunds } = await stripe.refunds.list({
       payment_intent: booking.payment_intent_id,
-      limit: 10,
+      limit: 100,
     });
     const earlier = refunds.find(
       (r) => r.metadata?.booking_id === booking.id && r.status !== "failed" && r.status !== "canceled"
@@ -73,7 +73,10 @@ serve(async (req) => {
       refundAmount = earlier.amount;
     } else {
       const intent = await stripe.paymentIntents.retrieve(booking.payment_intent_id);
-      const due = refundFor(by, hoursUntil(booking.booking_date), booking.payment_amount, intent.amount_received);
+      // What this booking cost: the day rate plus its share of the service fee
+      const amountPaid = booking.payment_amount +
+        (booking.service_fee ?? intent.amount_received - booking.payment_amount);
+      const due = refundFor(by, hoursUntil(booking.booking_date) + (booking.start_hour ?? 0), booking.payment_amount, amountPaid);
       if (due === null) return reply({ error: "This booking has already started" }, 409);
       refundAmount = due;
     }
@@ -89,8 +92,8 @@ serve(async (req) => {
         await stripe.refunds.create(
           {
             payment_intent: booking.payment_intent_id,
-            // A salon cancellation refunds the whole payment
-            ...(by === "salon" ? {} : { amount: refundAmount }),
+            // A repeat booking shares one payment, so always say how much
+            amount: refundAmount,
             reverse_transfer: true, // take the salon's share back
             refund_application_fee: by === "salon",
             metadata: { booking_id: booking.id, cancelled_by: by },
