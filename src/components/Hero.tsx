@@ -47,7 +47,7 @@ const Hero = () => (
           ))}
         </ul>
         <p className="border-t p-5 text-sm text-muted-foreground tabular-nums">
-          £45.00 a day, plus a 10% service fee
+          £45.00 a day
         </p>
       </figure>
     </div>
