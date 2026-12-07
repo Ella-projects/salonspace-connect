@@ -1,13 +1,6 @@
-
-# SalonSpace Robots.txt
+# Beauty Connect
+# Private pages carry a noindex tag, so crawlers must be able to load them to see it.
 User-agent: *
 Allow: /
 
-# Disallow private areas
-Disallow: /hairdresser
-Disallow: /salon-owner
-Disallow: /salon-listings
-Disallow: /payment/
-
-# Sitemap location
-Sitemap: https://salonspace.app/sitemap.xml
+Sitemap: https://beautyconnect.uk/sitemap.xml
