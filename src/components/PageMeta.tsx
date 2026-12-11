@@ -7,9 +7,9 @@ const SITE = "https://beautyconnect.uk";
 // Keep public/sitemap.xml in step with this list.
 const pages: Record<string, { title: string; description: string }> = {
   "/": {
-    title: "Rent a salon chair by the day | Beauty Connect",
+    title: "Beauty Connect | Rent a salon chair by the day",
     description:
-      "Hairdressers book space in other people's salons by the day. Salon owners fill their empty chairs.",
+      "Beauty Connect is where hairdressers book space in other people's salons by the day, and salon owners fill their empty chairs.",
   },
   "/search": {
     title: "Find a salon chair to rent | Beauty Connect",
