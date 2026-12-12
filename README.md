@@ -2,8 +2,6 @@
 
 Salon chairs to rent by the day. Salon owners list their space, hairdressers book and pay online.
 
-Deployed: https://prisma-innovation.com
-
 ## Run it locally
 
 ```sh

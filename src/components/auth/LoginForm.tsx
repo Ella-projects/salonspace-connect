@@ -41,29 +41,13 @@ export default function LoginForm() {
     },
   });
 
-  // Enhanced redirect logic with retry mechanism for profile loading
+  // Enhanced redirect logic: checks both profile and session
   useEffect(() => {
     // Debug output to help troubleshoot redirection
     console.log("Auth state update - Session:", !!session, "Profile:", profile);
     
-    if (session) {
-      // If we have a session but no profile yet, set up a retry mechanism
-      if (!profile) {
-        console.log("Session available but profile not loaded yet");
-        
-        // Use a shorter timeout to check again for the profile
-        const checkProfileTimeout = setTimeout(() => {
-          console.log("Checking profile again...");
-          // This will re-trigger the useEffect when session is still available
-          if (session) {
-            console.log("Session still available, refreshing auth check");
-          }
-        }, 500); // Check every 500ms
-        
-        return () => clearTimeout(checkProfileTimeout);
-      }
-      
-      console.log("Profile loaded, redirecting based on role:", profile.role);
+    if (session && profile) {
+      console.log("Redirecting based on role:", profile.role);
       
       if (profile.role === "salon_owner") {
         navigate("/salon-owner", { replace: true });
@@ -79,11 +63,6 @@ export default function LoginForm() {
         });
       } else {
         console.warn("Unknown user role:", profile.role);
-        toast({
-          title: "Login successful",
-          description: "However, we couldn't determine your user role. Please contact support.",
-          variant: "destructive",
-        });
       }
     }
   }, [profile, session, navigate, toast]);
@@ -99,44 +78,18 @@ export default function LoginForm() {
       if (error) {
         console.error("Login error:", error.message);
         setError(error.message);
-        toast({
-          title: "Login failed",
-          description: error.message,
-          variant: "destructive",
-        });
-        setIsLoading(false);
         return;
       }
 
       // Auth was successful - now we wait for the profile to be loaded
       // The redirection will happen in the useEffect above
       console.log("Login successful, waiting for profile to be set");
-      toast({
-        title: "Login successful",
-        description: "Redirecting to your dashboard...",
-      });
       
       // No need to manually navigate here as the useEffect will handle it
-      // However, let's set a timeout to ensure we're not stuck in loading state forever
-      setTimeout(() => {
-        if (isLoading) {
-          console.log("Still loading after 5 seconds, resetting loading state");
-          setIsLoading(false);
-          
-          // If we're still on the login page after 5 seconds, show a helpful message
-          if (window.location.pathname.includes("/auth/login")) {
-            toast({
-              title: "Login may have succeeded",
-              description: "If you're not redirected, please try refreshing the page or logging in again.",
-              duration: 8000,
-            });
-          }
-        }
-      }, 5000);
-      
     } catch (err: any) {
       console.error("Unexpected login error:", err);
       setError(err.message || "An unexpected error occurred");
+    } finally {
       setIsLoading(false);
     }
   };
