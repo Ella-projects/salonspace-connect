@@ -3,8 +3,13 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
-const SUPABASE_URL = "https://xnjxwckdoluojvvlrcjx.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_3DxIluX1hXSsqu3YetKx9w_Tg6-WgUJ";
+// Set per environment (see .env.example). Live and test use different Supabase projects.
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+
+if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
+  throw new Error("Missing VITE_SUPABASE_URL or VITE_SUPABASE_PUBLISHABLE_KEY. Copy .env.example to .env.local and fill them in.");
+}
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
