@@ -2,13 +2,15 @@
 import React, { useState, useEffect } from "react";
 import BookedDocuments from "@/components/BookedDocuments";
 import CancelBookingButton, { canCancel } from "@/components/CancelBookingButton";
-import { getHairdresserBookings } from "@/lib/supabase";
+import { getHairdresserBookings, getReviewedBookingIds } from "@/lib/supabase";
+import ReviewButton from "@/components/hairdresser/ReviewButton";
 import { formatBookingDates, formatBookingDuration } from "@/lib/bookingDates";
 import { format, isToday, isTomorrow, parseISO } from "date-fns";
 
 export default function UpcomingBookings() {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [reviewed, setReviewed] = useState<string[]>([]);
   const [showDocumentsFor, setShowDocumentsFor] = useState<string | null>(null);
 
   useEffect(() => {
@@ -17,6 +19,7 @@ export default function UpcomingBookings() {
         const data = await getHairdresserBookings();
         console.log("Fetched bookings:", data);
         setBookings(data);
+        setReviewed(await getReviewedBookingIds());
       } catch (error) {
         console.error("Error fetching bookings:", error);
       } finally {
@@ -85,6 +88,22 @@ export default function UpcomingBookings() {
               )}
             </div>
           )}
+          {booking.status === "confirmed" &&
+            (booking.booking_date_to || booking.booking_date) < format(new Date(), "yyyy-MM-dd") && (
+              <div className="col-span-2">
+                {reviewed.includes(booking.id) ? (
+                  <p className="text-sm text-muted-foreground">Reviewed</p>
+                ) : (
+                  <ReviewButton
+                    bookingId={booking.id}
+                    salonId={booking.salon_id}
+                    salonName={booking.salon?.name || "this salon"}
+                    hairdresserId={booking.hairdresser_id}
+                    onReviewed={() => setReviewed((ids) => [...ids, booking.id])}
+                  />
+                )}
+              </div>
+            )}
           {canCancel(booking) && (
             <div className="col-span-2">
               <CancelBookingButton

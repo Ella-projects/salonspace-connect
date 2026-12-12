@@ -22,7 +22,7 @@ const steps = [
 const HowItWorks = () => (
   <section id="how-it-works" className="px-4 sm:px-6 py-16 md:py-24">
     <div className="container mx-auto max-w-6xl">
-      <h2 className="text-3xl font-display font-medium mb-12">How Beauty Connect works</h2>
+      <h2 className="text-3xl font-display font-medium text-center mb-12">How Beauty Connect works</h2>
       <div className="space-y-12 md:space-y-16">
         {steps.map((step, index) => (
           <div
@@ -31,10 +31,10 @@ const HowItWorks = () => (
               index % 2 === 0 ? 'lg:flex-row' : 'lg:flex-row-reverse'
             }`}
           >
-            <div className="w-full lg:w-1/2">
+            <div className="w-full lg:w-1/2 text-center lg:text-left">
               <p className="text-sm text-muted-foreground tabular-nums mb-2">Step {index + 1}</p>
               <h3 className="text-2xl font-medium mb-2">{step.title}</h3>
-              <p className="text-muted-foreground max-w-md">{step.description}</p>
+              <p className="text-muted-foreground max-w-md mx-auto lg:mx-0">{step.description}</p>
             </div>
             <div className="w-full lg:w-1/2 aspect-video overflow-hidden rounded-2xl border">
               <img src={step.image} alt="" className="h-full w-full object-cover" loading="lazy" />

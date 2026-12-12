@@ -80,6 +80,10 @@ export function useSalonForm() {
         address: values.address,
         city: values.city,
         dailyRate: values.dailyRate, // No multiplication here, handled in createSalon
+        weeklyRate: values.weeklyRate,
+        hourlyRate: values.hourlyRate,
+        openHour: values.openHour,
+        closeHour: values.closeHour,
         spaces: values.spaces,
         description: values.description,
         amenities: values.amenities,
@@ -99,6 +103,11 @@ export function useSalonForm() {
       }
 
       const salon = result.data;
+
+      // Tell hairdressers who asked for alerts in this city. A failure here must not hold up the listing.
+      supabase.functions
+        .invoke("notify-new-salon", { body: { salonId: salon.id } })
+        .then(({ error }) => error && console.error("Alert emails failed:", error));
 
       if (salonPhotos.length > 0) {
         let uploadedCount = 0;

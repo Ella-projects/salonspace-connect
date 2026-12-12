@@ -10,6 +10,10 @@ export interface SalonFormValues {
   address: string;
   city: string;
   dailyRate: number;
+  weeklyRate?: number | null; // pounds; empty or null means no weekly price
+  hourlyRate?: number | null; // pounds an hour; with openHour and closeHour, or none of them
+  openHour?: number | null;
+  closeHour?: number | null;
   spaces: number;
   description: string;
   amenities?: string[];
@@ -32,6 +36,10 @@ export async function createSalon(salon: SalonFormValues, ownerId: string): Prom
         address: salon.address,
         city: salon.city,
         daily_rate: salon.dailyRate * 100, // Convert to cents
+        weekly_rate: salon.weeklyRate ? Math.round(salon.weeklyRate * 100) : null,
+        hourly_rate: salon.hourlyRate ? Math.round(salon.hourlyRate * 100) : null,
+        open_hour: salon.hourlyRate ? salon.openHour : null,
+        close_hour: salon.hourlyRate ? salon.closeHour : null,
         spaces: salon.spaces,
         description: salon.description,
         amenities: salon.amenities ?? [],
@@ -165,6 +173,13 @@ export async function updateSalon(salonId: string, updates: Partial<SalonFormVal
     if (updates.address !== undefined) updateData.address = updates.address;
     if (updates.city !== undefined) updateData.city = updates.city;
     if (updates.dailyRate !== undefined) updateData.daily_rate = updates.dailyRate * 100; // Convert to cents
+    if (updates.weeklyRate !== undefined) updateData.weekly_rate = updates.weeklyRate ? Math.round(updates.weeklyRate * 100) : null;
+    if (updates.hourlyRate !== undefined) {
+      // The three hourly settings are all set or all empty
+      updateData.hourly_rate = updates.hourlyRate ? Math.round(updates.hourlyRate * 100) : null;
+      updateData.open_hour = updates.hourlyRate ? updates.openHour : null;
+      updateData.close_hour = updates.hourlyRate ? updates.closeHour : null;
+    }
     if (updates.spaces !== undefined) updateData.spaces = updates.spaces;
     if (updates.description !== undefined) updateData.description = updates.description;
     if (updates.amenities !== undefined) updateData.amenities = updates.amenities;

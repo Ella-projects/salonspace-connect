@@ -10,6 +10,7 @@ import LoadingState from "@/components/shared/LoadingState";
 // Import hairdresser components
 import Header from "@/components/hairdresser/Header";
 import SalonSpaces from "@/components/hairdresser/SalonSpaces";
+import AlertsCard from "@/components/hairdresser/AlertsCard";
 import MessagingPanel from "@/components/messaging/MessagingPanel";
 
 export default function HairdresserDashboard() {
@@ -55,6 +56,7 @@ export default function HairdresserDashboard() {
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
               <TabsList className="mb-6">
                 <TabsTrigger value="spaces">Bookings</TabsTrigger>
+                <TabsTrigger value="alerts">Alerts</TabsTrigger>
                 <TabsTrigger value="messages">Messages</TabsTrigger>
               </TabsList>
               
@@ -62,6 +64,10 @@ export default function HairdresserDashboard() {
                 <SalonSpaces />
               </TabsContent>
               
+              <TabsContent value="alerts" className="mt-0">
+                <AlertsCard userId={profile.id} />
+              </TabsContent>
+
               <TabsContent value="messages" className="mt-0">
                 <MessagingPanel />
               </TabsContent>

@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { DateRangePicker } from "@/components/DateRangePicker";
 import { Switch } from "@/components/ui/switch";
 import { AmenityPicker } from "@/components/salon/AmenityPicker";
+import { hourLabel } from "@/lib/hours";
 import {
   Form,
   FormControl,
@@ -20,15 +21,39 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 
+const optionalNumber = (message: string, min = 0) =>
+  z.preprocess(
+    (value) => (value === "" || value === null ? undefined : value),
+    z.coerce.number().min(min, message).optional()
+  );
+
 export const salonFormSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   address: z.string().min(5, "Address must be at least 5 characters"),
   city: z.string().min(2, "City must be at least 2 characters"),
   dailyRate: z.coerce.number().min(1, "Rate must be at least £1"),
+  // Optional: left empty means no weekly price
+  weeklyRate: z.preprocess(
+    (value) => (value === "" || value === null ? undefined : value),
+    z.coerce.number().min(1, "Rate must be at least £1").optional()
+  ),
+  // Optional: an hourly rate needs opening and closing hours
+  hourlyRate: optionalNumber("Rate must be at least £1", 1),
+  openHour: optionalNumber("Choose an opening hour"),
+  closeHour: optionalNumber("Choose a closing hour"),
   spaces: z.coerce.number().min(1, "Must have at least 1 chair"),
   description: z.string().min(10, "Description must be at least 10 characters"),
   hasAvailability: z.boolean().default(true),
   amenities: z.array(z.string()).default([]),
+}).superRefine((values, context) => {
+  const { hourlyRate, openHour, closeHour } = values;
+  if (hourlyRate === undefined && openHour === undefined && closeHour === undefined) return;
+  if (hourlyRate === undefined) {
+    context.addIssue({ code: "custom", path: ["hourlyRate"], message: "Enter the hourly rate" });
+  }
+  if (openHour === undefined || closeHour === undefined || openHour >= closeHour) {
+    context.addIssue({ code: "custom", path: ["closeHour"], message: "Choose an opening hour before the closing hour" });
+  }
 });
 
 export type SalonFormValues = z.infer<typeof salonFormSchema>;
@@ -158,6 +183,32 @@ export function SalonForm({
               )}
             />
             
+            <FormField
+              control={form.control}
+              name="weeklyRate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Weekly rate (£, optional)</FormLabel>
+                  <div className="relative">
+                    <PoundSterling className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                    <FormControl>
+                      <Input
+                        type="number"
+                        placeholder="0.00"
+                        className="pl-10"
+                        {...field}
+                        value={(field.value as number | undefined) ?? ""}
+                      />
+                    </FormControl>
+                  </div>
+                  <FormDescription>
+                    The price for each 7 days booked, if lower than 7 day rates
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
             <div>
               <FormField
                 control={form.control}
@@ -241,6 +292,57 @@ export function SalonForm({
               </FormItem>
             )}
           />
+
+          <div className="space-y-3 rounded-lg border p-3">
+            <div>
+              <p className="text-sm font-medium">Hourly bookings (optional)</p>
+              <p className="text-sm text-muted-foreground">
+                Let hairdressers book by the hour inside your opening hours
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <FormField
+                control={form.control}
+                name="hourlyRate"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Rate per hour (£)</FormLabel>
+                    <FormControl>
+                      <Input type="number" placeholder="0.00" {...field} value={(field.value as number | undefined) ?? ""} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              {(["openHour", "closeHour"] as const).map((name) => (
+                <FormField
+                  key={name}
+                  control={form.control}
+                  name={name}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{name === "openHour" ? "Opens" : "Closes"}</FormLabel>
+                      <FormControl>
+                        <select
+                          className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                          value={(field.value as number | undefined) ?? ""}
+                          onChange={(event) => field.onChange(event.target.value)}
+                        >
+                          <option value="">-</option>
+                          {Array.from({ length: name === "openHour" ? 24 : 24 }, (_, index) =>
+                            name === "openHour" ? index : index + 1
+                          ).map((hour) => (
+                            <option key={hour} value={hour}>{hourLabel(hour)}</option>
+                          ))}
+                        </select>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              ))}
+            </div>
+          </div>
 
           <FormField
             control={form.control}

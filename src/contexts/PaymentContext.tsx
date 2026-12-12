@@ -15,6 +15,9 @@ interface PaymentContextType {
       from?: string;
       to?: string;
       dayCount?: number;
+      repeatWeeks?: number;
+      startHour?: number;
+      endHour?: number;
     }
   ) => Promise<void>;
   isProcessing: boolean;
@@ -60,6 +63,9 @@ export const PaymentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       from?: string;
       to?: string;
       dayCount?: number;
+      repeatWeeks?: number;
+      startHour?: number;
+      endHour?: number;
     }
   ) => {
     try {

@@ -25,8 +25,10 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { DateRangePicker } from "@/components/DateRangePicker";
+import ReviewReplies from "@/components/salon-owner/ReviewReplies";
 import { AmenityPicker } from "@/components/salon/AmenityPicker";
 import { amenityLabel } from "@/lib/amenities";
+import { hourLabel } from "@/lib/hours";
 import { getUserSalons, updateSalon, Salon } from "@/lib/supabase";
 import { convertDateRangeForStorage } from "@/lib/supabase/utils";
 import { format } from "date-fns";
@@ -123,6 +125,10 @@ export default function SalonListingsPage() {
     const address = formData.get('address') as string;
     const city = formData.get('city') as string;
     const dailyRateStr = formData.get('price') as string;
+    const weeklyRateStr = formData.get('weekly-price') as string;
+    const hourlyRateStr = formData.get('hourly-price') as string;
+    const openHourStr = formData.get('open-hour') as string;
+    const closeHourStr = formData.get('close-hour') as string;
     const spacesStr = formData.get('chairs') as string;
     const description = formData.get('description') as string;
     const hasAvailabilityValue = formData.get('has-availability') === 'on';
@@ -136,6 +142,20 @@ export default function SalonListingsPage() {
       return;
     }
     
+    const hourlyRate = hourlyRateStr ? parseFloat(hourlyRateStr) : null;
+    const openHour = openHourStr ? parseInt(openHourStr, 10) : null;
+    const closeHour = closeHourStr ? parseInt(closeHourStr, 10) : null;
+    if (hourlyRate || openHour !== null || closeHour !== null) {
+      if (!hourlyRate || openHour === null || closeHour === null || openHour >= closeHour) {
+        toast({
+          title: "Check the hourly settings",
+          description: "Enter a rate per hour and an opening hour before the closing hour, or clear all three",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
     if (hasAvailabilityValue && (!editDateRange?.from || !editDateRange?.to)) {
       toast({
         title: "Date range required",
@@ -165,6 +185,10 @@ export default function SalonListingsPage() {
         address,
         city,
         dailyRate, // This is correct - matches SalonFormValues interface
+        weeklyRate: weeklyRateStr ? parseFloat(weeklyRateStr) : null,
+        hourlyRate,
+        openHour,
+        closeHour,
         spaces,
         description,
         amenities: editAmenities,
@@ -313,6 +337,16 @@ export default function SalonListingsPage() {
                       <PoundSterling className="h-4 w-4 text-muted-foreground mr-1" />
                       <span>£{(selectedSalon.daily_rate / 100).toFixed(2)}</span>
                     </div>
+                    {selectedSalon.weekly_rate ? (
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        £{(selectedSalon.weekly_rate / 100).toFixed(2)} for each 7 days
+                      </p>
+                    ) : null}
+                    {selectedSalon.hourly_rate ? (
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        £{(selectedSalon.hourly_rate / 100).toFixed(2)} an hour, {hourLabel(selectedSalon.open_hour!)} to {hourLabel(selectedSalon.close_hour!)}
+                      </p>
+                    ) : null}
                   </div>
                   <div>
                     <p className="text-sm font-medium">Available dates</p>
@@ -341,6 +375,8 @@ export default function SalonListingsPage() {
                   <p className="text-sm text-muted-foreground">{selectedSalon.description}</p>
                 </div>
                 
+                <ReviewReplies salonId={selectedSalon.id} />
+
                 {selectedSalon.amenities && selectedSalon.amenities.length > 0 && (
                   <div>
                     <p className="text-sm font-medium mb-2">What's included</p>
@@ -494,6 +530,22 @@ export default function SalonListingsPage() {
                     </div>
                   </div>
                   <div>
+                    <Label htmlFor="weekly-price">Weekly rate (£, optional)</Label>
+                    <div className="relative">
+                      <PoundSterling className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                      <Input
+                        id="weekly-price"
+                        name="weekly-price"
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        placeholder="0.00"
+                        className="pl-10"
+                        defaultValue={selectedSalon.weekly_rate ? (selectedSalon.weekly_rate / 100).toFixed(2) : ""}
+                      />
+                    </div>
+                  </div>
+                  <div>
                     <div className="flex items-center justify-between mb-2">
                       <Label htmlFor="has-availability" className="cursor-pointer">Availability Dates</Label>
                       <div className="flex items-center space-x-2">
@@ -536,6 +588,52 @@ export default function SalonListingsPage() {
                   </div>
                 </div>
                 
+                <div className="rounded-lg border p-3 space-y-3">
+                  <p className="text-sm font-medium">Hourly bookings (optional)</p>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div>
+                      <Label htmlFor="hourly-price">Rate per hour (£)</Label>
+                      <Input
+                        id="hourly-price"
+                        name="hourly-price"
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        placeholder="0.00"
+                        defaultValue={selectedSalon.hourly_rate ? (selectedSalon.hourly_rate / 100).toFixed(2) : ""}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="open-hour">Opens</Label>
+                      <select
+                        id="open-hour"
+                        name="open-hour"
+                        defaultValue={selectedSalon.open_hour ?? ""}
+                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                      >
+                        <option value="">-</option>
+                        {Array.from({ length: 24 }, (_, hour) => (
+                          <option key={hour} value={hour}>{hourLabel(hour)}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <Label htmlFor="close-hour">Closes</Label>
+                      <select
+                        id="close-hour"
+                        name="close-hour"
+                        defaultValue={selectedSalon.close_hour ?? ""}
+                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                      >
+                        <option value="">-</option>
+                        {Array.from({ length: 24 }, (_, index) => index + 1).map((hour) => (
+                          <option key={hour} value={hour}>{hourLabel(hour)}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
                 <div>
                   <Label htmlFor="description">Description</Label>
                   <div className="relative">

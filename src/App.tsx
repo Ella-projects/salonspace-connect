@@ -7,6 +7,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import { AuthProvider } from "./contexts/AuthContext";
 import { PaymentProvider } from "./contexts/PaymentContext";
 import { Toaster } from "./components/ui/toaster";
+import PageMeta from "./components/PageMeta";
 import LoginPage from "./pages/auth/Login";
 import SignupPage from "./pages/auth/Signup";
 import ConfirmSignupPage from "./pages/auth/ConfirmSignup";
@@ -42,6 +43,7 @@ function App() {
     <ThemeProvider defaultTheme="light" storageKey="beauty-connect-theme">
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
+          <PageMeta />
           <AuthProvider>
             <PaymentProvider>
               <Routes>

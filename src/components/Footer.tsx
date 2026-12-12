@@ -8,7 +8,7 @@ const Footer = () => {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="bg-primary text-primary-foreground overflow-hidden">
+    <footer className="bg-primary text-primary-foreground overflow-hidden text-center">
       {/* CTA Section */}
       <div className="container mx-auto px-4 sm:px-6 py-12 sm:py-16 md:py-20">
         <div className="max-w-6xl mx-auto">
@@ -42,7 +42,7 @@ const Footer = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-10 md:gap-12">
             <div className="lg:col-span-1">
               <Link to="/" className="inline-block mb-5 sm:mb-6">
-                <span className="text-xl font-display font-medium tracking-tighter">
+                <span className="text-xl font-display font-medium">
                   Beauty Connect
                 </span>
               </Link>

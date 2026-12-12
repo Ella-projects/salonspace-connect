@@ -1,7 +1,13 @@
 import { differenceInCalendarDays, eachDayOfInterval, format, isWithinInterval, parseISO, startOfDay } from "date-fns";
+import { hourRange } from "@/lib/hours";
 
 // booking_date_to is empty for a single day booking
-type BookingDays = { booking_date: string; booking_date_to?: string | null };
+type BookingDays = {
+  booking_date: string;
+  booking_date_to?: string | null;
+  start_hour?: number | null;
+  end_hour?: number | null;
+};
 
 const range = ({ booking_date, booking_date_to }: BookingDays) => ({
   start: parseISO(booking_date),
@@ -11,10 +17,17 @@ const range = ({ booking_date, booking_date_to }: BookingDays) => ({
 export function formatBookingDates(booking: BookingDays, pattern = "EEE, MMM d, yyyy") {
   const { start, end } = range(booking);
   const from = format(start, pattern);
+  if (booking.start_hour !== null && booking.start_hour !== undefined) {
+    return `${from}, ${hourRange(booking.start_hour, booking.end_hour!)}`;
+  }
   return booking.booking_date_to ? `${from} to ${format(end, pattern)}` : from;
 }
 
 export function formatBookingDuration(booking: BookingDays) {
+  if (booking.start_hour !== null && booking.start_hour !== undefined) {
+    const hours = booking.end_hour! - booking.start_hour;
+    return `${hours} ${hours === 1 ? "hour" : "hours"}`;
+  }
   const { start, end } = range(booking);
   const days = differenceInCalendarDays(end, start) + 1;
   return `${days} ${days === 1 ? "day" : "days"}`;

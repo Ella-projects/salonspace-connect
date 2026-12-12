@@ -24,6 +24,10 @@ export interface Salon {
   address: string;
   city: string;
   daily_rate: number;
+  weekly_rate?: number | null;
+  hourly_rate?: number | null;
+  open_hour?: number | null;
+  close_hour?: number | null;
   availability_date_from: string;
   availability_date_to: string;
   spaces: number;
@@ -49,6 +53,8 @@ export interface Booking {
   booking_date: string;
   booking_date_to?: string | null;
   booking_time?: string;
+  start_hour?: number | null;
+  end_hour?: number | null;
   status: 'confirmed' | 'cancelled' | 'completed' | 'pending';
   payment_amount: number;
   payment_status: 'paid' | 'pending' | 'refunded';
