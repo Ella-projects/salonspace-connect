@@ -38,6 +38,6 @@ export {
 export function getSupabaseConfig() {
   return {
     isConfigured: true,
-    url: "https://xnjxwckdoluojvvlrcjx.supabase.co",
+    url: import.meta.env.VITE_SUPABASE_URL as string,
   };
 }

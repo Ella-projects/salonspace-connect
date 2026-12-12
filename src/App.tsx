@@ -26,6 +26,7 @@ import AboutUs from "./pages/AboutUs";
 import Contact from "./pages/Contact";
 import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
+import EnvironmentBanner from "./components/EnvironmentBanner";
 import "./App.css";
 
 // Create a client
@@ -69,6 +70,7 @@ function App() {
                 <Route path="*" element={<NotFound />} />
               </Routes>
               <Toaster />
+              <EnvironmentBanner />
             </PaymentProvider>
           </AuthProvider>
         </BrowserRouter>
