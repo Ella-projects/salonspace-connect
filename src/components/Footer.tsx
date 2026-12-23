@@ -2,6 +2,7 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/hooks/use-mobile';
+import Logo from '@/components/Logo';
 
 const Footer = () => {
   const isMobile = useIsMobile();
@@ -42,9 +43,7 @@ const Footer = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-10 md:gap-12">
             <div className="lg:col-span-1">
               <Link to="/" className="inline-block mb-5 sm:mb-6">
-                <span className="text-xl font-display font-medium">
-                  Beauty Connect
-                </span>
+                <Logo onDark />
               </Link>
               <p className="text-sm sm:text-base text-primary-foreground/70 mb-6">
                 Salon chairs to rent by the day

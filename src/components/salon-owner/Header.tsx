@@ -1,7 +1,7 @@
 
 import React from "react";
 import { Button } from "@/components/ui/button";
-import { Menu, LogOut, Building, LayoutDashboard, Home } from "lucide-react";
+import { Menu, LogOut, LayoutDashboard, Home } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/sheet";
 import ProfileMenu from "@/components/shared/ProfileMenu";
 import { Link, useNavigate } from "react-router-dom";
+import Logo from '@/components/Logo';
 
 interface HeaderProps {
   handleSignOut: () => Promise<void>;
@@ -26,8 +27,7 @@ export default function Header({ handleSignOut, fullName }: HeaderProps) {
       <div className="container mx-auto px-4 py-3">
         <div className="flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
-            <Building className="h-5 w-5 text-accent" />
-            <span className="font-medium text-lg">Beauty Connect</span>
+            <Logo />
           </Link>
           
           <div className="flex items-center gap-3">
