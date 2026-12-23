@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { DateRangePicker } from "@/components/DateRangePicker";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import RateTabsList, { type RateTab } from "@/components/salon/RateTabsList";
 import { AmenityPicker } from "@/components/salon/AmenityPicker";
 import { hourLabel } from "@/lib/hours";
 import {
@@ -59,8 +60,6 @@ export const salonFormSchema = z.object({
 
 export type SalonFormValues = z.infer<typeof salonFormSchema>;
 
-type RateTab = "daily" | "weekly" | "hourly";
-
 interface SalonFormProps {
   onSubmit: (values: SalonFormValues) => void;
   dateRange: DateRange | undefined;
@@ -94,11 +93,6 @@ export function SalonForm({
   
   const [rateTab, setRateTab] = useState<RateTab>("daily");
   const [daily, weekly, hourlyRate] = form.watch(["dailyRate", "weeklyRate", "hourlyRate"]);
-  const rateTabs: { value: RateTab; label: string; rate?: number }[] = [
-    { value: "daily", label: "Daily", rate: daily },
-    { value: "weekly", label: "Weekly", rate: weekly },
-    { value: "hourly", label: "Hourly", rate: hourlyRate },
-  ];
   // An error on a hidden tab would otherwise look like the button does nothing
   const showFirstRateError = (errors: FieldErrors<SalonFormValues>) => {
     if (errors.dailyRate) setRateTab("daily");
@@ -203,16 +197,7 @@ export function SalonForm({
               <p className="text-sm text-muted-foreground">Set a day rate. Weekly and hourly rates are optional</p>
             </div>
             <Tabs value={rateTab} onValueChange={(value) => setRateTab(value as RateTab)}>
-              <TabsList className="grid h-auto w-full grid-cols-3">
-                {rateTabs.map(({ value, label, rate }) => (
-                  <TabsTrigger key={value} value={value} className="flex-col gap-0.5 py-2">
-                    <span>{label}</span>
-                    <span className="text-xs font-normal tabular-nums text-muted-foreground">
-                      {rate ? `£${rate}` : value === "daily" ? "Required" : "Optional"}
-                    </span>
-                  </TabsTrigger>
-                ))}
-              </TabsList>
+              <RateTabsList rates={{ daily, weekly, hourly: hourlyRate }} />
 
               {/* All three stay mounted so nothing typed is lost when switching */}
               <TabsContent value="daily" forceMount className="pt-2 data-[state=inactive]:hidden">
