@@ -258,7 +258,7 @@ export default function EditProfileForm({ profile, onSuccess, onCancel }: EditPr
         <div className="space-y-4">
           <h3 className="font-medium text-base">Hairstyle Photos</h3>
           <p className="text-sm text-muted-foreground">
-            Upload photos of your work to showcase your style to potential clients
+            Upload photos of your work to showcase your style to potential salons
           </p>
           
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mt-4">
