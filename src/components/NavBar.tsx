@@ -5,6 +5,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import ProfileMenu from '@/components/shared/ProfileMenu';
+import Logo from '@/components/Logo';
 
 const NavBar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -59,9 +60,7 @@ const NavBar = () => {
     >
       <div className="container mx-auto px-4 flex items-center justify-between">
         <Link to="/" className="flex items-center space-x-2 relative z-20">
-          <span className="text-lg sm:text-xl font-display font-medium">
-            Beauty Connect
-          </span>
+          <Logo />
         </Link>
 
         <nav className="hidden md:flex items-center space-x-6 lg:space-x-8">
