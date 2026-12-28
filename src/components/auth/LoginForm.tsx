@@ -143,6 +143,12 @@ export default function LoginForm() {
             )}
           />
 
+          <div className="text-right">
+            <Link to="/auth/forgot-password" className="text-sm font-medium text-accent hover:underline">
+              Forgot password?
+            </Link>
+          </div>
+
           <Button type="submit" className="w-full h-11 bg-accent hover:bg-accent/90" disabled={isLoading}>
             {isLoading ? "Logging in" : "Log in"}
           </Button>

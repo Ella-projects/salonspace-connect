@@ -149,7 +149,7 @@ async function sendEmails(admin: any, booking: any, cancelledBy: CancelledBy, re
 
   for (const person of people) {
     const { error: sendError } = await resend.emails.send({
-      from: "HairSalon <send@info.prisma-innovation.com>",
+      from: "Beauty Connect <send@info.prisma-innovation.com>",
       to: [person.email],
       subject: `Booking cancelled: ${booking.salon.name}`,
       html: `

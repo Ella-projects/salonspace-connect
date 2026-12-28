@@ -1,6 +1,7 @@
 
 import React from "react";
 import LoginForm from "@/components/auth/LoginForm";
+import Logo from "@/components/Logo";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -9,8 +10,8 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 py-8 bg-background">
-      <Link to="/" className="mb-8 text-xl font-display font-medium">
-        Beauty Connect
+      <Link to="/" className="mb-8">
+        <Logo />
       </Link>
       <div className="w-full max-w-md bg-card rounded-lg overflow-hidden border border-border/50">
         <LoginForm />

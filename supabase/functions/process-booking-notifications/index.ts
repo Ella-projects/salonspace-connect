@@ -163,7 +163,7 @@ async function announce(supabase: any, type: string, booking: any) {
   try {
     const message = type === SALON ? salonEmail(booking, weeks) : hairdresserEmail(booking, weeks);
     const { error } = await resend.emails.send({
-      from: "HairSalon <send@info.prisma-innovation.com>",
+      from: "Beauty Connect <send@info.prisma-innovation.com>",
       to: [recipient.email],
       ...message,
     });
@@ -210,7 +210,7 @@ function salonEmail(booking: any, weeks: any[]) {
         </div>
 
         <p>A conversation has been started with the hairdresser. You can respond to them in the messaging section of your dashboard.</p>
-        <p>Best regards,<br>The HairSalon Team</p>
+        <p>Best regards,<br>The Beauty Connect team</p>
       </div>
     `,
   };
@@ -226,7 +226,7 @@ function hairdresserEmail(booking: any, weeks: any[]) {
     ? `${weeks.length} weekly bookings: ${datesOf(booking, weeks)}`
     : datesOf(booking, weeks);
   return {
-    subject: "Booking Confirmation - HairSalon",
+    subject: "Booking confirmation - Beauty Connect",
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         <h2 style="color: #4CAF50;">Booking Successful!</h2>
@@ -244,7 +244,7 @@ function hairdresserEmail(booking: any, weeks: any[]) {
         </div>
 
         <p>A conversation with the salon owner has been started automatically. You can contact them directly through the messaging system in your dashboard.</p>
-        <p>Best regards,<br>The HairSalon Team</p>
+        <p>Best regards,<br>The Beauty Connect team</p>
       </div>
     `,
   };

@@ -37,9 +37,13 @@ const formSchema = z.object({
   password: z.string().min(8, {
     message: "Password must be at least 8 characters.",
   }),
+  confirmPassword: z.string(),
   role: z.enum(["salon_owner", "hairdresser"], {
     required_error: "Please select a role.",
   }),
+}).refine((values) => values.password === values.confirmPassword, {
+  path: ["confirmPassword"],
+  message: "The passwords do not match.",
 });
 
 export default function SignUpForm() {
@@ -67,12 +71,13 @@ export default function SignUpForm() {
       fullName: "",
       email: "",
       password: "",
+      confirmPassword: "",
       role: "hairdresser",
     },
   });
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    console.log("Submitting sign-up form with values:", { ...values, password: "***" });
+    console.log("Submitting sign-up form with values:", { ...values, password: "***", confirmPassword: "***" });
     
     const { error } = await signUp(values.email, values.password, {
       full_name: values.fullName,
@@ -144,6 +149,20 @@ export default function SignUpForm() {
                 <FormLabel>Password</FormLabel>
                 <FormControl>
                   <Input type="password" placeholder="At least 8 characters" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="confirmPassword"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Confirm password</FormLabel>
+                <FormControl>
+                  <Input type="password" autoComplete="new-password" placeholder="Type it again" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>

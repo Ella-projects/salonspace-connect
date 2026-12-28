@@ -11,6 +11,8 @@ import PageMeta from "./components/PageMeta";
 import LoginPage from "./pages/auth/Login";
 import SignupPage from "./pages/auth/Signup";
 import ConfirmSignupPage from "./pages/auth/ConfirmSignup";
+import ForgotPasswordPage from "./pages/auth/ForgotPassword";
+import ResetPasswordPage from "./pages/auth/ResetPassword";
 import SalonListingsPage from "./pages/SalonListingsPage";
 import SalonOwnerDashboard from "./pages/SalonOwnerDashboard";
 import SalonOwnerRedirect from "./pages/SalonOwnerRedirect";
@@ -60,6 +62,8 @@ function App() {
                 <Route path="/auth/login" element={<LoginPage />} />
                 <Route path="/auth/signup" element={<SignupPage />} />
                 <Route path="/auth/confirm-signup" element={<ConfirmSignupPage />} />
+                <Route path="/auth/forgot-password" element={<ForgotPasswordPage />} />
+                <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
                 <Route path="/sitemap" element={<SitemapPage />} />
                 <Route path="/payment/success" element={<PaymentSuccess />} />
                 <Route path="/payment/cancel" element={<PaymentCancel />} />

@@ -41,7 +41,7 @@ serve(async (req) => {
 
     const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
     const { error } = await resend.emails.send({
-      from: "HairSalon <send@info.prisma-innovation.com>",
+      from: "Beauty Connect <send@info.prisma-innovation.com>",
       to: [support],
       reply_to: email,
       subject: `Message from ${name.replace(/[\r\n]+/g, " ").slice(0, 100)}`,

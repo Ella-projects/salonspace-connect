@@ -61,7 +61,7 @@ serve(async (req) => {
     for (const { user: person } of alerts as any[]) {
       if (!person?.email) continue;
       const { error } = await resend.emails.send({
-        from: "HairSalon <send@info.prisma-innovation.com>",
+        from: "Beauty Connect <send@info.prisma-innovation.com>",
         to: [person.email],
         subject: `A new space in ${salon.city}`,
         html: `

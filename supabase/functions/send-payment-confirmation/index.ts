@@ -108,9 +108,9 @@ const handler = async (req: Request): Promise<Response> => {
         console.log("[send-payment-confirmation] Preparing to send email to hairdresser:", email);
         
         const hairdresserEmailResponse = await resend.emails.send({
-          from: "HairSalon <send@info.prisma-innovation.com>",
+          from: "Beauty Connect <send@info.prisma-innovation.com>",
           to: [email],
-          subject: "Booking Confirmation - HairSalon",
+          subject: "Booking confirmation - Beauty Connect",
           html: `
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
               <h2 style="color: #4CAF50;">Booking Successful!</h2>
@@ -129,7 +129,7 @@ const handler = async (req: Request): Promise<Response> => {
               
               <p>A conversation with the salon owner has been started automatically. You can contact them directly through the messaging system in your dashboard.</p>
               <p>Thank you for using our service!</p>
-              <p>Best regards,<br>The HairSalon Team</p>
+              <p>Best regards,<br>The Beauty Connect team</p>
             </div>
           `,
         });

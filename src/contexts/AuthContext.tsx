@@ -125,6 +125,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return { error };
       }
 
+      // For an email that already has an account, Supabase reports success with no identities
+      // and sends nothing. Say so, or the person waits for an email that never comes.
+      if (data.user && data.user.identities?.length === 0) {
+        const exists = new Error("This email already has an account. Log in, or reset your password from the log in page.");
+        toast({ title: "Sign up failed", description: exists.message, variant: "destructive" });
+        return { error: exists };
+      }
+
       console.log("Sign up successful, data:", data);
       
       toast({
