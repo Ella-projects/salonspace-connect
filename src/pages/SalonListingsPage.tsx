@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
@@ -29,6 +29,8 @@ import ReviewReplies from "@/components/salon-owner/ReviewReplies";
 import { AmenityPicker } from "@/components/salon/AmenityPicker";
 import { amenityLabel } from "@/lib/amenities";
 import { hourLabel } from "@/lib/hours";
+import EditPhotos from "@/components/salon/EditPhotos";
+import EditPricingTabs, { type EditPricingHandle } from "@/components/salon/EditPricingTabs";
 import { getUserSalons, updateSalon, Salon } from "@/lib/supabase";
 import { convertDateRangeForStorage } from "@/lib/supabase/utils";
 import { format } from "date-fns";
@@ -47,10 +49,16 @@ export default function SalonListingsPage() {
   const [salonListings, setSalonListings] = useState<Salon[]>([]);
   const [viewSalonId, setViewSalonId] = useState<string | null>(null);
   const [editSalonId, setEditSalonId] = useState<string | null>(null);
+  const pricingRef = useRef<EditPricingHandle>(null);
   const [editDateRange, setEditDateRange] = useState<DateRange | undefined>();
   const [hasAvailability, setHasAvailability] = useState<boolean>(true);
   const [loading, setLoading] = useState(true);
   const [isUpdating, setIsUpdating] = useState(false);
+
+  const changePhotos = (salonId: string, change: (photos: any[]) => any[]) =>
+    setSalonListings((salons) =>
+      salons.map((salon) => (salon.id === salonId ? { ...salon, photos: change(salon.photos || []) } : salon))
+    );
 
   const handleSignOut = async () => {
     await signOut();
@@ -113,7 +121,8 @@ export default function SalonListingsPage() {
       setHasAvailability(true);
       setEditDateRange(undefined);
     }
-  }, [editSalonId, selectedSalon]);
+    // Only when a different salon is opened: adding a photo must not undo unsaved changes
+  }, [editSalonId, selectedSalon?.id]);
 
   const handleUpdateSalon = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -147,6 +156,7 @@ export default function SalonListingsPage() {
     const closeHour = closeHourStr ? parseInt(closeHourStr, 10) : null;
     if (hourlyRate || openHour !== null || closeHour !== null) {
       if (!hourlyRate || openHour === null || closeHour === null || openHour >= closeHour) {
+        pricingRef.current?.show("hourly");
         toast({
           title: "Check the hourly settings",
           description: "Enter a rate per hour and an opening hour before the closing hour, or clear all three",
@@ -315,7 +325,7 @@ export default function SalonListingsPage() {
       </div>
 
       <Dialog open={viewSalonId !== null} onOpenChange={() => setViewSalonId(null)}>
-        <DialogContent className="sm:max-w-[600px]">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[600px]">
           {selectedSalon && (
             <>
               <DialogHeader>
@@ -459,7 +469,7 @@ export default function SalonListingsPage() {
       </Dialog>
 
       <Dialog open={editSalonId !== null} onOpenChange={() => setEditSalonId(null)}>
-        <DialogContent className="sm:max-w-[600px]">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[600px]">
           {selectedSalon && (
             <>
               <DialogHeader>
@@ -512,36 +522,22 @@ export default function SalonListingsPage() {
                   </div>
                 </div>
                 
+                <EditPricingTabs key={selectedSalon.id} salon={selectedSalon} ref={pricingRef} />
+                
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="price">Daily Rate (£)</Label>
+                    <Label htmlFor="chairs">Chairs Available</Label>
                     <div className="relative">
-                      <PoundSterling className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                      <Users className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
                       <Input 
-                        id="price" 
-                        name="price"
+                        id="chairs" 
+                        name="chairs"
                         type="number" 
-                        step="0.01"
-                        placeholder="0.00" 
+                        min="1"
+                        placeholder="Number of chairs/spaces" 
                         className="pl-10"
-                        defaultValue={(selectedSalon.daily_rate / 100).toFixed(2)}
+                        defaultValue={selectedSalon.spaces}
                         required
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <Label htmlFor="weekly-price">Weekly rate (£, optional)</Label>
-                    <div className="relative">
-                      <PoundSterling className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-                      <Input
-                        id="weekly-price"
-                        name="weekly-price"
-                        type="number"
-                        step="0.01"
-                        min="0.01"
-                        placeholder="0.00"
-                        className="pl-10"
-                        defaultValue={selectedSalon.weekly_rate ? (selectedSalon.weekly_rate / 100).toFixed(2) : ""}
                       />
                     </div>
                   </div>
@@ -569,70 +565,6 @@ export default function SalonListingsPage() {
                   </div>
                 </div>
                 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="chairs">Chairs Available</Label>
-                    <div className="relative">
-                      <Users className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-                      <Input 
-                        id="chairs" 
-                        name="chairs"
-                        type="number" 
-                        min="1"
-                        placeholder="Number of chairs/spaces" 
-                        className="pl-10"
-                        defaultValue={selectedSalon.spaces}
-                        required
-                      />
-                    </div>
-                  </div>
-                </div>
-                
-                <div className="rounded-lg border p-3 space-y-3">
-                  <p className="text-sm font-medium">Hourly bookings (optional)</p>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <div>
-                      <Label htmlFor="hourly-price">Rate per hour (£)</Label>
-                      <Input
-                        id="hourly-price"
-                        name="hourly-price"
-                        type="number"
-                        step="0.01"
-                        min="0.01"
-                        placeholder="0.00"
-                        defaultValue={selectedSalon.hourly_rate ? (selectedSalon.hourly_rate / 100).toFixed(2) : ""}
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="open-hour">Opens</Label>
-                      <select
-                        id="open-hour"
-                        name="open-hour"
-                        defaultValue={selectedSalon.open_hour ?? ""}
-                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                      >
-                        <option value="">-</option>
-                        {Array.from({ length: 24 }, (_, hour) => (
-                          <option key={hour} value={hour}>{hourLabel(hour)}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <Label htmlFor="close-hour">Closes</Label>
-                      <select
-                        id="close-hour"
-                        name="close-hour"
-                        defaultValue={selectedSalon.close_hour ?? ""}
-                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                      >
-                        <option value="">-</option>
-                        {Array.from({ length: 24 }, (_, index) => index + 1).map((hour) => (
-                          <option key={hour} value={hour}>{hourLabel(hour)}</option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                </div>
 
                 <div>
                   <Label htmlFor="description">Description</Label>
@@ -658,15 +590,13 @@ export default function SalonListingsPage() {
 
                 <div>
                   <Label>Photos</Label>
-                  <div className="mt-2 border-2 border-dashed border-muted rounded-lg p-6 text-center">
-                    <Camera className="mx-auto h-8 w-8 text-muted-foreground mb-2" />
-                    <div className="text-sm text-muted-foreground mb-2">
-                      Drag and drop photos here, or click to select files
-                    </div>
-                    <Button type="button" variant="outline" size="sm">
-                      Upload Photos
-                    </Button>
-                  </div>
+                  <EditPhotos
+                    key={selectedSalon.id}
+                    salonId={selectedSalon.id}
+                    photos={selectedSalon.photos || []}
+                    onAdded={(id, photo) => changePhotos(id, (photos) => [...photos, photo])}
+                    onRemoved={(id, photoId) => changePhotos(id, (photos) => photos.filter((p) => p.id !== photoId))}
+                  />
                 </div>
                 
                 <DialogFooter>
